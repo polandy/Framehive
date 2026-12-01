@@ -189,8 +189,7 @@ impl<'a> ImportRun<'a> {
         settings: &ImportSettings<'_>,
         steps: &mut dyn RunSteps,
     ) -> Result<ImportSummary, RunError> {
-        // The job code and the import time are checked before the scan, so a run that
-        // cannot start does not scan the source.
+        // Checked before the scan, so a run that cannot start does not scan the source.
         settings.check_templates()?;
         check_destinations(settings, self.checked_source(settings))?;
         let import_time = self.import_time()?;

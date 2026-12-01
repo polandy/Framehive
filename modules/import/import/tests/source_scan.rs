@@ -233,7 +233,6 @@ fn destination_inside_the_source_is_refused() {
     let message = error.to_string();
     assert!(message.contains("/media/card/library"), "{message}");
     assert!(message.contains("the source /media/card"), "{message}");
-    // Refused before the scan: the file system was not touched.
     assert_eq!(file_system.operations(), 0);
     assert_eq!(file_system.paths(), paths_before);
 }

@@ -111,8 +111,7 @@ impl ImportRun<'_> {
 
     /// Records the end of `run` in the import history.
     pub(super) fn finish_recorded_run(&self, run: RecordedRun) -> Result<(), HistoryError> {
-        // A clock that left the years 1 to 9999 during the run cannot be recorded; the
-        // start of the run is the closest time that can.
+        // A clock outside the years 1 to 9999 cannot be recorded; the run start is closest.
         let finished_at = self.recorded_now().unwrap_or(run.started_at);
         self.history.finish_run(run.id, finished_at)
     }
@@ -233,8 +232,7 @@ impl ImportRun<'_> {
             _ => return Ok(()),
         };
         let checksum = checksum.or(recognition.checksum());
-        // Every verified copy and every comparison reads the source, so a checksum is
-        // missing only when nothing was verified.
+        // Verifying and comparing read the source, so no checksum means nothing was verified.
         let Some(checksum) = checksum else {
             return Ok(());
         };
@@ -258,8 +256,7 @@ impl ImportRun<'_> {
                 capture_time: recognition.capture_time,
                 checksum: checksum.clone(),
                 target: target.clone(),
-                // A clock that left the years 1 to 9999 during the run cannot be
-                // recorded; the start of the run is the closest time that can.
+                // A clock outside the years 1 to 9999 cannot be recorded; the run start is closest.
                 recorded_at: self.recorded_now().unwrap_or(run.started_at),
                 sidecar: sidecars.at(destination),
             })?;

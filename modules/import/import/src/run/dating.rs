@@ -43,8 +43,7 @@ impl ImportRun<'_> {
         let modification_time = self
             .local_time(file.modification_time)
             .ok_or(FileError::ModificationTimeOutOfRange)?;
-        // No camera time correction exists yet (N15), so the capture time of the plan
-        // is the one the file records.
+        // No camera time correction exists yet (N15), so the plan uses the recorded capture time.
         let recorded_capture_time = capture_time.map(|time: CaptureTime| time.date_time());
         Ok(DatedFile {
             recorded_capture_time,
