@@ -150,7 +150,7 @@ const STEPS: [Step; 20] = [
         program: CARGO,
         arguments: &["deny", "check"],
     },
-    // The fuzz crate is a workspace with its own lock file (ADR 0037 §2).
+    // Its own workspace and lock file (ADR 0037 §2); cargo-deny finds ../deny.toml.
     Step {
         title: "licenses and advisories of fuzz",
         program: CARGO,

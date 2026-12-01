@@ -39,6 +39,7 @@ int framehive_gp_select(Camera *camera, const char *model, const char *port) {
   return result < GP_OK ? result : GP_OK;
 }
 
+// `has_size` and `has_mtime` tell whether the driver reports the value.
 int framehive_gp_file_info(Camera *camera, const char *folder, const char *file,
                            uint64_t *size, int *has_size, int64_t *mtime,
                            int *has_mtime, GPContext *context) {

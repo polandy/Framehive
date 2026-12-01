@@ -64,7 +64,7 @@
             mv $out/lib/libgphoto2_port/*/vusb.* $out/lib/libgphoto2_port/vusb/
           '';
         });
-      # The tests also read the profiles in the Markdown under docs/ and specs/.
+      # Only manifests, sources and the docs/ and specs/ Markdown the tests read rebuild it.
       framehive =
         pkgs:
         let
