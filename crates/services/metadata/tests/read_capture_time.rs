@@ -63,8 +63,7 @@ fn large_raw_is_read_only_near_its_start() {
 /// spec: CORE-005.12
 #[test]
 fn jpeg_of_fill_bytes_is_not_read_in_full() {
-    // Fill bytes before a marker are skipped one at a time, so only the read budget
-    // stops the walk.
+    // Fill bytes before a marker are skipped one by one, so only the read budget stops the walk.
     let mut content = vec![0xFF, 0xD8];
     content.resize(2 * 1024 * 1024, 0xFF);
     let file_system = CountingFileSystem::new();

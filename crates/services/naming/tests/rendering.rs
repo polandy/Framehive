@@ -167,8 +167,7 @@ fn file_without_image_number_cannot_be_named() {
 /// spec: IMPORT-001.6
 #[test]
 fn import_time_is_the_value_given_for_the_job() {
-    // The import time is fixed when the job is queued and passed in as a value, so
-    // rendering after midnight still uses the queued day.
+    // The import time is fixed when queued, so rendering after midnight still uses that day.
     let template = NameTemplate::parse("{imported:%Y-%m-%d}/{name}.{ext}").unwrap();
     let mut values = values_with_base("DSC_0042");
     values.import_time = time("2026-10-18 23:59:00");
@@ -269,8 +268,7 @@ fn capture_time_of_the_first_other_file_is_used_without_raw() {
 /// spec: IMPORT-001.8
 #[test]
 fn modification_time_falls_back_in_the_same_order_as_the_capture_time() {
-    // The RAW file's modification time wins even though it is later, showing that the
-    // fallback follows the RAW-first order rather than the earliest modification time.
+    // The RAW's later modification time wins: the fallback is RAW first, not earliest.
     let raw_modified = time("2026-10-19 00:00:00");
     let with_raw = [
         FileTimes {
@@ -290,8 +288,7 @@ fn modification_time_falls_back_in_the_same_order_as_the_capture_time() {
         (raw_modified, DateSource::ModificationTime)
     );
 
-    // Without a RAW file, the fallback is the first file in the given order, not the
-    // one with the earliest modification time.
+    // Without a RAW, the fallback is the first file given, not the earliest modified.
     let first_modified = time("2026-10-20 00:00:00");
     let without_raw = [
         FileTimes {

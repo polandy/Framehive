@@ -206,8 +206,7 @@ fn split_into_segments(lexemes: Vec<(Lexeme, usize)>) -> Result<Vec<Vec<Part>>, 
             Lexeme::Token(token) => current.push(Part::Token(token)),
         }
     }
-    // Only a `/` can make the first segment a leading slash; an empty template is
-    // simply an empty segment.
+    // Only a `/` makes the first segment a leading slash; an empty template is an empty segment.
     check_segment(&current, start, false)?;
     check_extension(&current, start)?;
     segments.push(current);

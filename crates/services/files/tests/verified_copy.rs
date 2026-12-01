@@ -349,8 +349,7 @@ fn file_left_behind_is_reported() {
     let import = Import::new();
     let target = destination("2026/DSCF0001.RAF");
     import.file_system.add_folder(&destination("2026"));
-    // The program stops right after the .part file was created and one buffer was
-    // read: the copy fails, and removing the .part file fails too.
+    // Stops after the .part file and one buffer: the copy fails, and so does removing the .part.
     import.file_system.stop_after_operations(5);
 
     let error = import.copy_to(&target).unwrap_err();

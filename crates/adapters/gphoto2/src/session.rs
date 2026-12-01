@@ -129,8 +129,7 @@ impl Session {
                 self.context.as_ptr(),
             )
         })?;
-        // A driver never reports more than it was asked for; the minimum guards the
-        // slice the caller takes from the buffer.
+        // The minimum guards the caller's slice should a driver report more than it was asked for.
         Ok(usize::try_from(size).map_or(buffer.len(), |size| size.min(buffer.len())))
     }
 

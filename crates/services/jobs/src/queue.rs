@@ -173,8 +173,7 @@ impl JobQueue {
         }
         let workers = {
             let mut lineup = self.shared.lineup();
-            // The running jobs are asked first: a frontend that sees a queued job
-            // reported removed can rely on the running ones being asked to stop.
+            // Running jobs are asked first, so a queued job reported removed implies they were.
             for running in &lineup.running {
                 running.control.request_stop();
             }

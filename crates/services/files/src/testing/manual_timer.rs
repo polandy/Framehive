@@ -45,8 +45,7 @@ impl ManualTimer {
             state.since_start = state.since_start.saturating_add(by);
             state.waiting_for.clone()
         };
-        // Woken outside the lock of the timer: a wait holds its signal's lock while
-        // it reads the time.
+        // Woken outside the timer's lock: a wait holds its signal's lock while it reads the time.
         for answer in waiting_for {
             answer.wake();
         }

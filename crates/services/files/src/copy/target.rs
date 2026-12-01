@@ -130,8 +130,7 @@ impl<'a> TargetCopy<'a> {
             self.fail_before_rename(file_system, failure);
             return;
         }
-        // From here on, the target is the import's own, unverified file; a failure
-        // removes it.
+        // From here on the target is the import's own unverified file, so a failure removes it.
         match self
             .sync_target_folder(file_system)
             .and_then(|()| self.verify_target(copy, source_checksum))

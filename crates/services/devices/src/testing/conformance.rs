@@ -101,8 +101,7 @@ fn check_without_dcim(under_test: &mut dyn DeviceSourceUnderTest, failures: &mut
 }
 
 fn check_sorted(under_test: &mut dyn DeviceSourceUnderTest, failures: &mut Vec<String>) {
-    // Names differ also when case is ignored, because macOS file systems usually ignore
-    // it; byte order still puts "Z" before "b".
+    // Names differ even ignoring case, as macOS usually does; byte order puts "Z" before "b".
     let mut expected: Vec<Device> = ["b", "A B", "c", "Z", "A"]
         .into_iter()
         .map(|name| Device::at(under_test.insert(name, DcimFolder::Folder)))
