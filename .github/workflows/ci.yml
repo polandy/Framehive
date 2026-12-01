@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# CI runs exactly `cargo xtask ci` in the Nix shell, on Linux and macOS (ADR 0007,
-# ADR 0018). Add checks to xtask, never here, so a local run stays identical.
+# Add checks to `cargo xtask ci`, never here, so a local run stays identical (ADR 0007, ADR 0018).
 name: CI
 
 on:
@@ -46,25 +45,20 @@ jobs:
             keep-env-derivations = true
             keep-outputs = true
 
-      # LibRaw and libgphoto2 are overridden in flake.nix, so cache.nixos.org never has
-      # them. The store is restored per OS and architecture and saved when the key is new,
-      # only on main (ADR 0018 §5). An older cache is a good start: Nix builds only what
-      # changed.
+      # cache.nixos.org never has the overridden LibRaw and libgphoto2; saved only on main (ADR 0018 §5).
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
           primary-key: nix-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-
           save: ${{ github.ref == 'refs/heads/main' }}
-          # Bounds the saved store. The shell is a GC root (next step), so only older
-          # paths go. GitHub also evicts the least recently used cache above 10 GB.
+          # Bounds the saved store; the shell is a GC root (next step), so only older paths go.
           gc-max-store-size: 4G
 
       # Builds the shell once and roots it, so the cache holds it. Timed on its own.
       - name: Build the Nix shell
         run: nix develop --profile "$HOME/.nix-ci-shell" --command true
 
-      # Restored everywhere, saved only on main (below), so pull requests do not push the
-      # cache of main out of the 10 GB limit (ADR 0018 §5).
+      # Saved only on main, so pull requests do not push main's cache out of the 10 GB limit (ADR 0018 §5).
       - id: cargo-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -76,9 +70,7 @@ jobs:
           key: cargo-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.lock', 'rust-toolchain.toml', 'Cargo.lock') }}
           restore-keys: cargo-v2-${{ runner.os }}-${{ runner.arch }}-
 
-      # `cargo xtask ci` fetches the test data and skips what the cache already holds
-      # (ADR 0017). The key changes with every change of the lock; an older cache is
-      # still a good start, because fetching replaces only the entries that changed.
+      # An older test data cache is still a good start: fetching replaces only changed entries (ADR 0017).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .testdata
@@ -86,9 +78,7 @@ jobs:
           restore-keys: testdata-${{ runner.os }}-
 
       - name: cargo xtask ci
-        # The spec trailer check judges the title and description as the future squash
-        # commit (ADR 0010 §4). Passed as variables, never interpolated into the script,
-        # so the text cannot inject commands. Empty on `main`, where they are not used.
+        # Passed as variables, never interpolated, so the text cannot inject commands (ADR 0010 §4).
         env:
           PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
           PULL_REQUEST_BODY: ${{ github.event.pull_request.body }}

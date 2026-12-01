@@ -2,11 +2,9 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# PostToolUse(Edit|Write): format a touched Rust file with rustfmt, so that the
-# format step of `cargo xtask ci` does not fail later and cost another round trip.
+# PostToolUse(Edit|Write): rustfmt a touched Rust file so the CI format step does not fail later.
 #
-# A missing tool is reported once per session (exit 2 shows stderr to the agent);
-# after that the hook stays quiet, so a bare machine costs one line, not one per edit.
+# A missing tool is reported once per session (exit 2 shows stderr to the agent).
 input=$(cat)
 
 warn_once() {

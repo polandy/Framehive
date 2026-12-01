@@ -19,9 +19,7 @@ ffi = true
 files.workspace = true
 libc.workspace = true
 
-# The workspace lints forbid `unsafe`, and a forbid cannot be lifted, so this FFI crate
-# repeats them without that rule and makes clippy demand a `// SAFETY:` comment on
-# every unsafe block (architecture §3).
+# Repeats the workspace lints without the `unsafe` forbid, which cannot be lifted (architecture §3).
 [lints.rust]
 missing_docs = "warn"
 unreachable_pub = "warn"

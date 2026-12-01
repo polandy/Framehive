@@ -1,16 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Framehive contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// The calls of libgphoto2 that take or fill one of its structs by value. Writing them
-// here lets the compiler take the layout of CameraAbilities, CameraFileInfo and Camera
-// from the libgphoto2 headers, instead of mirroring them in Rust (ADR 0034 §3).
+// Calls taking structs by value, so their layout comes from the headers (ADR 0034 §3).
 
 #include <stdlib.h>
 
 #include <gphoto2/gphoto2.h>
 
-// Makes `camera` use the driver for `model` on the port `port`, as
-// gp_camera_init would after autodetection, so that it opens exactly that camera.
+// Sets the driver and port as gp_camera_init would after autodetection.
 int framehive_gp_select(Camera *camera, const char *model, const char *port) {
   CameraAbilitiesList *abilities_list = NULL;
   GPPortInfoList *port_list = NULL;
@@ -42,8 +39,6 @@ int framehive_gp_select(Camera *camera, const char *model, const char *port) {
   return result < GP_OK ? result : GP_OK;
 }
 
-// The size and modification time of a file. `has_size` and `has_mtime` tell whether
-// the driver reports them.
 int framehive_gp_file_info(Camera *camera, const char *folder, const char *file,
                            uint64_t *size, int *has_size, int64_t *mtime,
                            int *has_mtime, GPContext *context) {
@@ -58,8 +53,7 @@ int framehive_gp_file_info(Camera *camera, const char *folder, const char *file,
   return GP_OK;
 }
 
-// Reads up to `*size` bytes of the file's normal data from `offset`; `*size` is then
-// the number of bytes read.
+// `*size` is the bytes wanted, then the bytes read.
 int framehive_gp_file_read(Camera *camera, const char *folder, const char *file,
                            uint64_t offset, char *buffer, uint64_t *size,
                            GPContext *context) {
@@ -67,14 +61,12 @@ int framehive_gp_file_read(Camera *camera, const char *folder, const char *file,
                              buffer, size, context);
 }
 
-// Forgets the folders and files libgphoto2 has listed, so the next call asks the
-// driver again.
+// Drops libgphoto2's cached listing, so the next call asks the driver again.
 int framehive_gp_forget_listings(Camera *camera) {
   return gp_filesystem_reset(camera->fs);
 }
 
-// Asks the camera for its storages, which drivers such as ptp2 answer from the device
-// rather than from a listing they keep.
+// Drivers such as ptp2 answer this from the device rather than a kept listing.
 int framehive_gp_ask_storages(Camera *camera, GPContext *context) {
   CameraStorageInformation *storages = NULL;
   int count = 0;

@@ -1,9 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Nightly check of the security advisories (ADR 0018 §7). A new RUSTSEC advisory
-# appears without any change to the repository, so it must not wait for the next pull
-# request. A finding opens an issue, or comments on the open one.
+# Nightly, as a new RUSTSEC advisory appears without any change to the repository (ADR 0018 §7).
 name: Advisories
 
 on:

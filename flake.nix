@@ -1,9 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Reproducible development shell and package (CLAUDE.md rule 5). The Rust toolchain
-# comes from rust-toolchain.toml, so `nix develop`, `nix build` and CI use exactly the
-# same compiler.
+# The toolchain comes from rust-toolchain.toml, so shell, build and CI use the same compiler.
 {
   description = "Framehive – modular photo library";
 
@@ -36,10 +34,7 @@
             }
           )
         );
-      # LibRaw for adapter-libraw. nixpkgs builds it without zlib and libjpeg, so it
-      # cannot decode deflate or lossy DNG, and on macOS without OpenMP, because Apple's
-      # clang has no OpenMP runtime (ADR 0028 §2). OpenMP is propagated, so that
-      # adapter-libraw links the same runtime.
+      # nixpkgs' LibRaw lacks zlib, libjpeg (deflate, lossy DNG) and OpenMP on macOS (ADR 0028 §2).
       libraw =
         pkgs:
         pkgs.libraw.overrideAttrs (old: {
@@ -51,10 +46,7 @@
             (old.propagatedBuildInputs or [ ])
             ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.llvmPackages.openmp ];
         });
-      # libgphoto2 for adapter-gphoto2. The patch lets its `directory` driver read part
-      # of a file, so the adapter's tests on a `disk:` port take the same chunked read
-      # path as a PTP camera (ADR 0034 §3). The `vusb` virtual camera is moved out of
-      # the default iolib folder, so only tests that point IOLIBS at it see it.
+      # `disk:` reads take the PTP chunked path (ADR 0034 §3); `vusb` is seen only via IOLIBS.
       libgphoto2 =
         pkgs:
         pkgs.libgphoto2.overrideAttrs (old: {
@@ -72,9 +64,7 @@
             mv $out/lib/libgphoto2_port/*/vusb.* $out/lib/libgphoto2_port/vusb/
           '';
         });
-      # The `framehive` command from `framehive-cli`. Cargo needs the manifests and
-      # sources of every workspace member; the tests also read the profiles shown in
-      # the Markdown under docs/ and specs/. Other files do not rebuild the package.
+      # The tests also read the profiles in the Markdown under docs/ and specs/.
       framehive =
         pkgs:
         let
@@ -114,7 +104,6 @@
             "framehive-cli"
           ];
           # `framehive import camera:` reads cameras through adapter-gphoto2 (ADR 0034).
-          # The patched library also lets the package's tests read a `disk:` port.
           buildInputs = [ (libgphoto2 pkgs) ];
           # The CLI tests load libgphoto2's port drivers from here (apps/cli/tests/import_camera.rs).
           FRAMEHIVE_TEST_IOLIBS = "${libgphoto2 pkgs}/lib/libgphoto2_port";
@@ -150,10 +139,7 @@
             pkgs.zstd
           ];
         };
-        # `nix develop .#fuzz`: cargo-fuzz needs unstable sanitizer and coverage flags,
-        # so this shell has a nightly toolchain pinned to a date. The default shell, CI
-        # and the release build keep the stable one (ADR 0037 §3). libFuzzer is built
-        # from source by `libfuzzer-sys` with the C++ compiler of the shell.
+        # cargo-fuzz needs unstable sanitizer and coverage flags, hence a dated nightly (ADR 0037 §3).
         fuzz = pkgs.mkShell {
           packages = [
             pkgs.rust-bin.nightly."2026-10-15".minimal

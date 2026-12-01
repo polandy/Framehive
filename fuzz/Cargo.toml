@@ -1,9 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# The fuzz targets of Framehive (ADR 0037). A workspace of its own with its own lock
-# file, so the main workspace, `cargo xtask ci` and the release build never see
-# libFuzzer. Built only in `nix develop .#fuzz`, by `cargo xtask fuzz`.
+# Its own workspace and lock file, so the main build never sees libFuzzer (ADR 0037).
 
 [package]
 name = "metadata-fuzz"
