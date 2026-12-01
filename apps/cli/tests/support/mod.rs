@@ -288,8 +288,7 @@ pub(crate) fn add_folder_nested_too_deep(folder: &Path) {
         short_levels.push(short.clone());
     }
     fs::create_dir_all(&short).unwrap();
-    // Each rename names a folder whose parents still have short names, so no call gets
-    // a path that is too long; the deepest folder is renamed first.
+    // Renaming the deepest folder first keeps every path a call gets short enough.
     let long_name = "d".repeat(255);
     for level in short_levels.iter().rev() {
         fs::rename(level, level.with_file_name(&long_name)).unwrap();

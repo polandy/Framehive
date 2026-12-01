@@ -42,8 +42,7 @@ impl<'a> Streams<'a> {
             return;
         }
         let mut output = self.output.lock().unwrap_or_else(PoisonError::into_inner);
-        // A closed standard output must not stop the import; the exit code still tells
-        // the result.
+        // A closed standard output must not stop the import; the exit code still tells the result.
         let _ = output.write_all(lines);
         let _ = output.flush();
     }
