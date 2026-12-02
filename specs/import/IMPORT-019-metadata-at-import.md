@@ -166,11 +166,11 @@ at a location when it was written and verified there, or as IMPORT-020.9 says.
 - **Then** the import history records the sidecar with its target and its BLAKE3 at
   every location
 
-### IMPORT-019.16 – A failed sidecar fails its file
+### IMPORT-019.16 – A failed sidecar is its own error
 - **Given** the `files` port failing the rename of the sidecar
 - **When** `DSCF0042.RAF` is imported with the job code `Lisbon`
-- **Then** the file fails with an error naming the sidecar path, the copied RAF stays,
-  and the card cannot be formatted
+- **Then** the run reports an error naming the sidecar path, the copied RAF stays and
+  is recorded without a sidecar, and the card cannot be formatted
 
 ### IMPORT-019.17 – A dry run writes nothing
 - **Given** the job code `Lisbon` and a dry run
@@ -181,8 +181,8 @@ at a location when it was written and verified there, or as IMPORT-020.9 says.
 - **Given** `DSCF0042.RAF` imported with the job code `Lisbon` and its sidecar failed
   (IMPORT-019.16)
 - **When** the same import runs again and the sidecar can be written
-- **Then** the file is already imported, its sidecar is written, verified and recorded,
-  and the card can be formatted
+- **Then** the file is not copied again, its sidecar is written, verified and
+  recorded, and the card can be formatted
 
 ## Out of scope
 
@@ -193,8 +193,8 @@ at a location when it was written and verified there, or as IMPORT-020.9 says.
 - Embedded XMP in DNG, JPEG or HEIF: ADR 0015 and later changes.
 - Values for videos, and `.THM` files: library video support and full grouping
   (LIBRARY-001).
-- The CLI output of the summary and the dry run, and `framehive config init` writing the
-  `metadata` section: the CLI specs.
+- The CLI output of the summary and the dry run, and `framehive config init` writing
+  the `metadata` section: the CLI specs.
 - A write queue for offline and online-only roots (S3): the library.
 
 ## Open questions
@@ -206,6 +206,6 @@ at a location when it was written and verified there, or as IMPORT-020.9 says.
 | Date | Change |
 |---|---|
 | 2026-11-08 | Created and accepted with the owner's XMP decisions D4, D11–D17, D19–D22, D27 (ADR 0040) |
-| 2026-11-08 | Implemented: the import writes, verifies, backs up and records the sidecars. The suffix examples of .10 and .11 corrected to `-1`; a RAW and its JPEG that would share a sidecar name under `original_without_extension` follow the suffix rule |
+| 2026-11-08 | Implemented. The suffix examples of .10 and .11 corrected to `-1`; a RAW and its JPEG that would share a sidecar name under `original_without_extension` follow the suffix rule |
 | 2026-11-08 | A re-run completes a failed sidecar (.13 reworded, .18 added) |
 | 2026-11-09 | Sidecar names are checked at the backups too (IMPORT-007) |

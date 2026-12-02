@@ -121,6 +121,7 @@ pub(super) fn change_text(reason: ChangeReason) -> &'static str {
     match reason {
         ChangeReason::RawGone => "its RAW is gone",
         ChangeReason::RenderedGone => "its rendered file is gone",
+        ChangeReason::RenderedEmpty => "its rendered file is empty",
         ChangeReason::MarkedKeepRaw => "it is marked Keep RAW",
         ChangeReason::Rejected => "it is rejected",
         ChangeReason::StateUnreadable => "its state cannot be read",

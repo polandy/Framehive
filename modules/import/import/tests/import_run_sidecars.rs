@@ -13,9 +13,7 @@ use std::time::Duration;
 
 use files::Hasher;
 use files::testing::{Fault, FnvHasher};
-use import::{
-    BackupError, BackupOutcome, FileError, FileOutcome, FormatReadiness, ImportMetadata, RunError,
-};
+use import::{BackupError, BackupOutcome, FileOutcome, FormatReadiness, ImportMetadata, RunError};
 use metadata::xmp::namespaces::{DUBLIN_CORE, LIGHTROOM, MWG_KEYWORDS};
 use metadata::xmp::{SidecarNaming, XmpName, XmpPacket, XmpValue};
 use sidecar_support::{
@@ -206,22 +204,26 @@ fn records_the_sidecar_at_every_location() {
 
 /// spec: IMPORT-019.16
 #[test]
-fn a_failed_sidecar_fails_its_file() {
+fn a_failed_sidecar_is_its_own_error_and_the_copy_stays_recorded() {
     let machine = Machine::new();
     let card = raw_card();
     card.inject_fault(Path::new(SIDECAR), Fault::RenameFails);
     let summary = machine.import(&card, &Import::lisbon(FLAT));
-    let FileOutcome::Failed(FileError::Sidecar(error)) = &report(&summary, RAW).outcome else {
-        panic!(
-            "a sidecar failure expected: {:?}",
-            report(&summary, RAW).outcome
-        );
-    };
+    let file = report(&summary, RAW);
+    assert!(
+        matches!(file.outcome, FileOutcome::Copied { .. }),
+        "{:?}",
+        file.outcome
+    );
+    let error = file.sidecar_error.as_ref().expect("a sidecar failure");
+    assert!(summary.has_failures());
     assert_eq!(error.path, Path::new(SIDECAR));
     assert!(error.to_string().contains(SIDECAR), "{error}");
     assert!(card.content(Path::new("/library/DSCF0042.RAF")).is_some());
     assert!(!FormatReadiness::of(&summary).can_be_formatted());
-    assert!(machine.history.copies().is_empty());
+    let copies = machine.history.copies();
+    assert_eq!(copies.len(), 1);
+    assert!(copies[0].sidecar.is_none());
 }
 
 /// spec: IMPORT-019.18
@@ -246,9 +248,10 @@ fn a_re_run_completes_a_failed_sidecar() {
         Some("Lisbon")
     );
     let copies = machine.history.copies();
-    assert_eq!(copies.len(), 1);
+    assert_eq!(copies.len(), 2);
     let expected = checksum(&card.content(Path::new(SIDECAR)).unwrap());
-    assert_eq!(copies[0].sidecar.as_ref().unwrap().checksum, expected);
+    assert!(copies[0].sidecar.is_none());
+    assert_eq!(copies[1].sidecar.as_ref().unwrap().checksum, expected);
     assert!(FormatReadiness::of(&summary).can_be_formatted());
 }
 
@@ -275,9 +278,11 @@ fn a_re_run_completes_a_failed_sidecar_at_a_backup_and_keeps_the_others() {
     assert_eq!(card.content(at_backups[1]), Some(kept));
     assert!(FormatReadiness::of(&summary).can_be_formatted());
     let copies = machine.history.copies();
-    assert_eq!(copies.len(), 3);
-    for copy in copies {
-        let recorded = copy.sidecar.map(|sidecar| sidecar.checksum);
+    for copy in copies.iter().rev().take(3) {
+        let recorded = copy
+            .sidecar
+            .as_ref()
+            .map(|sidecar| sidecar.checksum.clone());
         let expected = (copy.destination != Path::new("/backup-2")).then(|| checksum(&written));
         assert_eq!(recorded, expected, "{}", copy.destination.display());
     }

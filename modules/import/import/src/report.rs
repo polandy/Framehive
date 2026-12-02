@@ -88,6 +88,9 @@ pub struct FileReport {
     /// The values the carried-along sidecar already had that differ from the
     /// import's, and which of them it now holds (IMPORT-020.7).
     pub existing_values: Vec<ExistingValue>,
+    /// Why a sidecar could not be written at the import destination. The copy stays
+    /// recorded as imported, and a re-run writes the sidecar (IMPORT-019.16).
+    pub sidecar_error: Option<SidecarError>,
 }
 
 /// What happened to one file.
@@ -172,10 +175,6 @@ pub enum FileError {
     /// A step of the verified copy failed (IMPORT-004).
     #[error(transparent)]
     Copy(#[from] CopyError),
-    /// The XMP sidecar could not be written or verified at the import target; the
-    /// copied file stays (IMPORT-019.16).
-    #[error(transparent)]
-    Sidecar(SidecarError),
 }
 
 /// Why an import run did not start. Nothing was copied.
@@ -252,7 +251,9 @@ impl ImportSummary {
     /// history could not record (CLI-001, exit code 1).
     #[must_use]
     pub fn has_failures(&self) -> bool {
-        let failed = |report: &FileReport| matches!(report.outcome, FileOutcome::Failed(_));
+        let failed = |report: &FileReport| {
+            matches!(report.outcome, FileOutcome::Failed(_)) || report.sidecar_error.is_some()
+        };
         self.history_error.is_some()
             || self.files.iter().any(failed)
             || self

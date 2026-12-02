@@ -39,7 +39,7 @@ impl RunSteps for SendingSteps<'_> {
     }
 
     fn file_finished(&mut self, report: FileReport) {
-        self.send(Report::FileFinished(report));
+        self.send(Report::FileFinished(Box::new(report)));
     }
 
     /// The enqueuer is asked first, so that a stop it asked for while it followed

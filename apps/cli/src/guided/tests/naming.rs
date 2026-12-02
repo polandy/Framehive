@@ -172,3 +172,19 @@ fn a_new_job_code_is_checked() {
     );
     assert!(transcript.output.contains("  job code  Smith wedding\n"));
 }
+
+/// spec: CLI-002.7
+#[test]
+fn a_template_with_a_job_code_is_previewed_with_a_placeholder_job_code() {
+    let harness = with_card(None, &[]);
+
+    let transcript = harness.run(vec![Step::Line("2"), Step::Line("n")]);
+
+    assert!(
+        transcript
+            .output
+            .contains("DSCF0001.RAF -> 2026/2026-10-17_job-code/DSCF0001.RAF\n"),
+        "{}",
+        transcript.output
+    );
+}

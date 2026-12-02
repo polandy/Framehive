@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use domain::Checksum;
 use history::SidecarRecord;
+use metadata::xmp::SidecarError;
 
 use crate::backup::BackupReport;
 use crate::report::{CarriedSidecar, ExistingValue, FileOutcome};
@@ -29,6 +30,8 @@ pub(super) struct Imported {
     pub(super) carried: Vec<CarriedSidecar>,
     /// The values the carried-along sidecar had that differ from the import's.
     pub(super) existing_values: Vec<ExistingValue>,
+    /// Why a sidecar could not be written at the import target.
+    pub(super) sidecar_error: Option<SidecarError>,
 }
 
 impl Imported {
@@ -50,6 +53,7 @@ impl Imported {
             sidecar_kept_at: Vec::new(),
             carried: Vec::new(),
             existing_values: Vec::new(),
+            sidecar_error: None,
         }
     }
 

@@ -9,7 +9,6 @@ use std::path::Path;
 use metadata::xmp::{FoundSidecar, SidecarError, SidecarErrorKind, SidecarStep, parse_xmp};
 
 use super::{Imported, Prepared, Sidecars, sidecar_error};
-use crate::report::{FileError, FileOutcome};
 use crate::run::settings::PlannedSidecar;
 
 impl Sidecars<'_> {
@@ -31,7 +30,7 @@ impl Sidecars<'_> {
                 1
             }
             Err(error) => {
-                imported.outcome = FileOutcome::Failed(FileError::Sidecar(error));
+                imported.sidecar_error = Some(error);
                 0
             }
         }
