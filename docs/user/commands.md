@@ -13,6 +13,7 @@ report and the exit codes stay the same; attach them to an error report.
 | `framehive import-log` | Show the import history |
 | `framehive cameras` | List the cameras and phones connected over PTP or MTP |
 | `framehive config init` | Write the example import profile |
+| `framehive state export`, `framehive state import` | Copy the state, which holds the import history, to a folder and back |
 | `framehive library keep-raw` | Mark assets Keep RAW, so Remove RAWs keeps their RAW |
 | `framehive library remove-raws` | Move the RAW of RAW + JPEG pairs to the trash |
 
@@ -104,6 +105,19 @@ Prints `<model>  <port>` per connected camera or phone. When none is listed, see
 
 Writes `profiles/example.yaml` into the [configuration folder](locations.md). An
 existing file is kept, and the exit code is then 1.
+
+## `framehive state export` and `framehive state import`
+
+```
+framehive state export <folder>
+framehive state import [--replace] <folder>
+```
+
+`export` copies the [state files](locations.md#state-folder) into `<folder>`, which must
+hold no file, and `import` copies them back. `import` refuses to overwrite state that
+exists unless you give `--replace`, and refuses a folder that holds no state file.
+`export` refuses while an import is running. Exit code 2: the command did not start; 1:
+a file could not be copied.
 
 ## `framehive library keep-raw`
 

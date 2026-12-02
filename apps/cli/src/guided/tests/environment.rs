@@ -58,8 +58,10 @@ fn known_folders_give_the_environment() {
 
     assert_eq!(environment.home, Path::new("/home/ada"));
     assert_eq!(environment.current_folder, Path::new("/tmp/work"));
-    assert_eq!(
-        environment.state_file,
-        Path::new("/home/ada/.local/state/framehive/guided-import.txt")
-    );
+    let expected = if cfg!(target_os = "macos") {
+        "/home/ada/Library/Application Support/framehive/guided-import.txt"
+    } else {
+        "/home/ada/.local/state/framehive/guided-import.txt"
+    };
+    assert_eq!(environment.state_file, Path::new(expected));
 }
