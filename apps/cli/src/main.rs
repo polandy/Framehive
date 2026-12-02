@@ -23,7 +23,6 @@ mod profiles;
 mod report;
 mod shown;
 mod state_command;
-mod system_reason;
 #[cfg(test)]
 mod testing;
 

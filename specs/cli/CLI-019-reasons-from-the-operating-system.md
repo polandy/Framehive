@@ -44,6 +44,13 @@ Any other reason is the system's text with a lower-case first letter and without
 - **When** it is named
 - **Then** it reads `is a directory`
 
+### CLI-019.4 – The reports of the import have no error number either
+- **Given** the error `File name too long (os error 36)` for a destination whose free
+  space cannot be read, and for a file that cannot be read
+- **When** the import names them
+- **Then** the lines read `cannot tell the free space at <folder>: file name too long`
+  and `cannot be read: file name too long`
+
 ## Out of scope
 
 - The hints that follow some errors: the spec of each command.
@@ -53,3 +60,4 @@ Any other reason is the system's text with a lower-case first letter and without
 | Date | Change |
 |---|---|
 | 2026-11-19 | Created (review E26) |
+| 2026-12-02 | CLI-019.4: the `import` module words the reasons of its own errors |
