@@ -1,6 +1,7 @@
 # 0014 – License: GPL-3.0-or-later
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-17
 
 ## Context

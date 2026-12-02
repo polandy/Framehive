@@ -1,6 +1,7 @@
 # 0031 – Import history in SQLite
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-04
 
 ## Context

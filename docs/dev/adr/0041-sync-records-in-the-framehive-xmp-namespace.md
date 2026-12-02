@@ -1,6 +1,7 @@
 # 0041 – Sync records in the Framehive XMP namespace
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-07
 - Renumbered: from 0037 on 2026-11-08, because two ADRs had that number
 

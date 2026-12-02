@@ -6,6 +6,7 @@
 
 use std::fs;
 
+use crate::reexports;
 use crate::workspace::{LAYERS, Package};
 
 /// README sections every crate must have. Library layers also need "Public API".
@@ -22,7 +23,7 @@ pub(crate) fn check(packages: &[Package]) -> Vec<String> {
             continue;
         };
         for dependency in package.dependencies.iter().filter(|d| d.is_local) {
-            let Some(target) = packages.iter().find(|p| p.name == dependency.name) else {
+            let Some(target) = packages.iter().find(|p| p.name == dependency.package) else {
                 continue;
             };
             let Some(target_layer) = target.layer.as_deref() else {
@@ -35,6 +36,7 @@ pub(crate) fn check(packages: &[Package]) -> Vec<String> {
                 ));
             }
         }
+        problems.extend(reexports::check(package, layer, packages));
         problems.extend(check_unsafe(package, layer));
         problems.extend(check_readme(package, layer));
     }
@@ -133,6 +135,7 @@ mod tests {
                 .iter()
                 .map(|dependency| Dependency {
                     name: (*dependency).to_owned(),
+                    package: (*dependency).to_owned(),
                     kind: "normal".to_owned(),
                     is_local: true,
                     uses_default_features: true,
@@ -199,6 +202,14 @@ mod tests {
             layer_problems(&packages),
             ["adapter-libraw (adapter) must not depend on catalog (service), see architecture §3"]
         );
+    }
+
+    #[test]
+    fn rejects_an_edge_behind_a_rename() {
+        let mut importer = package("import", "module", &["adapter-fs"]);
+        importer.dependencies[0].name = "files".to_owned();
+        let packages = [package("adapter-fs", "adapter", &[]), importer];
+        assert_eq!(layer_problems(&packages).len(), 1);
     }
 
     #[test]

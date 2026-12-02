@@ -1,6 +1,7 @@
 # 0016 – `thiserror` in every library layer
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-18
 
 ## Context

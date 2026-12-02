@@ -1,6 +1,7 @@
 # 0049 – A thread for the calls to a source
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-19
 
 ## Context

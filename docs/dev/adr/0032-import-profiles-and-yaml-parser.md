@@ -1,6 +1,7 @@
 # 0032 – Import profiles and the YAML parser
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-05
 - Amends: ADR 0011, section "Library", which left the parser open
 

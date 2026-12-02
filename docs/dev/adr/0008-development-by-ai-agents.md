@@ -1,6 +1,7 @@
 # 0008 – Development by AI agents: enforce rules mechanically
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-17
 
 ## Context

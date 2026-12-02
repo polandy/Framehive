@@ -1,6 +1,7 @@
 # 0046 – Diagnostics with tracing
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-19
 
 ## Context

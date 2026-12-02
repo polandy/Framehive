@@ -1,6 +1,7 @@
 # 0022 – `jiff` as the time library
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-31
 
 ## Context

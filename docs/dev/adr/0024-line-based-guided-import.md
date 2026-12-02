@@ -1,6 +1,7 @@
 # 0024 – A line-based guided import
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-01
 
 ## Context

@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Framehive contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Unwrap and expect are fine in tests; the workspace lints forbid them elsewhere.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+too-many-lines-threshold = 60
+# Terms of the architecture that are words in prose, not code (".." keeps the defaults).
+doc-valid-idents = ["ViewModel", "ViewModels", "LibRaw", "OpenMP", ".."]
+
+# Wall clock, sleeping and randomness only through ports (architecture §6, §9.2).
+disallowed-methods = [
+    { path = "std::time::SystemTime::now", reason = "use the Clock port" },
+    { path = "std::time::Instant::now", reason = "use the Clock or Timer port" },
+    { path = "std::thread::sleep", reason = "wait on events, never on time" },
+    { path = "std::fs::canonicalize", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::copy", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::create_dir", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::create_dir_all", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::exists", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::hard_link", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::metadata", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::read", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::read_dir", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::read_link", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::read_to_string", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::remove_dir", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::remove_dir_all", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::remove_file", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::rename", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::set_permissions", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::symlink_metadata", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::fs::write", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::env::args", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::args_os", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::current_dir", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::current_exe", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::home_dir", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::remove_var", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::set_current_dir", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::set_var", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::temp_dir", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::var", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::var_os", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::vars", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::env::vars_os", reason = "no environment access here: the app passes it in (rule 2)" },
+    { path = "std::process::exit", reason = "only apps end the process (rule 2)" },
+    { path = "std::path::Path::canonicalize", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::exists", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::is_dir", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::is_file", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::is_symlink", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::metadata", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::read_dir", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::read_link", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::symlink_metadata", reason = "no file system access here: use the Files ports (rule 2)" },
+    { path = "std::path::Path::try_exists", reason = "no file system access here: use the Files ports (rule 2)" },
+]
+
+# Domain and module crates do no I/O (architecture §7); `fs`, `env` and `process` go through ports.
+disallowed-types = [
+    { path = "std::fs::File", reason = "no file access here: use a port (rule 2)" },
+    { path = "std::fs::OpenOptions", reason = "no file access here: use a port (rule 2)" },
+    { path = "std::fs::DirEntry", reason = "no file access here: use a port (rule 2)" },
+    { path = "std::process::Command", reason = "no process access here: use a port (rule 2)" },
+    { path = "std::process::Child", reason = "no process access here: use a port (rule 2)" },
+]

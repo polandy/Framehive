@@ -1,6 +1,7 @@
 # 0037 – Coverage-guided fuzzing with cargo-fuzz
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-07
 
 ## Context

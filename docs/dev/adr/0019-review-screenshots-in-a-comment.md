@@ -1,6 +1,7 @@
 # 0019 – Review screenshots are linked from a comment
 
 - Status: accepted
+- Implemented: no
 - Date: 2026-10-18
 - Supersedes: decision 9 of ADR 0017, in where the screenshots are linked
 

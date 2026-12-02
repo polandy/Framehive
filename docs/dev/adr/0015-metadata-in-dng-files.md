@@ -1,6 +1,7 @@
 # 0015 – Metadata in DNG files
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-18
 
 ## Context

@@ -1,6 +1,7 @@
 # 0027 – Test data fetch with the tools of the Nix shell
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-03
 
 ## Context

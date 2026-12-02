@@ -20,7 +20,7 @@ struct Step {
 
 const CARGO: &str = "cargo";
 
-const STEPS: [Step; 21] = [
+const STEPS: [Step; 22] = [
     Step {
         title: "format",
         program: CARGO,
@@ -43,6 +43,11 @@ const STEPS: [Step; 21] = [
         title: "files",
         program: CARGO,
         arguments: &["xtask", "check-files"],
+    },
+    Step {
+        title: "ADR overview",
+        program: CARGO,
+        arguments: &["xtask", "adr-overview"],
     },
     Step {
         title: "test isolation",

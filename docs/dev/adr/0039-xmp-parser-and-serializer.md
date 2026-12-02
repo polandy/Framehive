@@ -1,6 +1,7 @@
 # 0039 – XMP parser and serializer: quick-xml and an own model
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-08
 
 ## Context

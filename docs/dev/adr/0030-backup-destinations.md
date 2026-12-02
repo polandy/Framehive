@@ -1,6 +1,7 @@
 # 0030 – Backup destinations
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-04
 - Amends: ADR 0020, decision 3, in how a verified copy writes several targets; ADR 0025,
   decision 2, in the keys of the state file

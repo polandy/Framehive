@@ -1,6 +1,7 @@
 # 0017 – No binary files in the repository
 
 - Status: accepted; where decision 9 links review screenshots is superseded by ADR 0019
+- Implemented: yes
 - Date: 2026-10-18
 
 ## Context

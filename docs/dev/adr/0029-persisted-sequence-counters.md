@@ -1,6 +1,7 @@
 # 0029 – Persisted sequence counters
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-04
 
 ## Context

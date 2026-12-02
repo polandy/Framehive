@@ -1,6 +1,7 @@
 # 0038 – Public API snapshots with cargo-public-api on the stable toolchain
 
 - Status: accepted; §3 superseded by ADR 0045 (releases with release-please)
+- Implemented: yes
 - Date: 2026-11-07
 
 ## Context

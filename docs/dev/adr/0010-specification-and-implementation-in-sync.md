@@ -1,6 +1,7 @@
 # 0010 – Every feature is specified, specification and implementation stay in sync
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-17
 
 ## Context

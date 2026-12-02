@@ -2,6 +2,21 @@
 
 Part of the [architecture](README.md).
 
+## Current state
+
+Implemented today:
+
+| Extension point | Trait | Examples |
+|---|---|---|
+| Device source | `devices::DeviceSource` | Mount |
+| Camera source | `files::Cameras` | libgphoto2 (PTP, MTP; ADR 0034) |
+| Preview decoder | `previews::PreviewDecoder` | RAW (LibRaw) |
+| Job kind | `jobs::Job` | Import (IMPORT-015) |
+
+## Target design (deferred)
+
+The full set, including what is not built:
+
 | Extension point | Trait | Examples |
 |---|---|---|
 | Device source | `devices::DeviceSource` | Mount, iOS |

@@ -1,6 +1,7 @@
 # 0018 – Hosting on GitHub, CI with GitHub Actions
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-18
 
 ## Context

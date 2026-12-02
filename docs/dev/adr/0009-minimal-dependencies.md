@@ -1,6 +1,7 @@
 # 0009 – Minimal dependencies, only established libraries
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-17
 
 ## Context

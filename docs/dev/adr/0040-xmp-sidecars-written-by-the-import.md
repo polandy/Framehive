@@ -1,6 +1,7 @@
 # 0040 – XMP sidecars written by the import
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-08
 
 ## Context

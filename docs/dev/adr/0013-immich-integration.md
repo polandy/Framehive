@@ -1,6 +1,7 @@
 # 0013 – Immich integration (read-only)
 
-- Status: accepted
+- Status: accepted, not implemented
+- Implemented: no
 - Date: 2026-10-17
 
 ## Context

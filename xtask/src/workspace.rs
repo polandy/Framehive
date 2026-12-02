@@ -37,7 +37,10 @@ pub(crate) struct Package {
 /// A direct dependency declared in a crate's manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Dependency {
+    /// The name the manifest uses, which is the alias of a renamed dependency.
     pub(crate) name: String,
+    /// The crate's own name, also for a renamed dependency.
+    pub(crate) package: String,
     /// `normal`, `dev` or `build`.
     pub(crate) kind: String,
     /// Whether it is a crate of this workspace (path dependency).
@@ -111,12 +114,11 @@ fn parse_package(package: &Json) -> Result<Package, String> {
 }
 
 fn parse_dependency(dependency: &Json) -> Dependency {
-    let name = dependency
-        .get("rename")
-        .as_str()
-        .or(dependency.get("name").as_str());
+    let package = dependency.get("name").as_str().unwrap_or_default();
+    let name = dependency.get("rename").as_str().unwrap_or(package);
     Dependency {
-        name: name.unwrap_or_default().to_owned(),
+        name: name.to_owned(),
+        package: package.to_owned(),
         kind: dependency
             .get("kind")
             .as_str()
@@ -155,7 +157,9 @@ mod tests {
                   {"name": "domain", "kind": null, "path": "/w/crates/domain",
                    "uses_default_features": true, "features": []},
                   {"name": "thiserror", "kind": "dev",
-                   "uses_default_features": false, "features": ["std"]}
+                   "uses_default_features": false, "features": ["std"]},
+                  {"name": "adapter-fs", "rename": "files", "kind": null,
+                   "path": "/w/crates/adapters/fs"}
                 ]
               }, {
                 "id": "other 1.0.0 (registry+https://github.com/rust-lang/crates.io-index)",
@@ -175,5 +179,7 @@ mod tests {
         assert!(!kernel.dependencies[1].is_local);
         assert!(!kernel.dependencies[1].uses_default_features);
         assert_eq!(kernel.dependencies[1].features, ["std"]);
+        assert_eq!(kernel.dependencies[2].name, "files");
+        assert_eq!(kernel.dependencies[2].package, "adapter-fs");
     }
 }

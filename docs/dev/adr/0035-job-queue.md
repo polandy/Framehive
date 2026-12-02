@@ -1,6 +1,7 @@
 # 0035 – Job queue on a worker thread
 
 - Status: accepted; §2 superseded by ADR 0036 (parallel jobs)
+- Implemented: yes
 - Date: 2026-11-07
 
 ## Context

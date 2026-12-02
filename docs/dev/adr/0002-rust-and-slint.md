@@ -1,6 +1,7 @@
 # 0002 – Rust and Slint
 
 - Status: accepted
+- Implemented: no
 - Date: 2026-10-17
 
 ## Context

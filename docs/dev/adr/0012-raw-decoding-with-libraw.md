@@ -1,6 +1,7 @@
 # 0012 – RAW decoding with LibRaw
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-17
 
 ## Context

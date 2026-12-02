@@ -1,6 +1,7 @@
 # 0021 – Own EXIF reader for the capture time
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-31
 - Amends: ADR 0020, decision 4, in where `LocalDateTime` lives
 
