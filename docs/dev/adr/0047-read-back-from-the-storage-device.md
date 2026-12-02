@@ -35,9 +35,10 @@ workspace lints without the `unsafe` ban, as `adapter-free-space` does. A separa
 adapter crate for one call was considered and rejected: the call belongs to opening a
 file, and a second port would have to be wired through every copy.
 
-- **Linux and other systems with `posix_fadvise`:** open the file, then drop its
-  cached pages with `POSIX_FADV_DONTNEED` for the whole file. A failure is an error,
-  so the read-back fails rather than read from memory unnoticed.
+- **Linux and other systems with `posix_fadvise`:** open the file, then ask the system
+  to drop its cached pages with `POSIX_FADV_DONTNEED` for the whole file. The call is
+  advisory: the kernel may keep pages, so a read from the device is not guaranteed. A
+  failure of the call is an error, so the read-back fails rather than go on unnoticed.
 - **macOS:** open the file and set `F_NOCACHE`. This keeps the read from filling the
   cache, but pages still cached from the write may be served. macOS has no call that
   drops them for an unprivileged process, so on macOS the read-back is best effort.
@@ -51,9 +52,12 @@ needs the declarations of its own system calls. The exception covers `libc` only
 
 ## Consequences
 
-- On Linux the read-back reads the device, so a device that corrupts writes is caught
-  and the target is removed (IMPORT-004.15). The read-back of a large import takes as
-  long as reading the files from the device, not from memory.
+- On Linux the read-back asks the system to drop its cache first, so in the normal case
+  a device that corrupts writes is caught and the target is removed (IMPORT-004.15).
+  This is best effort, not guaranteed, on Linux as on macOS. The read-back of a large
+  import takes about as long as reading the files from the device, not from memory.
+- Follow-up: whether the read-back uses `O_DIRECT` (a guaranteed bypass of the cache) is
+  decided by a later ADR, after the hardware test.
 - `adapter-fs` now contains `unsafe` code; `check-architecture` allows it because the
   crate is marked FFI.
 - No test can show on CI that the bytes came from the device; the conformance suite

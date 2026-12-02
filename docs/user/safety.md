@@ -7,9 +7,10 @@ source can be formatted` for `framehive import`; green on a terminal). That answ
 every photo and video of the card is verified in at least `minimum_verified_locations`
 places (default 2: the destination and one backup folder), and the scan left out nothing
 but files known not to be media. Verified means copied and then read back with a matching checksum, or
-found there already with the same content. On Linux the read-back comes from the disk
-itself, not from a copy still in memory, so a disk that stored the wrong bytes is
-caught. On macOS a recently written file may still be read from memory.
+found there already with the same content. Before the read-back, Framehive asks
+the system to drop its cached copy so the bytes come from the disk, which normally
+catches a disk that stored the wrong bytes. The system is free to ignore this, so it is
+not guaranteed, and on macOS a recently written file may still be read from memory.
 
 When it says `STOP: Do not format the card`, the lines below it name each file that is not
 saved yet, and in how many of its places it is verified, or the files the scan left out
@@ -34,8 +35,9 @@ a phone is not backed up.
 - **Backup folders are looked at.** A file *backed up before* counts only while a file of
   the same size is still at its place in the backup folder. A swapped or emptied backup
   disk is therefore filled again by the next import.
-- **The disk itself.** The check reads the copy back after it has been written, but the
-  operating system may answer from its memory cache rather than from the disk. A failing
+- **The disk itself.** The check reads the copy back after it has been written and asks the
+  system to drop its cache first, but the operating system may still answer from its
+  memory cache rather than from the disk. A failing
   USB stick or network drive can still lose data later. Keep more than one backup.
 - **Whether two places are one disk.** A backup folder on the same file system as the
   destination or as an earlier backup folder still counts as a place, but the import warns
