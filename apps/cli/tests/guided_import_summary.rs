@@ -50,7 +50,7 @@ fn the_summary_shows_files_size_dates_destination_template_and_job_code() {
     let expected = format!(
         "EOS_DIGITAL: 2 files, 3.0 GB, captured 2026-10-17 to 2026-10-19\n\
          \x20 to        {}\n\
-         \x20 backup    none\n\
+         \x20 backup    none (single copy)\n\
          \x20 named     {PRESET_2}\n\
          \x20 job code  Smith wedding\n\
          [Enter] import  [l] list  [j] job code  [t] template  [d] destination  [b] backup  [q] quit: ",

@@ -43,7 +43,7 @@ fn a_destination_on_the_card_does_not_start() {
     assert!(
         run.output.contains(&format!(
             "\x20 to        {on_card}\n\
-             \x20 backup    none\n\
+             \x20 backup    none (single copy)\n\
              \x20 named     {PRESET_1}\n\
              The destination is on the card; type d to choose another.\n"
         )),
@@ -102,11 +102,11 @@ fn the_progress_line_is_redrawn_after_each_file_and_the_report_follows() {
 fn an_ejected_card_can_be_removed() {
     let machine = card_with(&["DSCF0001.JPG"]);
 
-    let run = machine.run_with_udisksctl(ejecting(), &["", ""]);
+    let run = machine.run_with_udisksctl(ejecting(), &["", "y"]);
 
     assert!(
         run.output.contains(&format!(
-            "Eject EOS_DIGITAL? [Y/n]: EOS_DIGITAL can be removed now.\n{WAITING}"
+            "Eject EOS_DIGITAL? [y/N]: EOS_DIGITAL can be removed now.\n{WAITING}"
         )),
         "{}",
         run.output
@@ -127,13 +127,12 @@ fn a_failed_eject_is_reported_and_the_dialog_waits() {
 
     let asked = run
         .output
-        .find("Eject EOS_DIGITAL? [Y/n]: ")
+        .find("Eject EOS_DIGITAL? [y/N]: ")
         .expect(&run.output);
-    let after = &run.output[asked + "Eject EOS_DIGITAL? [Y/n]: ".len()..];
+    let after = &run.output[asked + "Eject EOS_DIGITAL? [y/N]: ".len()..];
     let reported = after.lines().next().unwrap();
     assert!(
-        reported.starts_with("Could not eject EOS_DIGITAL: udisksctl failed with exit status: 1")
-            && reported.ends_with(": target is busy"),
+        reported == "Could not eject EOS_DIGITAL; eject it from the file manager.",
         "{reported}"
     );
     assert!(after.contains(WAITING), "{}", run.output);

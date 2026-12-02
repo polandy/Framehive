@@ -180,6 +180,7 @@ impl Folders {
             .env("TZ", "UTC")
             .env("HOME", self.home())
             .env_remove("XDG_CONFIG_HOME")
+            .env("NO_COLOR", "1")
             .env("XDG_STATE_HOME", self.root.path().join("state"));
         command
     }

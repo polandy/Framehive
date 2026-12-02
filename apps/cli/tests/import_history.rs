@@ -69,6 +69,25 @@ fn a_second_run_with_a_persisted_counter_copies_nothing() {
     assert_eq!(files_below(&folders.destination()), ["0001.RAF"]);
 }
 
+/// spec: CLI-007.16
+#[test]
+fn files_imported_before_are_not_claimed_as_re_checked() {
+    let folders = Folders::new();
+    folders.add_raf();
+    folders.import(&[]);
+
+    let output = folders.import(&[]);
+
+    assert!(
+        has_line(
+            &output,
+            "1 imported before (not re-checked in the library)."
+        ),
+        "{}",
+        stdout(&output)
+    );
+}
+
 /// spec: CLI-008.2
 #[test]
 fn a_file_renamed_in_the_library_is_imported_before() {
@@ -245,7 +264,7 @@ fn a_backup_deleted_since_is_backed_up_again() {
     assert!(
         has_line(
             &output,
-            "The source can be formatted: every file is verified in 2 locations."
+            "OK: The source can be formatted: every file is verified in 2 locations."
         ),
         "{}",
         stdout(&output)
@@ -270,7 +289,7 @@ fn a_backup_cut_since_keeps_the_card() {
     assert!(
         lines(&output)
             .iter()
-            .any(|line| line.starts_with("Do not format")),
+            .any(|line| line.starts_with("STOP: Do not format")),
         "{}",
         stdout(&output)
     );

@@ -39,6 +39,11 @@
         }
       },
       "additionalProperties": false
+    },
+    "minimum_verified_locations": {
+      "description": "Locations every file must be verified in before the format verdict is OK (IMPORT-008)",
+      "type": "integer",
+      "default": 2
     }
   },
   "required": ["schema_version"],

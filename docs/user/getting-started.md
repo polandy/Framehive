@@ -74,5 +74,5 @@ framehive import-log last     # which file of the last run went where
 ## Before you format the card
 
 Read the last lines of the report. Format the card only when it says
-`The card can be formatted`. [Safety questions](safety.md) explains what that answer
+`OK: The card can be formatted`. [Safety questions](safety.md) explains what that answer
 checks and what it does not.

@@ -19,7 +19,7 @@ Cameras are imported as CLI-014 describes.
 ```
 EOS_DIGITAL: 1024 files, 12.8 GB, captured 2026-10-17 to 2026-10-19
   to        /home/ada/Pictures
-  backup    none
+  backup    none (single copy)
   named     {date:%Y}/{date:%Y-%m-%d}_{job}/{name}.{ext}
   job code  Smith wedding
 [Enter] import  [l] list  [j] job code  [t] template  [d] destination  [b] backup  [q] quit: 
@@ -64,9 +64,9 @@ written `m:ss`, or `h:mm:ss` from one hour on. Until the rate is known, the line
 After the import, the line `failed  …` or `skipped  …` of CLI-001 is printed for each
 file that failed or was skipped, then the summary line of CLI-001; CLI-017 adds the
 sidecar values and count. The dialog asks
-`Eject <name>? [Y/n]: `. On `y`, the card is ejected and the dialog prints
+`Eject <name>? [Y/n]: `, or `[y/N]` after a `STOP` verdict or an error (CLI-007). On `y`, the card is ejected and the dialog prints
 `<name> can be removed now.`; when the eject fails, it prints
-`Could not eject <name>: <reason>`. Then it waits for the next card.
+`Could not eject <name>; eject it from the file manager.`, and the raw reason only with `-v`. Then it waits for the next card.
 
 ### A card pulled during the import
 
@@ -129,7 +129,7 @@ the dialog goes on.
 ### CLI-003.7 – Eject fails
 - **Given** a finished import and a device source whose eject fails with `target is busy`
 - **When** the person answers `y`
-- **Then** the dialog prints `Could not eject EOS_DIGITAL: target is busy` and waits for
+- **Then** the dialog prints `Could not eject EOS_DIGITAL; eject it from the file manager.` and waits for
   the next card
 
 ### CLI-003.8 – Card pulled during the import

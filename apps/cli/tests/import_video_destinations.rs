@@ -340,8 +340,8 @@ fn the_verdict_names_no_number_when_files_require_different_numbers() {
 
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     assert_eq!(
-        lines(&output).last().unwrap(),
-        "The source can be formatted: every file is verified in all its locations."
+        lines(&output)[lines(&output).len() - 2],
+        "OK: The source can be formatted: every file is verified in all its locations."
     );
 }
 

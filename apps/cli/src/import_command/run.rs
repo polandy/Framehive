@@ -52,6 +52,8 @@ pub(super) struct Surroundings<'a> {
     pub(super) output: &'a mut (dyn Write + Send),
     /// Standard error, for the warnings and the errors of a run that started.
     pub(super) errors: &'a mut (dyn Write + Send),
+    /// Whether the verdict of the format readiness is drawn in color.
+    pub(super) color: bool,
 }
 
 /// The import did not start: the messages for standard error, one per line, without
@@ -157,7 +159,9 @@ pub(super) fn import_with(
     surroundings: Surroundings<'_>,
 ) -> Result<SourceResults, NotStarted> {
     let base = &surroundings.configuration.metadata;
-    let chosen = choose_settings(arguments, locations, profile, base)?;
+    let mut chosen = choose_settings(arguments, locations, profile, base)?;
+    chosen.minimum_verified_locations = surroundings.configuration.minimum_verified_locations;
+    chosen.color = surroundings.color;
     let sources = &locations.sources;
     let checked = resolve_sources(sources, &chosen)?;
     let mut ports = import_ports(surroundings.state_folder, surroundings.free_space);
@@ -236,8 +240,9 @@ fn enqueue_source<'f>(
         .guard_source(own, chosen.source_stall_limit)
         .map_err(|error| error.to_string())?;
     let mut run = ports.import_run().reading_source_through(&guard);
-    let mut printer =
-        ReportPrinter::new(Vec::new(), arguments.dry_run).with_backup_names(backup_names(folders));
+    let mut printer = ReportPrinter::new(Vec::new(), arguments.dry_run)
+        .with_backup_names(backup_names(folders))
+        .with_format_verdict(chosen.minimum_verified_locations, chosen.color);
     if let Some(camera) = &camera {
         run = run.with_source(&guard).with_source_name(&camera.name);
         printer = printer.with_format_readiness_note(CAMERA_FORMAT_READINESS_NOTE);

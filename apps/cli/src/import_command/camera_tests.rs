@@ -276,13 +276,13 @@ fn a_camera_run_notes_that_only_dcim_was_checked() {
 
     let lines: Vec<&str> = run.output.lines().collect();
     assert_eq!(
-        lines.last(),
-        Some(&CAMERA_FORMAT_READINESS_NOTE),
+        lines[lines.len() - 2],
+        CAMERA_FORMAT_READINESS_NOTE,
         "{}",
         run.output
     );
     assert!(
-        lines[lines.len() - 2].starts_with("The source can be formatted: "),
+        lines[lines.len() - 3].starts_with("STOP: Verified in 1 location only"),
         "{}",
         run.output
     );

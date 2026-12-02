@@ -27,7 +27,8 @@ pub(super) const REMOVED: &str = "[REMOVED] Fujifilm X-T5\n\
 /// A harness with a remembered destination and preset 1 whose camera holds `photos`
 /// photos below `DCIM`, not yet connected.
 pub(super) fn with_photos(photos: u8) -> Harness {
-    let harness = Harness::new();
+    let mut harness = Harness::new();
+    harness.minimum_verified_locations = 1;
     harness.remember(Some(PICTURES), Some(PRESET_1), &[]);
     add_photos(&harness.camera_storage, photos);
     harness
@@ -141,9 +142,9 @@ fn a_camera_is_imported() {
     assert!(
         output.contains(
             "2 copied, 0 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out\n\
-             The camera can be formatted: every file is verified in 1 location.\n\
+             \nOK: The camera can be formatted: every file is verified in 1 location.\n\
              Only the files below DCIM were checked. Files outside DCIM, such as a phone's \
-             other folders, are not backed up.\n"
+             other folders, are not backed up.\n\n"
         ),
         "{output}"
     );

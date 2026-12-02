@@ -4,7 +4,7 @@
 //! Opening and reading a card or camera, and ejecting or releasing it after the import
 //! (CLI-003, CLI-014).
 
-use devices::{Device, DeviceKind, EjectError};
+use devices::{Device, DeviceKind};
 use import::{ScanError, SourceScan};
 
 use super::dialog::{Dialog, Stop};
@@ -104,8 +104,10 @@ impl Dialog<'_> {
 
     /// Asks whether to eject `card` and ejects it (CLI-003, "Report and eject").
     fn offer_eject(&mut self, card: &Device) -> Result<(), Stop> {
-        let prompt = format!("Eject {}? [Y/n]: ", card.name());
-        if !self.ask_yes(&prompt, Some(card))? {
+        let default_yes = self.last_report_ok;
+        let choices = if default_yes { "Y/n" } else { "y/N" };
+        let prompt = format!("Eject {}? [{choices}]: ", card.name());
+        if !self.ask_yes_or_no(&prompt, Some(card), default_yes)? {
             return Ok(());
         }
         match self.ports.devices.eject(card) {
@@ -114,11 +116,11 @@ impl Dialog<'_> {
                 self.forget_ejected(card);
             }
             Err(error) => {
-                let reason = match error {
-                    EjectError::Failed { message, .. } => message,
-                    error => error.to_string(),
-                };
-                self.say(&format!("Could not eject {}: {reason}", card.name()));
+                tracing::info!(%error, card = card.name(), "the card could not be ejected");
+                self.say(&format!(
+                    "Could not eject {}; eject it from the file manager.",
+                    card.name()
+                ));
             }
         }
         Ok(())

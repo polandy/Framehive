@@ -17,6 +17,9 @@ use support::{
     has_line_starting_with, photo, stderr, stdout, summary_line,
 };
 
+const STOP: &str =
+    "STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.";
+
 /// spec: CLI-001.1
 #[test]
 fn imports_with_the_defaults() {
@@ -30,7 +33,7 @@ fn imports_with_the_defaults() {
         format!(
             "{COPIED_LINE}\n\
              1 copied, 0 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out\n\
-             The source can be formatted: every file is verified in 1 location.\n"
+             \n{STOP}\n\n"
         )
     );
     assert_eq!(

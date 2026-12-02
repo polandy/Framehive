@@ -37,7 +37,7 @@ pub use backup::{
 };
 pub use configuration::{
     CONFIGURATION, CONFIGURATION_FILE_NAME, CONFIGURATION_SCHEMA_ID, Configuration,
-    configuration_json_schema,
+    DEFAULT_MINIMUM_VERIFIED_LOCATIONS, configuration_json_schema,
 };
 pub use conflicts::{
     ConflictError, ConflictOutcome, ConflictPolicy, TargetRequest, TargetResolver,
@@ -64,7 +64,7 @@ pub use profile_file_type::{
     IMPORT_PROFILE_V1_SCHEMA_ID, IMPORT_PROFILE_V2, IMPORT_PROFILE_V2_SCHEMA_ID,
     import_profile_json_schema, import_profile_v1_json_schema, import_profile_v2_json_schema,
 };
-pub use readiness::{CAMERA_FORMAT_READINESS_NOTE, FormatBlocker, FormatReadiness};
+pub use readiness::{CAMERA_FORMAT_READINESS_NOTE, FormatBlocker, FormatReadiness, FormatVerdict};
 pub use recent_job_codes::{MAX_RECENT_JOB_CODES, RecentJobCodes};
 pub use report::{
     CarriedSidecar, ExistingValue, ExistingValueResult, FileError, FileOutcome, FileReport,

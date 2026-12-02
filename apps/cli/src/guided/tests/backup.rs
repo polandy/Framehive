@@ -56,7 +56,7 @@ fn a_backup_destination_is_added_at_the_summary() {
     let added = format!(
         "{}b\n{BACKUP_PROMPT}/run/media/ada/Backup/Pictures\n\
          EOS_DIGITAL: 2 files, 0.0 MB, captured 2026-10-17 to 2026-10-19\n{}",
-        summary_lines("\x20 backup    none\n"),
+        summary_lines("\x20 backup    none (single copy)\n"),
         summary_lines("\x20 backup    /run/media/ada/Backup/Pictures\n")
     );
     assert!(output.contains(&added), "{output}");
@@ -180,8 +180,8 @@ fn the_import_writes_to_the_backup_destination() {
         output.contains(
             "\n2 copied, 0 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out\n\
              backup /mnt/backup: 2 backed up, 0 already backed up, 0 failed\n\
-             The card can be formatted: every file is verified in 2 locations.\n\
-             Eject EOS_DIGITAL? [Y/n]: n\n"
+             \nOK: The card can be formatted: every file is verified in 2 locations.\n\
+             \nEject EOS_DIGITAL? [Y/n]: n\n"
         ),
         "{output}"
     );
@@ -255,7 +255,7 @@ fn a_state_file_of_version_1_is_read_and_written_as_version_2() {
     assert_eq!(transcript.warnings, "");
     let output = &transcript.output;
     assert!(
-        output.contains(&summary_lines("\x20 backup    none\n")),
+        output.contains(&summary_lines("\x20 backup    none (single copy)\n")),
         "{output}"
     );
     assert_eq!(

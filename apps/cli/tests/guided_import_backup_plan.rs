@@ -134,7 +134,7 @@ fn a_state_file_of_version_1_is_read_and_written_as_version_2() {
 
     assert_eq!(run.errors, "");
     assert!(
-        run.output.contains("\x20 backup    none\n"),
+        run.output.contains("\x20 backup    none (single copy)\n"),
         "{}",
         run.output
     );

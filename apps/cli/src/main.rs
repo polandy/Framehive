@@ -6,6 +6,7 @@
 #![forbid(unsafe_code)]
 
 mod arguments;
+mod backup_lines;
 mod cameras;
 mod config_init;
 mod configuration_file;

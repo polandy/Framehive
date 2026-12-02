@@ -11,11 +11,13 @@ editors that check YAML against a schema.
 
 ## `config.yaml`
 
-The metadata that every import writes into the XMP sidecar of each photo, in the guided
-import and in `framehive import`:
+The settings of every import, in the guided import and in `framehive import`: the
+verdict on formatting the card and the metadata written into the XMP sidecar of each
+photo:
 
 ```yaml
 schema_version: 1
+minimum_verified_locations: 2
 metadata:
   creator:
     - Ada Lovelace
@@ -27,6 +29,7 @@ metadata:
 
 | Key | Meaning | Default |
 |---|---|---|
+| `minimum_verified_locations` | Places (1 to 10) every file must be verified in before the report says the card can be formatted; 1 allows a single copy | 2 |
 | `metadata.creator` | Creators of the photos, in this order | none |
 | `metadata.copyright` | Copyright notice; `{year}` becomes the year the photo was taken | none |
 | `metadata.keywords` | Keywords; `/` separates the levels, as in `Holiday/Beach` | none |

@@ -47,8 +47,17 @@ is verified wherever that earlier file is verified.
 | sidecar without its file | keeps the card from being formatted |
 | unsupported type, hidden, symbolic link | counted as left out and not saved; does not keep the card from being formatted |
 
-Cameras write their own system files, which the scan leaves out as unsupported or
-hidden; they would otherwise keep every card from being formatted.
+Cameras write system files, which would otherwise keep every card from being
+formatted. Only *known non-media files* are not doubtful: hidden files and files with
+the extension `txt`, `thm`, `ctg`, `dat`, `db`, `ini`, `log`, `inf`, `bdm`, `cpi`,
+`mpl`, `tid` or `bin`, in any case. A symbolic link or a file of another unsupported
+type may be a photo the scan did not know; it is *unchecked*.
+
+**Verdict.** The verdict is, in this order: dry run (none); stopped; not verified;
+too few locations (a file requires fewer than `minimum_verified_locations`, 1 to 10,
+default 2, in `config.yaml`); unchecked files; ready. Only ready lets the card be
+formatted. The result also carries the unchecked files and the number of files
+recognized from the import history, whose library copy is trusted, not read again.
 
 **Result.** The card *can be formatted* when every file the scan found is saved, no
 file or folder was left out for a reason that keeps it from being formatted, and the
@@ -154,11 +163,29 @@ formatted: a stopped run has not looked at every file, and a dry run verifies no
 - **When** the format readiness is evaluated
 - **Then** the card can be formatted, with 2 required locations
 
+### IMPORT-008.16 – A minimum number of locations
+- **Given** a run in which every file is copied at the import destination only, and a
+  run in which every file is copied and backed up once; the minimum is 2
+- **When** the verdict is evaluated
+- **Then** the first is too few locations (1), the second is ready
+
+### IMPORT-008.17 – Files the scan may have missed keep the verdict from ready
+- **Given** a run in which every file is saved and the scan left out a file of an
+  unknown type, a symbolic link, or a `notes.txt` and a hidden file
+- **When** the verdict is evaluated
+- **Then** the first two are unchecked files, and the unchecked files are listed; the
+  last is ready
+
+### IMPORT-008.18 – The minimum is set in config.yaml
+- **Given** `config.yaml` with `minimum_verified_locations: 3`, `0`, or no such key
+- **When** the configuration is read
+- **Then** the minimum is 3, the read fails with
+  `expected a whole number of locations from 1 to 10, found 0`, or the minimum is 2
+
 ## Out of scope
 
 - How the command line and the guided import show the format readiness: CLI-007.
-- A configurable number of required locations: a later version of the import profile
-  (IMPORT-011).
+- A minimum per profile: the key lives in `config.yaml` only.
 - Formatting the card, or deleting the imported files from it (move mode, G1).
 - Checking the destinations again later, for example after a reboot: the result holds
   for the run that produced it.
@@ -175,3 +202,4 @@ formatted: a stopped run has not looked at every file, and a dry run verifies no
 | 2026-11-06 | Each file has its own required locations when videos have their own destinations (IMPORT-013) |
 | 2026-11-07 | A run without files requires the photo locations only, not the video backup destinations |
 | 2026-11-08 | IMPORT-008.9: a `.xmp` sidecar comes with its file and counts only where it was written and verified (IMPORT-020.8); one without its file keeps the card |
+| 2026-12-02 | Honest verdict: minimum locations, unchecked files |

@@ -23,7 +23,7 @@ EOS_DIGITAL: 1024 files, 12.8 GB, captured 2026-10-17 to 2026-10-19
 [Enter] import  [l] list  [t] template  [d] destination  [b] backup  [q] quit: 
 ```
 
-Without backup destinations, the summary has the line `  backup    none`.
+Without backup destinations, the summary has the line `  backup    none (single copy)`.
 
 **Choosing backup destinations.** `b` prints the backup destinations numbered from 1 and
 asks `Backup folder to add, or the number of one to remove [Enter keeps them]: `. A

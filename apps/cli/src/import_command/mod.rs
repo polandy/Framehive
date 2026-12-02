@@ -16,7 +16,7 @@ mod sources;
 #[cfg(test)]
 mod tests;
 
-use std::io;
+use std::io::{self, IsTerminal};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
@@ -25,8 +25,9 @@ use adapter_fs::StdFileSystem;
 use adapter_gphoto2::Gphoto2Cameras;
 use adapter_yaml::SaphyrParser;
 use import::{
-    ConflictPolicy, DEFAULT_NAME_TEMPLATE, DEFAULT_SOURCE_STALL_LIMIT, ImportMetadata,
-    ImportProfile, ImportSummary, JobCode, MetadataKeys, require_job_code, require_video_job_code,
+    ConflictPolicy, DEFAULT_MINIMUM_VERIFIED_LOCATIONS, DEFAULT_NAME_TEMPLATE,
+    DEFAULT_SOURCE_STALL_LIMIT, ImportMetadata, ImportProfile, ImportSummary, JobCode,
+    MetadataKeys, require_job_code, require_video_job_code,
 };
 use naming::NameTemplate;
 
@@ -100,6 +101,7 @@ fn import(arguments: &ImportArguments) -> Result<SourceResults, NotStarted> {
             cameras: &Gphoto2Cameras::new(),
             output: &mut io::stdout(),
             errors: &mut io::stderr(),
+            color: io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
         },
     )
 }
@@ -123,6 +125,11 @@ struct ChosenSettings {
     metadata: ImportMetadata,
     /// The profile's stall limit of a source, else the default (IMPORT-022).
     source_stall_limit: Duration,
+    /// The locations every file must be verified in before the verdict is `OK`
+    /// (`config.yaml`, IMPORT-008).
+    minimum_verified_locations: usize,
+    /// Whether the verdict is drawn in color (CLI-007).
+    color: bool,
 }
 
 /// Takes each setting from the command line, else from `profile`, else the default. An
@@ -196,6 +203,8 @@ fn choose_settings(
         video_backups,
         metadata,
         source_stall_limit,
+        minimum_verified_locations: DEFAULT_MINIMUM_VERIFIED_LOCATIONS,
+        color: false,
     })
 }
 
