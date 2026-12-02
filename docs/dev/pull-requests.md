@@ -38,7 +38,9 @@ description becomes the commit body, word for word. So:
   itself (ADR 0010 §4). Give each commit the
   trailer it needs, and repeat it in the description, because the squash commit is built
   from the description, not from the commit messages. Editing the description reruns
-  the check, so a missing trailer is fixed in the description alone.
+  the check, so a missing trailer is fixed in the description alone. Before merging, read
+  the final description once more: a squash commit that lacks its trailer turns `main`
+  red (#209 did), and only a later commit with correct trailers clears it.
 - Notes for the reviewer, open questions and test evidence go into a comment, not into
   the description.
 - No `Co-Authored-By` or "Generated with" lines.
