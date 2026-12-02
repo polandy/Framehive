@@ -21,15 +21,18 @@ the source scan of the import (ADR 0020 §3, §4). It is an FFI crate for one ca
   file is removed first, and a link or folder is refused (IMPORT-004.14).
 - `create_file` sets the modification time with `File::set_modified` and syncs with
   `File::sync_all`; `sync_folder` opens the folder and syncs it.
-- `rename_no_replace` never replaces: it creates `to` as a hard link to the file,
-  which fails with `AlreadyExists` if anything is there, then removes `from`. If
-  removing `from` fails, it removes `to` again.
+- `rename_no_replace` never replaces. It first renames in one atomic kernel call:
+  `renameat2(RENAME_NOREPLACE)` on Linux, `renamex_np(RENAME_EXCL)` on macOS (the
+  `unsafe` calls live in `src/exclusive.rs`); that fails with `AlreadyExists` if
+  anything is at `to`. Only when the kernel or file system reports `ENOSYS`, `EINVAL`
+  or `ENOTSUP`, it creates `to` as a hard link to the file, which fails with
+  `AlreadyExists` if anything is there, then removes `from`. If removing `from` fails,
+  it removes `to` again.
 - **Without hard links** (exFAT answers `EPERM`, others `EOPNOTSUPP`): only when the
   link fails with `EPERM` or `Unsupported` and `from` is a file, it checks
   that nothing exists at `to` and renames with `std::fs::rename`. Another program that
   creates `to` between the check and the rename gets its file replaced; ADR 0020 §3
-  accepts this race, because these file systems offer no rename that refuses to
-  replace. `EACCES`, such as a folder without write permission, is reported as it is.
+  accepts this race, which remains only where the kernel has no exclusive rename. `EACCES`, such as a folder without write permission, is reported as it is.
 
 - `open_read_from_medium` opens like `open_read`, then on Linux drops the file's
   cached pages with `posix_fadvise(POSIX_FADV_DONTNEED)`, so the read-back of a
