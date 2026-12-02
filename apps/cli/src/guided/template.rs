@@ -3,6 +3,7 @@
 
 //! The template step and the job code prompt of the guided import (CLI-002).
 
+use crate::shown;
 use devices::Device;
 use import::{FilePlan, JobCode, PlannedRun, SourceScan};
 use naming::{NameTemplate, TemplateError};
@@ -152,7 +153,7 @@ impl Dialog<'_> {
             card.name()
         ));
         for file in plan.files() {
-            let source = file.found.path.display();
+            let source = shown::path(&file.found.path);
             let line = match &file.planned {
                 Ok(FilePlan::Named(planned)) => match &planned.target {
                     Ok(target) => format!("  {source} -> {target}"),
@@ -164,7 +165,7 @@ impl Dialog<'_> {
                 }
                 Err(error) => format!("  {source} -> cannot be named: {error}"),
             };
-            self.say(&line);
+            self.say(&shown::on_one_line(&line));
         }
     }
 

@@ -8,6 +8,7 @@
 use std::io::Write;
 use std::path::Path;
 
+use crate::shown;
 use import::{
     DEFAULT_MINIMUM_VERIFIED_LOCATIONS, ExistingValue, ExistingValueResult, FileError, FileOutcome,
     FileReport, FormatReadiness, ImportSummary, LeftOut, ProgressSink, SourceScan,
@@ -142,7 +143,7 @@ fn written_sidecars(report: &FileReport) -> Vec<String> {
         let holds_values = report.sidecar.as_ref() == Some(target);
         values_carried |= holds_values;
         if holds_values || carried.verified_at > 0 || would_copy {
-            sidecars.push(format!("{} -> {target}", carried.path.display()));
+            sidecars.push(format!("{} -> {target}", shown::path(&carried.path)));
         }
     }
     if !values_carried && let Some(target) = &report.sidecar {
@@ -156,7 +157,7 @@ pub(crate) fn sidecar_lines(report: &FileReport, dry_run: bool) -> Vec<String> {
     let verb = if dry_run { "would write" } else { "wrote" };
     written_sidecars(report)
         .into_iter()
-        .map(|sidecar| format!("  {verb} sidecar  {sidecar}"))
+        .map(|sidecar| format!("  {verb} sidecar  {}", shown::on_one_line(&sidecar)))
         .collect()
 }
 
@@ -185,13 +186,18 @@ pub(crate) fn sidecars_written_line(summary: &ImportSummary) -> Option<String> {
 }
 
 pub(crate) fn left_out_line(left_out: &LeftOut) -> String {
-    format!("left out  {}: {}", left_out.path.display(), left_out.reason)
+    format!(
+        "left out  {}: {}",
+        shown::path(&left_out.path),
+        left_out.reason
+    )
 }
 
 /// The line for a file the run is done with; the line of a file whose target is below
 /// the video destination ends with `  (video destination)` (CLI-012).
 pub(crate) fn file_line(report: &FileReport) -> String {
-    let line = outcome_line(report);
+    // The target is escaped here too: its sanitising keeps C1 characters.
+    let line = shown::on_one_line(&outcome_line(report));
     if report.in_video_destination {
         format!("{line}  (video destination)")
     } else {
@@ -201,7 +207,7 @@ pub(crate) fn file_line(report: &FileReport) -> String {
 
 /// The line for a file the run is done with, without the mark of CLI-012.
 fn outcome_line(report: &FileReport) -> String {
-    let source = report.path.display();
+    let source = shown::path(&report.path);
     let dated = report
         .dated_by_modification_time
         .as_ref()
@@ -217,7 +223,7 @@ fn outcome_line(report: &FileReport) -> String {
             format!("imported before  {source} -> {target}")
         }
         FileOutcome::DuplicateOf { earlier } => {
-            format!("duplicate  {source} = {}", earlier.display())
+            format!("duplicate  {source} = {}", shown::path(earlier))
         }
         FileOutcome::SkippedNameConflict { .. } => format!("skipped  {source}: name conflict"),
         FileOutcome::Failed(error) => format!("failed  {source}: {}", failure_reason(error)),
@@ -310,6 +316,33 @@ mod tests {
             file_line(&duplicate),
             "duplicate  DCIM/101/DSCF0001.RAF = DCIM/100/DSCF0001.RAF"
         );
+    }
+
+    /// spec: CLI-024.5
+    #[test]
+    fn a_crafted_name_is_escaped_in_each_line() {
+        let copied = report(
+            "a\u{1b}[2J\nb.jpg",
+            FileOutcome::DuplicateOf {
+                earlier: PathBuf::from("c\rd.jpg"),
+            },
+        );
+
+        assert_eq!(
+            file_line(&copied),
+            "duplicate  a\\u001b[2J\\nb.jpg = c\\rd.jpg"
+        );
+    }
+
+    /// spec: CLI-024.5
+    #[test]
+    fn a_crafted_name_is_escaped_in_a_left_out_line() {
+        let left_out = LeftOut {
+            path: PathBuf::from("a\u{85}b"),
+            reason: LeftOutReason::Hidden,
+        };
+
+        assert!(left_out_line(&left_out).contains("a\\u0085b"));
     }
 
     #[test]

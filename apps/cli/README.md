@@ -82,6 +82,7 @@ Flag conventions for every command (CLI-023):
 | `report` | The `ProgressSink` that prints the report lines and the summary |
 | `profiles` | The configuration folder, profile names, and reading the profile of `--profile` (CLI-010) |
 | `config_init` | `framehive config init`: the example profile (CLI-020) |
+| `shown` | escapes control characters in names from a card or a history before a line prints them (CLI-024.5) |
 | `import_log` | `framehive import-log` (CLI-009): reading the history, and the `text`, `json` and `csv` writers |
 | `library_command` | `framehive library keep-raw` and `remove-raws` (CLI-018): the adapters and the trash of the system (`mod.rs`), marking (`keep_raw.rs`) and the summary, question and run (`remove_raws.rs`) |
 | `format_readiness` | The format readiness lines (CLI-007), shared by `framehive import` and the guided import |

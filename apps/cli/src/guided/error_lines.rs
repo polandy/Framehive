@@ -3,6 +3,7 @@
 
 //! The lines of the guided import for an import that cannot be planned or started.
 
+use crate::shown;
 use devices::Device;
 use history::HistoryError;
 use import::RunError;
@@ -23,7 +24,7 @@ pub(super) fn start_error_line(card: &Device, error: &RunError) -> String {
         RunError::History(error) => history_line(error),
         RunError::DestinationNotCreated(not_created) => format!(
             "Could not create {}: {}",
-            not_created.destination.display(),
+            shown::path(&not_created.destination),
             not_created.error
         ),
         error => format!("Could not import {}: {error}", card.name()),
@@ -34,7 +35,28 @@ pub(super) fn start_error_line(card: &Device, error: &RunError) -> String {
 pub(super) fn history_line(error: &HistoryError) -> String {
     format!(
         "The import history {} cannot be used: {}",
-        error.file.display(),
+        shown::path(&error.file),
         error.reason
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::*;
+
+    /// spec: CLI-024.5
+    #[test]
+    fn a_crafted_history_path_is_escaped() {
+        let error = HistoryError {
+            file: PathBuf::from("/state/\u{1b}[2J\nhistory"),
+            reason: "locked".to_owned(),
+        };
+
+        assert_eq!(
+            history_line(&error),
+            "The import history /state/\\u001b[2J\\nhistory cannot be used: locked"
+        );
+    }
 }
