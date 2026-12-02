@@ -12,6 +12,7 @@ use import::{
     BackupCounts, BackupError, BackupOutcome, BackupReport, CarriedSidecar, FileOutcome,
     FileReport, FormatBlocker, FormatReadiness, ImportSummary, LeftOut, LeftOutReason,
 };
+use metadata::xmp::{SidecarError, SidecarErrorKind};
 
 const BACKUPS: [&str; 2] = ["/backup-1", "/backup-2"];
 
@@ -139,5 +140,29 @@ fn a_failed_backup_counts_against_the_sidecar_too() {
             ("DSCF0042.RAF".to_owned(), 2),
             ("DSCF0042.RAF.xmp".to_owned(), 2)
         ]
+    );
+}
+
+/// spec: IMPORT-019.16
+#[test]
+fn an_unwritten_sidecar_keeps_the_card() {
+    let mut file = raw_with_sidecar(3);
+    file.carried_sidecars.clear();
+    file.sidecar = None;
+    file.sidecar_error = Some(SidecarError {
+        path: PathBuf::from("/library/20261017-0042.RAF.xmp"),
+        kind: SidecarErrorKind::NotAFile,
+        part_left: None,
+    });
+
+    let readiness = FormatReadiness::of(&summary(vec![file]));
+
+    assert_eq!(
+        readiness.blockers,
+        [FormatBlocker::NotSaved {
+            path: PathBuf::from("DSCF0042.RAF"),
+            verified_at: 0,
+            required_at: 3,
+        }]
     );
 }

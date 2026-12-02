@@ -310,6 +310,32 @@ mod tests {
         }
     }
 
+    /// spec: IMPORT-019.16
+    #[test]
+    fn a_failed_sidecar_is_printed_as_its_own_line() {
+        let mut copied = report(
+            "DSCF0042.RAF",
+            FileOutcome::DuplicateOf {
+                earlier: PathBuf::from("DSCF0041.RAF"),
+            },
+        );
+        copied.sidecar_error = Some(metadata::xmp::SidecarError {
+            path: PathBuf::from("/library/a.RAF.xmp"),
+            kind: metadata::xmp::SidecarErrorKind::NotAFile,
+            part_left: None,
+        });
+        let mut printer = ReportPrinter::new(Vec::new(), false);
+
+        printer.file_finished(&copied);
+
+        let written = String::from_utf8(printer.take_written()).unwrap();
+        assert!(
+            written.contains("failed  sidecar of DSCF0042.RAF: "),
+            "{written}"
+        );
+        assert!(written.contains("/library/a.RAF.xmp"), "{written}");
+    }
+
     #[test]
     fn a_duplicate_names_the_earlier_file() {
         let duplicate = report(
