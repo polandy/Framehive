@@ -243,7 +243,7 @@ impl Harness {
             home: PathBuf::from(HOME),
             current_folder: PathBuf::from("/tmp/work"),
             state_file: Self::state_file(),
-            state_folder: PathBuf::from(HOME).join(".local/state/framehive"),
+            state_folder: Self::state_file().parent().unwrap().to_path_buf(),
             metadata: self.metadata.clone(),
             minimum_verified_locations: self.minimum_verified_locations,
             color: false,

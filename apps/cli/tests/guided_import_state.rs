@@ -91,10 +91,14 @@ fn the_state_file_is_below_xdg_state_home_or_the_home_folder() {
         let run = run_on_terminal(command, &[""]);
 
         assert_eq!(run.status.code(), Some(0), "{}", run.errors);
-        let file = machine
-            .folders
-            .home()
-            .join(".local/state/framehive/guided-import.txt");
+        let file = if cfg!(target_os = "macos") {
+            machine.folders.state_folder().join("guided-import.txt")
+        } else {
+            machine
+                .folders
+                .home()
+                .join(".local/state/framehive/guided-import.txt")
+        };
         assert!(file.is_file(), "{xdg_state_home:?}");
         assert!(!machine.root().join("relative").exists());
     }

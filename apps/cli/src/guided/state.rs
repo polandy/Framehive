@@ -41,15 +41,23 @@ pub(crate) struct LoadedState {
     pub(crate) warnings: Vec<String>,
 }
 
-/// Where the state file is (ADR 0025 §1): below `XDG_STATE_HOME` when it is set and
-/// absolute, otherwise below `<home>/.local/state`, on Linux and macOS alike.
+/// Where the state file is (ADR 0025 §1, ADR 0051): below `XDG_STATE_HOME` when it is set
+/// and absolute, otherwise below `<home>/.local/state`; on macOS in the configuration folder.
 pub(crate) fn state_file(xdg_state_home: Option<&OsStr>, home: &Path) -> PathBuf {
     state_folder(xdg_state_home, home).join("guided-import.txt")
 }
 
-/// The folder of Framehive's state files (ADR 0025 §1), which also holds the sequence
-/// counters (ADR 0029).
+/// The folder of Framehive's state files (ADR 0025 §1, ADR 0051), which also holds the
+/// sequence counters (ADR 0029).
 pub(crate) fn state_folder(xdg_state_home: Option<&OsStr>, home: &Path) -> PathBuf {
+    state_folder_on(cfg!(target_os = "macos"), xdg_state_home, home)
+}
+
+/// [`state_folder`] for a platform: on macOS the configuration folder (ADR 0051).
+pub(super) fn state_folder_on(macos: bool, xdg_state_home: Option<&OsStr>, home: &Path) -> PathBuf {
+    if macos {
+        return home.join("Library/Application Support/framehive");
+    }
     let state_home = xdg_state_home
         .map(Path::new)
         .filter(|path| path.is_absolute())

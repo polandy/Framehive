@@ -61,16 +61,22 @@ impl Folders {
     /// The counter file of the persisted sequence counters (ADR 0029). Every run gets
     /// its state folder below the root, so no test touches the real home folder.
     pub(crate) fn counter_file(&self) -> PathBuf {
-        self.root
-            .path()
-            .join("state/framehive/sequence-counters.txt")
+        self.state_folder().join("sequence-counters.txt")
     }
 
     /// The import history of the state folder (CLI-008).
     pub(crate) fn history_file(&self) -> PathBuf {
-        self.root
-            .path()
-            .join("state/framehive/import-history.sqlite")
+        self.state_folder().join("import-history.sqlite")
+    }
+
+    /// The state folder of CLI-008 on this platform: `XDG_STATE_HOME/framehive` below the
+    /// root, on macOS the configuration folder (ADR 0051).
+    pub(crate) fn state_folder(&self) -> PathBuf {
+        if cfg!(target_os = "macos") {
+            self.configuration_folder()
+        } else {
+            self.root.path().join("state/framehive")
+        }
     }
 
     /// Deletes the import history, with the journal files SQLite may leave, so a

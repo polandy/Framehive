@@ -12,8 +12,23 @@ use import::RecentJobCodes;
 use naming::NameTemplate;
 
 use crate::guided::state::{
-    RememberedState, format_state, load_state, parse_state, save_state, state_file,
+    RememberedState, format_state, load_state, parse_state, save_state, state_file, state_folder_on,
 };
+
+/// spec: CLI-026.8
+#[test]
+fn the_state_folder_on_macos_is_the_configuration_folder() {
+    for xdg in [None, Some(OsStr::new("/elsewhere"))] {
+        assert_eq!(
+            state_folder_on(true, xdg, Path::new("/Users/ada")),
+            Path::new("/Users/ada/Library/Application Support/framehive")
+        );
+    }
+    assert_eq!(
+        state_folder_on(false, None, Path::new("/home/ada")),
+        Path::new("/home/ada/.local/state/framehive")
+    );
+}
 
 /// The process ID in the name of the `.part` file.
 const PROCESS_ID: u32 = 7;

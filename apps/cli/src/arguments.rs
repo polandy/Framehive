@@ -12,9 +12,12 @@ use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use import::DEFAULT_NAME_TEMPLATE;
 
 mod library;
+mod state;
 
 pub(crate) use library::{KeepRawArguments, RemoveRawsArguments};
 use library::{library_command, library_invocation};
+pub(crate) use state::{StateArguments, StateDirection};
+use state::{state_command, state_invocation};
 
 /// The values of `--on-conflict`, as the policies of IMPORT-003 are named.
 const CONFLICT_POLICIES: [&str; 3] = ["add_suffix", "skip", "fail"];
@@ -48,6 +51,8 @@ pub(crate) enum Invocation {
     KeepRaw(KeepRawArguments),
     /// `framehive library remove-raws` (CLI-018).
     RemoveRaws(RemoveRawsArguments),
+    /// `framehive state export` and `framehive state import` (CLI-026).
+    State(StateArguments),
 }
 
 /// The arguments of `framehive import-log` (CLI-009), checked by the parser.
@@ -144,6 +149,7 @@ fn invocation(matches: &ArgMatches) -> Invocation {
         Some(("config", _)) => Invocation::ConfigInit,
         Some(("cameras", _)) => Invocation::Cameras,
         Some(("library", library)) => library_invocation(library),
+        Some(("state", state)) => state_invocation(state),
         Some((_, import_log)) => Invocation::ImportLog(import_log_arguments(import_log)),
         None => Invocation::Guided,
     }
@@ -168,6 +174,7 @@ fn command() -> Command {
             "List the cameras and phones connected over PTP or MTP, to import from with camera:",
         ))
         .subcommand(library_command())
+        .subcommand(state_command())
         .after_help(after_help())
 }
 
@@ -179,6 +186,11 @@ fn after_help() -> String {
     } else {
         "$XDG_CONFIG_HOME/framehive, or ~/.config/framehive"
     };
+    let state = if cfg!(target_os = "macos") {
+        "the configuration folder"
+    } else {
+        "$XDG_STATE_HOME/framehive, or ~/.local/state/framehive"
+    };
     format!(
         "Examples:
   framehive                                 Import a memory card, guided by questions
@@ -187,7 +199,7 @@ fn after_help() -> String {
 
 Folders:
   Configuration: {configuration}
-  State and import history: $XDG_STATE_HOME/framehive, or ~/.local/state/framehive
+  State and import history: {state}
 
 Exit codes:
   0  Done

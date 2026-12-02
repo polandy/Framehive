@@ -1,6 +1,6 @@
 # 0025 – Remembered state of the guided import
 
-- Status: accepted
+- Status: accepted (the macOS location is replaced by ADR 0051)
 - Implemented: yes
 - Date: 2026-11-01
 

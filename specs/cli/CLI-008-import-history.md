@@ -15,7 +15,7 @@ interrupted import by running it again.
 
 **Where the history is.** Both commands keep the history in `import-history.sqlite` in
 the state folder of CLI-004: `$XDG_STATE_HOME/framehive/` when `XDG_STATE_HOME` is set
-and absolute, otherwise `~/.local/state/framehive/` (ADR 0031). The folder is created
+and absolute, otherwise `~/.local/state/framehive/` (ADR 0031); on macOS it is the configuration folder, `~/Library/Application Support/framehive/` (ADR 0051). The folder is created
 when it is missing. `framehive import` always needs the state folder, also with
 `--dry-run` and with a template without a persisted counter: when `XDG_STATE_HOME` is
 not an absolute path and the home folder is unknown, it prints
@@ -165,3 +165,4 @@ the guided import.
 | 2026-11-07 | Examples name the destination with `--destination` (CLI-001, ADR 0036) |
 | 2026-11-07 | CLI-008.11: a dry run leaves the state folder as it was |
 | 2026-11-19 | CLI-008.12 for the test of a destination named through a link (E21) |
+| 2026-12-02 | On macOS the state folder is the configuration folder (ADR 0051, CLI-026) |
