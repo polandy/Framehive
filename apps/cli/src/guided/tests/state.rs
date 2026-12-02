@@ -12,8 +12,13 @@ use import::RecentJobCodes;
 use naming::NameTemplate;
 
 use crate::guided::state::{
-    RememberedState, format_state, load_state, parse_state, save_state, state_file, state_folder_on,
+    RememberedState, format_state, load_state, parse_state, save_state, state_folder_on,
 };
+
+/// The state file as on Linux, whatever the platform of the test run.
+fn linux_state_file(xdg_state_home: Option<&OsStr>, home: &Path) -> PathBuf {
+    state_folder_on(false, xdg_state_home, home).join("guided-import.txt")
+}
 
 /// spec: CLI-026.8
 #[test]
@@ -48,7 +53,7 @@ fn example_state() -> RememberedState {
 #[test]
 fn the_state_file_has_the_lines_of_adr_0025_and_reads_back() {
     let file_system = MemoryFileSystem::new();
-    let path = state_file(Some(OsStr::new("/home/ada/.state")), Path::new("/home/ada"));
+    let path = linux_state_file(Some(OsStr::new("/home/ada/.state")), Path::new("/home/ada"));
 
     save_state(&file_system, &path, &example_state(), PROCESS_ID).unwrap();
 
@@ -111,9 +116,9 @@ fn the_part_file_of_another_process_is_left_alone() {
 fn without_an_absolute_xdg_state_home_the_file_is_below_the_home_folder() {
     let expected = Path::new("/home/ada/.local/state/framehive/guided-import.txt");
 
-    assert_eq!(state_file(None, Path::new("/home/ada")), expected);
+    assert_eq!(linux_state_file(None, Path::new("/home/ada")), expected);
     assert_eq!(
-        state_file(Some(OsStr::new("relative/path")), Path::new("/home/ada")),
+        linux_state_file(Some(OsStr::new("relative/path")), Path::new("/home/ada")),
         expected
     );
 }
