@@ -29,7 +29,6 @@ use std::time::Duration;
 
 use adapter_blake3::Blake3Hasher;
 use adapter_clock::SystemClock;
-use adapter_free_space::StatvfsFreeSpace;
 use adapter_gphoto2::Gphoto2Cameras;
 use adapter_mounts::MountsDeviceSource;
 use adapter_sequence_counters::FileSequenceCounters;
@@ -41,7 +40,7 @@ use files::{Cameras, FileSystem};
 use import::{ImportMetadata, ImportPorts, ImportRun, ReservedTargetNames, SessionSequence};
 
 use crate::configuration_file::process_configuration;
-use crate::import_command::import_file_system;
+use crate::import_command::{import_file_system, import_free_space};
 use crate::paths::{PathError, canonical_folder};
 use crate::{NOT_STARTED, report_error};
 use dialog::Dialog;
@@ -172,7 +171,7 @@ pub(crate) fn run_guided() -> ExitCode {
         counters: Arc::new(FileSequenceCounters::new(environment.state_folder.clone())),
         session: Arc::new(SessionSequence::new()),
         history: Arc::new(SqliteImportHistory::new(&environment.state_folder)),
-        free_space: Arc::new(StatvfsFreeSpace::new()),
+        free_space: import_free_space(),
         reserved_names: Arc::new(ReservedTargetNames::new()),
         xml_syntax: Arc::new(QuickXml::new()),
         timer: Arc::new(StdTimer::new()),

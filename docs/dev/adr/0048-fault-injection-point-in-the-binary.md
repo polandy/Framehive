@@ -1,7 +1,7 @@
 # 0048 – A fault-injection point in the binary
 
 - Status: accepted
-- Date: 2026-11-19 (amended 2026-11-20: `panic-while-writing`, `pull-card-after`)
+- Date: 2026-11-19 (amended 2026-11-20: `panic-while-writing`, `pull-card-after`; amended 2026-12-02: `FRAMEHIVE_FREE_SPACE`)
 
 ## Context
 
@@ -84,6 +84,17 @@ T3 and T6 are covered by rules that exist (IMPORT-004, IMPORT-009, IMPORT-014). 
 a per-file time limit that no spec defines yet; it gets its own spec, and an ADR if it
 needs a thread or a native call, before `hang-while-reading` is built. The scenarios
 get criteria in a new spec beside CLI-022, each marked as usual (ADR 0010).
+
+### 5. Scripted free space in `FRAMEHIVE_FREE_SPACE` (amendment 2026-12-02)
+
+CLI-011 needs a destination with a chosen number of bytes free, or whose free space
+cannot be read, and again a different answer when the job starts. A test cannot set that
+up with files, and a small file system needs root. The same feature wraps the `FreeSpace`
+port in `ScriptedFreeSpace`, which answers a folder named in the variable from its
+script and passes every other folder, and the identity of every file system, through.
+The value is `<folder name>=<answer>,<answer>;…`, matched on the last component of the
+folder; an answer is a number of bytes or `unknown`, one answer per read, the last
+repeating. The grammar is in CLI-025. The released binary has no such code.
 
 ## Alternatives considered
 

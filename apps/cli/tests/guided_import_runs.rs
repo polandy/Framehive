@@ -152,3 +152,29 @@ fn the_report_shows_a_kept_creator_and_the_sidecar_count() {
             .is_file()
     );
 }
+
+/// spec: CLI-017.5
+#[test]
+fn the_plan_summary_shows_the_metadata_values() {
+    let machine = Machine::new();
+    machine.add_pictures(&["DSCF0001.JPG"]);
+    let configuration = machine.folders.configuration_folder();
+    fs::create_dir_all(&configuration).unwrap();
+    fs::write(
+        configuration.join("config.yaml"),
+        "schema_version: 1\nmetadata:\n  creator: [Andy Pollari, Ada]\n  \
+         copyright: \"© {year} Andy Pollari\"\n  keywords: [Holiday/Beach, Family]\n",
+    )
+    .unwrap();
+
+    let run = machine.run(&[&text(&machine.library()), "", "", "q"]);
+
+    assert!(
+        run.output.contains(
+            "  creator   Andy Pollari; Ada\n  copyright © {year} Andy Pollari\n  \
+             keywords  Holiday/Beach, Family\n"
+        ),
+        "{}",
+        run.output
+    );
+}
