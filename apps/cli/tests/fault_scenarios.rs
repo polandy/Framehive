@@ -175,8 +175,7 @@ fn the_same_file_on_both_card_slots_is_copied_once() {
     let output = import_in_root(&folders, &["slot1", "slot2", "--destination", "library"]);
 
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-    // The lines of the two jobs may interleave (CLI-015), so each summary is found by
-    // its source line.
+    // The jobs' lines may interleave (CLI-015), so each summary is found by its source line.
     let printed = lines(&output);
     let summary_of = |source: &str| {
         let index = printed.iter().position(|line| line == source).unwrap();

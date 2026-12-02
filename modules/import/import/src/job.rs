@@ -303,8 +303,7 @@ impl ImportJob {
         };
         tracing::info!(end = ?end, "import job done");
         let source = name.and(guard).map(SourceGuard::give_back);
-        // Released before the enqueuer hears of the end, so a job it enqueues next
-        // finds the names free; a dry run keeps them, as it created no file.
+        // Released before the end is reported so a next job finds them free; a dry run keeps them.
         match (dry_run_memory, reserved) {
             (Some(memory), Some(names)) => memory.keep(names),
             (_, names) => drop(names),

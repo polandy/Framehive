@@ -79,8 +79,7 @@ fn a_memory_card_is_copied_once_and_left_unchanged() {
     let folders = Folders::new();
     memory_card(&folders);
     let source_before = snapshot(&folders.source());
-    // A name conflict fails the file for every user; root reads a file regardless of
-    // its mode.
+    // A name conflict fails the file for every user; root reads any file regardless of its mode.
     let taken = folders.destination().join(DAY).join(TAKEN);
     fs::create_dir_all(taken.parent().unwrap()).unwrap();
     fs::write(&taken, b"a video imported elsewhere").unwrap();
@@ -104,8 +103,7 @@ fn a_memory_card_is_copied_once_and_left_unchanged() {
     );
     assert_eq!(dry_run.status.code(), Some(1), "{}", stderr(&dry_run));
 
-    // The import copies the pair and the video, reports the hidden folder, and fails
-    // only the video whose target is taken.
+    // Only the video whose target is taken fails.
     assert_has_line(&first, &copied_line("DSCF0001.RAF", false));
     assert_has_line(&first, &copied_line("DSCF0001.JPG", false));
     assert_has_line(&first, &copied_line("DSCF0002.MOV", true));
@@ -122,7 +120,6 @@ fn a_memory_card_is_copied_once_and_left_unchanged() {
         assert_eq!(target, source, "{name} differs from its source");
     }
 
-    // The second import finds everything imported before and changes nothing.
     assert_has_line(
         &second,
         &copied_line("DSCF0001.RAF", false).replacen("copied", "imported before", 1),
@@ -134,6 +131,5 @@ fn a_memory_card_is_copied_once_and_left_unchanged() {
     assert_eq!(second.status.code(), Some(1), "{}", stderr(&second));
     assert_eq!(destination_after_second, destination_after_first);
 
-    // The source is never moved or changed.
     assert_eq!(snapshot(&folders.source()), source_before);
 }

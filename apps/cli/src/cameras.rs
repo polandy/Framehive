@@ -111,8 +111,7 @@ pub(crate) fn open_camera(
     let (port, model) = match choice {
         CameraChoice::Only => only_camera(&list(cameras)?)?,
         CameraChoice::Model(model) => camera_with_model(&list(cameras)?, model)?,
-        // A port need not be listed, so a failed list does not stop it; the model
-        // only names the camera in messages and in the history.
+        // An unlisted port still opens; the model only names the camera in messages and history.
         CameraChoice::Port(port) => (port.clone(), listed_model(cameras, port)),
     };
     match cameras.open(&port) {

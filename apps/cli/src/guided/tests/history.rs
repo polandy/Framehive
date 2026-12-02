@@ -75,8 +75,7 @@ fn a_pulled_card_is_resumed_from_the_history() {
     );
     assert!(!output.contains("not recognized"), "{output}");
     let library = Path::new(PICTURES);
-    // The first run reserved 1 to 3 and copied the first file as 0001; the second run
-    // reserves 4 and 5 for the two files it copies.
+    // The first run reserved 1 to 3 and copied 0001; the second reserves 4 and 5.
     assert_eq!(
         library_files(&harness),
         [

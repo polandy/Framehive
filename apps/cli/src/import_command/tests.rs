@@ -31,8 +31,7 @@ pub(super) struct Folders {
 impl Folders {
     pub(super) fn new() -> Self {
         let temp = TempDir::new().unwrap();
-        // The free space in memory is matched by path, so the paths must be the
-        // canonical ones the command resolves.
+        // Free space in memory is matched by path, so use the canonical paths the command resolves.
         let root = fs::canonicalize(temp.path()).unwrap();
         fs::create_dir_all(root.join("card/DCIM/100_FUJI")).unwrap();
         fs::write(
@@ -89,7 +88,6 @@ impl Folders {
         };
         let mut output = Vec::new();
         let mut errors = Vec::new();
-        // One source: its result is the only one.
         let locations = locations(&arguments).unwrap();
         let result = import_with(
             &arguments,

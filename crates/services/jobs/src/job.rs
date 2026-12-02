@@ -90,8 +90,7 @@ impl fmt::Debug for StopRequest {
 
 impl StopRequest {
     fn notices(&self) -> std::sync::MutexGuard<'_, Vec<StopNotice>> {
-        // A notice runs after the lock is released, so a panicking notice cannot
-        // leave the list half-changed.
+        // Notices run after the lock is released, so a panic cannot leave the list half-changed.
         self.notices.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }

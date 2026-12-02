@@ -113,9 +113,7 @@ impl Database {
         access: Access,
         read_only: bool,
     ) -> Result<Option<Self>, OpenError> {
-        // Even a read-only history opens a read-write connection: only that one may
-        // remove the `-wal` and `-shm` side files when it closes (ADR 0031, addendum
-        // of 2026-11-08). `query_only` below keeps it from writing.
+        // Only read-write removes the `-wal` and `-shm` (ADR 0031); `query_only` bars writes.
         let mut flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
         if access == Access::Write {
             if let Some(folder) = file.parent() {
@@ -162,8 +160,7 @@ impl Database {
             return Ok(());
         }
         if self.layout == 0 {
-            // The journal mode is stored in the file, and cannot change inside a
-            // transaction.
+            // The journal mode is stored in the file and cannot change inside a transaction.
             self.connection
                 .pragma_update_and_check(None, "journal_mode", "WAL", |_| Ok(()))?;
         }

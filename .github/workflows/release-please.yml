@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Keeps a release pull request open from the Conventional Commits on main and tags the
-# release when it is merged (ADR 0045).
+# Release pull request and tag from the Conventional Commits on main (ADR 0045).
 name: release-please
 
 on:

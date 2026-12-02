@@ -1,10 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Files without their own SPDX header. Specs must start with their title line
-# (`cargo xtask check-specs`), skills and agents start with front matter, JSON has
-# no comments, and lock files, mockups, schemas and public API snapshots are
-# generated. Test fixtures are compared byte for byte.
+# Files that cannot carry an SPDX header: front matter, JSON, generated or byte-compared.
 version = 1
 
 [[annotations]]

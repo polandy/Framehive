@@ -1,8 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Builds each release with `nix build` on Linux and macOS and runs the command once, so
-# the documented install works for the tag. Nothing is uploaded (ADR 0045 §5).
+# Proves the documented install works for each tag; nothing is uploaded (ADR 0045 §5).
 name: Release build
 
 on:

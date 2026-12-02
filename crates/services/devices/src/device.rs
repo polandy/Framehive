@@ -172,8 +172,7 @@ mod tests {
     /// spec: DEVICES-001.3
     #[test]
     fn devices_are_ordered_by_the_bytes_of_the_mount_point() {
-        // By components `/a/z` sorts before `/a b`, because `a` < `a b`; by bytes the
-        // space (0x20) sorts before the slash (0x2f).
+        // By components `/a/z` sorts first; by bytes the space (0x20) sorts before `/` (0x2f).
         let mut devices = vec![Device::at("/a/z"), Device::at("/a b")];
         devices.sort();
         assert_eq!(devices, [Device::at("/a b"), Device::at("/a/z")]);

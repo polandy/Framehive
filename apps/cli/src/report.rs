@@ -80,8 +80,7 @@ impl<W: Write> ReportPrinter<W> {
     }
 
     fn write_line(&mut self, line: &str) {
-        // A closed standard output must not stop the import; the exit code still
-        // tells the result.
+        // A closed standard output must not stop the import; the exit code still tells the result.
         let _ = writeln!(self.output, "{line}");
         let _ = self.output.flush();
     }

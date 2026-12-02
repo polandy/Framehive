@@ -220,8 +220,7 @@ fn a_port_that_cannot_be_opened_stops() {
 /// spec: CLI-013.11
 #[test]
 fn a_camera_that_goes_away_fails_the_remaining_files() {
-    // The camera stops answering after a number of its operations. The smallest
-    // number that lets the first file be copied stops it before the second.
+    // The smallest operation budget that copies the first file stops the camera before the second.
     let run = (0..200)
         .map(|operations| {
             let camera = camera_with(&[FIRST, SECOND]);

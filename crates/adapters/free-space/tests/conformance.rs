@@ -31,8 +31,7 @@ fn a_path_below_a_file_is_an_error() {
 
     let below = free_space.free_space(&file.join("missing"));
 
-    // `photo.jpg/missing` fails with "not a directory", not "not found", so it is not
-    // answered for a parent.
+    // `photo.jpg/missing` fails with "not a directory", so it is not answered for a parent.
     assert!(below.is_err());
     assert!(free_space.free_space(Path::new("/")).is_ok());
 }

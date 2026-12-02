@@ -85,9 +85,7 @@ const STEPS: [Step; 20] = [
         program: CARGO,
         arguments: &["xtask", "spec-report"],
     },
-    // Not a check: the tests read the files of testdata.lock and fail without them
-    // (ADR 0017). Entries already in the cache are skipped, so a warm cache costs
-    // almost nothing.
+    // Not a check: fetches the testdata.lock files the tests need (ADR 0017).
     Step {
         title: "test data",
         program: CARGO,
@@ -152,8 +150,7 @@ const STEPS: [Step; 20] = [
         program: CARGO,
         arguments: &["deny", "check"],
     },
-    // The fuzz crate is a workspace of its own and has its own lock file (ADR 0037 §2).
-    // cargo-deny finds deny.toml in the parent directory.
+    // Its own workspace and lock file (ADR 0037 §2); cargo-deny finds ../deny.toml.
     Step {
         title: "licenses and advisories of fuzz",
         program: CARGO,

@@ -1,9 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Allowlist of direct dependencies (ADR 0009).
-# `cargo xtask check-dependencies` rejects any direct dependency that is missing here,
-# used by a layer that is not allowed, or built with features that are not listed.
+# Enforced by `cargo xtask check-dependencies` (ADR 0009).
 schema_version: 1
 
 dependencies:

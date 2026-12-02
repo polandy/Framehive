@@ -1,10 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Reruns only the spec trailer check when a pull request is opened, pushed or its title
-# or description is edited (ADR 0010 §4). The squash commit is built from the title and
-# description, but editing them does not rerun CI, and adding `edited` to ci.yml would
-# cancel full runs through its concurrency group.
+# Editing the PR text does not rerun CI, and `edited` in ci.yml would cancel full runs (ADR 0010 §4).
 name: Pull request message
 
 on:
@@ -45,8 +42,7 @@ jobs:
           restore-keys: cargo-v2-${{ runner.os }}-${{ runner.arch }}-
 
       - name: cargo xtask check-spec-trailers
-        # Passed as variables, never interpolated into the script, so the text cannot
-        # inject commands.
+        # Passed as variables, never interpolated into the script, so the text cannot inject commands.
         env:
           PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
           PULL_REQUEST_BODY: ${{ github.event.pull_request.body }}

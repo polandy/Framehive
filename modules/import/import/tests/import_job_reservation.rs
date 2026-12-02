@@ -84,8 +84,7 @@ fn a_removed_import_job_leaves_a_gap() {
 /// spec: IMPORT-015.14
 #[test]
 fn a_reserved_target_name_counts_as_taken() {
-    // No file system can be told, so each job names its folders and the two run in
-    // parallel.
+    // Free space in memory knows no file systems, so each job names its folders and both run.
     let shared = Shared::new(MemoryFreeSpace::new());
     shared.source("/media/a", &["a.jpg"]);
     shared.source("/media/b", &["a.jpg"]);

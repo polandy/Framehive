@@ -56,8 +56,7 @@ impl Cameras for Gphoto2Cameras {
     fn open(&self, port: &str) -> Result<Box<dyn ReadOnlyFileSystem + Send>, CameraError> {
         let model = model_at(port)?;
         let mut session = Session::open(&model, port).map_err(|error| camera_error(port, error))?;
-        // Opening succeeds on a missing folder of the `directory` driver; listing the
-        // storages shows that the camera answers.
+        // The `directory` driver opens a missing folder; listing storages shows the camera answers.
         session
             .list_folders(c"/")
             .map_err(|error| camera_error(port, error))?;

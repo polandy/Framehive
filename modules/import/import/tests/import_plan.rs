@@ -157,8 +157,7 @@ fn files_of_one_asset_share_the_capture_time() {
 /// spec: IMPORT-001.9
 #[test]
 fn sidecars_follow_their_file() {
-    // The sidecar comes first, so the base name must come from the RAW file and not
-    // from the first file of the asset.
+    // The sidecar comes first, so the base name must come from the RAW, not the first file.
     let asset = vec![
         uncaptured(
             "DSC_0042.RAF.xmp",
