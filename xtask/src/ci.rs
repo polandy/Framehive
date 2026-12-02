@@ -20,7 +20,7 @@ struct Step {
 
 const CARGO: &str = "cargo";
 
-const STEPS: [Step; 22] = [
+const STEPS: [Step; 24] = [
     Step {
         title: "format",
         program: CARGO,
@@ -165,6 +165,16 @@ const STEPS: [Step; 22] = [
         title: "licenses and advisories of fuzz",
         program: CARGO,
         arguments: &["deny", "--manifest-path", "fuzz/Cargo.toml", "check"],
+    },
+    Step {
+        title: "workflow lint",
+        program: "actionlint",
+        arguments: &[],
+    },
+    Step {
+        title: "workflow security",
+        program: "zizmor",
+        arguments: &["--offline", ".github"],
     },
     Step {
         title: "REUSE compliance",
