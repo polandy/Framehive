@@ -19,6 +19,9 @@ const VARIABLE: &str = "FRAMEHIVE_FAULT";
 /// The fault of this run, read once at start by [`read_fault_from_environment`].
 static FAULT: OnceLock<Option<FileFault>> = OnceLock::new();
 
+/// The free-space script of this run, read once at start.
+static FREE_SPACE: OnceLock<FreeSpaceScript> = OnceLock::new();
+
 /// The environment variable of the mount table the guided import reads (ADR 0050).
 const MOUNT_TABLE_VARIABLE: &str = "FRAMEHIVE_MOUNTINFO";
 
@@ -74,9 +77,19 @@ pub(crate) fn read_fault_from_environment() -> Result<(), String> {
             return Err(format!("{VARIABLE} is not valid UTF-8"));
         }
     };
+    let script = match std::env::var(free_space::VARIABLE) {
+        Ok(value) => FreeSpaceScript::parse(&value)?,
+        Err(_) => FreeSpaceScript::default(),
+    };
     // Set once at start; a second call keeps the first value.
     let _ = FAULT.set(fault);
+    let _ = FREE_SPACE.set(script);
     Ok(())
+}
+
+/// The free-space script read at start; empty if none was set.
+pub(crate) fn configured_free_space() -> FreeSpaceScript {
+    FREE_SPACE.get().cloned().unwrap_or_default()
 }
 
 /// The fault read at start, if any.
@@ -297,7 +310,9 @@ impl<F: FileSystem> FileSystem for FaultyFileSystem<F> {
 }
 
 mod doubles;
+mod free_space;
 use doubles::{AbortingWriter, BitFlippingReader, HangingReader, UnpluggingReader};
+pub(crate) use free_space::{FreeSpaceScript, ScriptedFreeSpace};
 
 #[cfg(test)]
 mod tests;

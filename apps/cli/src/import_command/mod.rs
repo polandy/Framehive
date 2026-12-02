@@ -19,10 +19,8 @@ mod tests;
 use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::sync::Arc;
 use std::time::Duration;
 
-use adapter_free_space::StatvfsFreeSpace;
 use adapter_fs::StdFileSystem;
 use adapter_gphoto2::Gphoto2Cameras;
 use adapter_yaml::SaphyrParser;
@@ -43,8 +41,8 @@ use crate::profiles::{
 use crate::report::has_backup_failures;
 use crate::{FILES_FAILED, NOT_STARTED, report_error, report_hint, report_warning};
 use locations::{Locations, locations};
-pub(crate) use run::import_file_system;
 use run::{NotStarted, SourceResults, Surroundings, import_with};
+pub(crate) use run::{import_file_system, import_free_space};
 
 /// Runs the import of each source and returns the highest of their exit codes
 /// (CLI-001, CLI-015).
@@ -98,7 +96,7 @@ fn import(arguments: &ImportArguments) -> Result<SourceResults, NotStarted> {
         Surroundings {
             configuration: &configuration,
             state_folder: &state_folder,
-            free_space: Arc::new(StatvfsFreeSpace::new()),
+            free_space: import_free_space(),
             cameras: &Gphoto2Cameras::new(),
             output: &mut io::stdout(),
             errors: &mut io::stderr(),

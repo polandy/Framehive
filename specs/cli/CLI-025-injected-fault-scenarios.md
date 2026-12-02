@@ -37,6 +37,15 @@ The faults exist only in a build with the cargo feature `fault-injection`, which
 | `pull-card-after <name>` | After the target `<name>` is complete, replaces the mount table named in `FRAMEHIVE_MOUNTINFO` with an empty one and makes the guided import poll the devices at once (CLI-003.8) |
 | `unplug-while-reading <name>` | Fails the first read of the source `<name>` during its copy, and from then on every call on a path in its folder, with `Input/output error (os error 5)` |
 
+`FRAMEHIVE_FREE_SPACE` scripts the free space that CLI-011 reads, because a test cannot
+make a disk of a given size. Its value is `<folder name>=<answer>,<answer>;<folder name>=…`:
+the reads of a destination whose last path component is `<folder name>` answer in turn
+with the bytes free or `unknown` (a read that fails with `Input/output error`), and the
+last answer repeats. The first read is the check before the job is queued, the second
+the check when the job starts. The file system of the folder stays the real one, so
+two folders on one disk are still told as one. A value that does not parse stops the
+command like a bad `FRAMEHIVE_FAULT`.
+
 Each fault happens once per run. A value that names no known fault, or no file, stops
 the command with `error: FRAMEHIVE_FAULT: <reason>` and exit code 2 before anything is
 read, so a typo never runs the import without the fault.
@@ -111,6 +120,13 @@ read, so a typo never runs the import without the fault.
   `imported before  DSCF0001.RAF -> 2026/2026-10-17/DSCF0001.RAF`, copies the other two,
   and exits with 0
 
+### CLI-025.6 – A free-space script that cannot be read is a usage error
+- **Given** a source with `DSCF0001.RAF`
+- **When** `framehive import` runs with `FRAMEHIVE_FREE_SPACE=library=lots`
+- **Then** standard error is
+  `error: FRAMEHIVE_FREE_SPACE: `lots` is not a number or `unknown``, nothing is created,
+  and the exit code is 2
+
 ## Out of scope
 
 - A slow source that keeps answering (IMPORT-022.3): with the real timer its outcome
@@ -126,3 +142,4 @@ read, so a typo never runs the import without the fault.
 | 2026-11-19 | T5 under Out of scope points to IMPORT-022, its stall limit |
 | 2026-11-19 | T5: the fault `hang-while-reading` and CLI-025.5 (ADR 0048 §3, §4) |
 | 2026-11-20 | The fault `pull-card-after` for a card pulled during the guided import (ADR 0048 §3) |
+| 2026-12-02 | `FRAMEHIVE_FREE_SPACE` scripts the free space for the binary tests of CLI-011 (ADR 0048 §5); add CLI-025.6 |

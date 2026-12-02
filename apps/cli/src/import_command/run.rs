@@ -345,6 +345,18 @@ pub(crate) fn import_file_system() -> Arc<dyn FileSystem + Send + Sync> {
     Arc::new(StdFileSystem::new())
 }
 
+/// The free space of the import and the guided import; a build with the feature
+/// `fault-injection` lets `FRAMEHIVE_FREE_SPACE` script it (ADR 0048).
+pub(crate) fn import_free_space() -> Arc<dyn FreeSpace + Send + Sync> {
+    #[cfg(feature = "fault-injection")]
+    return Arc::new(crate::fault_injection::ScriptedFreeSpace::new(
+        adapter_free_space::StatvfsFreeSpace::new(),
+        crate::fault_injection::configured_free_space(),
+    ));
+    #[cfg(not(feature = "fault-injection"))]
+    Arc::new(adapter_free_space::StatvfsFreeSpace::new())
+}
+
 /// The messages for the run error of a job that did not start, naming the folders as
 /// given (CLI-001, CLI-011, CLI-012). The job creates the missing destinations only
 /// after its own free-space check (IMPORT-012).

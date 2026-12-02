@@ -324,3 +324,40 @@ fn a_fault_without_a_file_name_is_a_usage_error() {
     assert!(!folders.destination().exists());
     assert_eq!(output.status.code(), Some(2));
 }
+
+/// spec: CLI-015.11
+#[test]
+fn an_import_that_stops_unexpectedly_is_reported() {
+    let folders = Folders::new();
+    folders.add("DSCF0001.RAF", &raf(&photo()));
+
+    let output = import_with_fault(&folders, "panic-while-writing DSCF0001.RAF");
+
+    assert!(
+        stderr(&output).contains("error: the import stopped unexpectedly\n"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!folders.destination().join(target("DSCF0001.RAF")).exists());
+    assert_eq!(output.status.code(), Some(2));
+}
+
+/// spec: CLI-025.6
+#[test]
+fn a_free_space_script_that_cannot_be_read_is_a_usage_error() {
+    let folders = Folders::new();
+    add_three_files(&folders);
+
+    let output = folders
+        .framehive_command(&["import", &folders.source().display().to_string()])
+        .env("FRAMEHIVE_FREE_SPACE", "library=lots")
+        .output()
+        .unwrap();
+
+    assert_eq!(
+        stderr(&output),
+        "error: FRAMEHIVE_FREE_SPACE: `lots` is not a number or `unknown`\n"
+    );
+    assert!(!folders.destination().exists());
+    assert_eq!(output.status.code(), Some(2));
+}
