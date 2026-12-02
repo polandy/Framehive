@@ -6,6 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::shown;
 use devices::Device;
 use domain::LocalDateTime;
 use import::{
@@ -48,12 +49,15 @@ impl Dialog<'_> {
             files.len(),
             size_text(bytes)
         ));
-        self.say(&format!("  to        {}", settings.destination.display()));
+        self.say(&format!(
+            "  to        {}",
+            shown::path(settings.destination)
+        ));
         if settings.backup_destinations.is_empty() {
             self.say("  backup    none (single copy)");
         }
         for backup in settings.backup_destinations {
-            self.say(&format!("  backup    {}", backup.display()));
+            self.say(&format!("  backup    {}", shown::path(backup)));
         }
         self.say(&format!("  named     {}", settings.template.as_str()));
         if settings.template.uses_job_code()
@@ -150,7 +154,7 @@ fn blockers(settings: &ImportSettings<'_>, card: Option<&Path>) -> Vec<String> {
         };
         blockers.push(format!(
             "The backup folder {} cannot be used: {reason}; type b to change it.",
-            error.path.display()
+            shown::path(&error.path)
         ));
     }
     blockers
@@ -165,7 +169,7 @@ fn space_blockers(shortages: &[SpaceShortage]) -> Vec<String> {
             let folders = shortage
                 .destinations
                 .iter()
-                .map(|folder| folder.display().to_string())
+                .map(|folder| shown::path(folder))
                 .collect::<Vec<_>>()
                 .join(", ");
             format!(

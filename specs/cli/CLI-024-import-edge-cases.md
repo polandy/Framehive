@@ -45,6 +45,13 @@ any other folder.
   pair and fails only the video and leaves out `.Trashes`, the second run finds the pair
   imported before, the exit code is 1, and the source is never changed
 
+### CLI-024.5 – Names from the card are printed inert
+- **Given** a source file whose name holds an escape sequence and a line feed
+- **When** the import runs, with `--dry-run` and without, and the guided import lists
+  the file
+- **Then** every line that names the file prints each control character (C0, DEL and
+  C1) as in CLI-009, so the name forges no line and drives no terminal
+
 ## Out of scope
 
 - The behavior itself: CLI-001.
@@ -58,3 +65,4 @@ any other folder.
 | Date | Change |
 |---|---|
 | 2026-11-19 | Initial version, implemented (review finding E21) |
+| 2026-12-02 | CLI-024.5: names from the card are printed inert |

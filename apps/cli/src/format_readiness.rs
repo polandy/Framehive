@@ -4,6 +4,7 @@
 //! The format readiness at the end of an import report (CLI-007): whether the source
 //! can be formatted, and which files and folders keep it.
 
+use crate::shown;
 use import::{FormatBlocker, FormatReadiness, FormatVerdict, LeftOut};
 
 const BOLD_GREEN: &str = "\x1b[1;32m";
@@ -137,11 +138,11 @@ fn format_blocker_line(blocker: &FormatBlocker) -> String {
             required_at,
         } => format!(
             "  {}: verified in {verified_at} of {}",
-            path.display(),
+            shown::path(path),
             locations(*required_at)
         ),
         FormatBlocker::LeftOut { path, reason } => {
-            format!("  {}: left out: {reason}", path.display())
+            format!("  {}: left out: {reason}", shown::path(path))
         }
     }
 }
@@ -149,7 +150,7 @@ fn format_blocker_line(blocker: &FormatBlocker) -> String {
 fn left_out_line(left_out: &LeftOut) -> String {
     format!(
         "  {}: left out: {}",
-        left_out.path.display(),
+        shown::path(&left_out.path),
         left_out.reason
     )
 }

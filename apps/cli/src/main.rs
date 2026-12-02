@@ -21,6 +21,7 @@ mod library_command;
 mod paths;
 mod profiles;
 mod report;
+mod shown;
 mod system_reason;
 #[cfg(test)]
 mod testing;
