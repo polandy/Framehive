@@ -57,6 +57,11 @@ followed by removing the `.part` file. Where the file system has no hard links (
 some SMB shares), it checks that the target does not exist and renames; the remaining
 race with another program writing the same name is accepted and documented.
 
+**Amendment (2026-12-02):** `adapter-fs` first renames with `renameat2(RENAME_NOREPLACE)`
+(Linux) or `renamex_np(RENAME_EXCL)` (macOS), which is atomic and never replaces. The hard
+link and the checked rename remain as fallbacks, only when the call reports `ENOSYS`,
+`EINVAL` or `ENOTSUP`.
+
 ### 4. New crates and port
 
 | Crate | Layer | Content |

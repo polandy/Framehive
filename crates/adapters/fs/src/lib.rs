@@ -24,6 +24,7 @@
 //! # Ok::<(), std::io::Error>(())
 //! ```
 
+mod exclusive;
 mod medium;
 mod system_time;
 
@@ -38,6 +39,9 @@ use files::{EntryKind, FileSystem, FolderEntry, ReadOnlyFileSystem, ReadSeek, Wr
 /// can stand in for a file system without hard links.
 type LinkFn = fn(&Path, &Path) -> io::Result<()>;
 
+/// Renames without replacing, in one kernel call. A seam, like [`LinkFn`].
+type ExclusiveRenameFn = fn(&Path, &Path) -> io::Result<()>;
+
 /// The [`FileSystem`] of the machine, over `std::fs`.
 ///
 /// Symbolic links are not followed by [`ReadOnlyFileSystem::entry`] and
@@ -46,13 +50,17 @@ type LinkFn = fn(&Path, &Path) -> io::Result<()>;
 #[derive(Debug, Clone, Copy)]
 pub struct StdFileSystem {
     link: LinkFn,
+    exclusive_rename: ExclusiveRenameFn,
 }
 
 impl StdFileSystem {
     /// Creates the file system adapter.
     #[must_use]
     pub fn new() -> Self {
-        StdFileSystem { link: hard_link }
+        StdFileSystem {
+            link: hard_link,
+            exclusive_rename: exclusive::rename_exclusive,
+        }
     }
 
     /// Renames without hard links, where the file system has none (exFAT, some SMB
@@ -60,8 +68,8 @@ impl StdFileSystem {
     ///
     /// It checks that nothing exists at `to`, then renames. Another program that
     /// creates `to` between the check and the rename gets its file replaced; that
-    /// race is accepted (ADR 0020 §3), because these file systems offer no rename
-    /// that refuses to replace.
+    /// race is accepted (ADR 0020 §3), and only remains where the kernel has no
+    /// exclusive rename either.
     fn rename_without_link(from: &Path, to: &Path, link_error: io::Error) -> io::Result<()> {
         match fs::symlink_metadata(from) {
             Ok(metadata) if metadata.is_file() => {}
@@ -152,10 +160,21 @@ impl FileSystem for StdFileSystem {
         Ok(Box::new(StdWriteFile(file)))
     }
 
-    /// Links `to` to the file and removes the name `from`, which never replaces: the
-    /// link fails if `to` exists. Without hard links it falls back to a checked
-    /// rename (see [`StdFileSystem`]'s private `rename_without_link`).
+    /// Renames a file with `renameat2(RENAME_NOREPLACE)` (Linux) or
+    /// `renamex_np(RENAME_EXCL)` (macOS), which never replaces. If the kernel or file
+    /// system lacks it, it links `to` to the file and removes `from`; without hard
+    /// links it falls back to a checked rename (see [`StdFileSystem`]'s private
+    /// `rename_without_link`).
     fn rename_no_replace(&self, from: &Path, to: &Path) -> io::Result<()> {
+        // A folder or link at `from` takes the older path, which refuses it.
+        if fs::symlink_metadata(from).is_ok_and(|metadata| metadata.is_file()) {
+            match (self.exclusive_rename)(from, to) {
+                Err(error) if exclusive::is_unavailable(&error) => {
+                    tracing::debug!(to = %to.display(), %error, "no exclusive rename here");
+                }
+                outcome => return outcome,
+            }
+        }
         match (self.link)(from, to) {
             Ok(()) => remove_old_name(from, to),
             Err(error) if has_no_hard_links(&error) => {
