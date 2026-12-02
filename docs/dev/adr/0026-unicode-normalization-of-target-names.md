@@ -1,6 +1,7 @@
 # 0026 – Unicode normalization of target names
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-01
 
 ## Context

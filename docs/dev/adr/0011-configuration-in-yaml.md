@@ -1,6 +1,7 @@
 # 0011 – Configuration in YAML
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-17
 
 ## Context

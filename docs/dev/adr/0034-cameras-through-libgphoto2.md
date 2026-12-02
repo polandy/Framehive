@@ -1,6 +1,7 @@
 # 0034 – Cameras and phones through libgphoto2
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-06
 
 ## Context

@@ -1,6 +1,7 @@
 # 0007 – Reproducible builds with a pinned toolchain and Nix
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-17
 
 ## Context

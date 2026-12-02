@@ -1,6 +1,7 @@
 # 0025 – Remembered state of the guided import
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-01
 
 ## Context

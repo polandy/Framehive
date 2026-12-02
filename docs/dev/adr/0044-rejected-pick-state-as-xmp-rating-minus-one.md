@@ -1,6 +1,7 @@
 # 0044 – Rejected pick state as `xmp:Rating` -1
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-10
 
 ## Context

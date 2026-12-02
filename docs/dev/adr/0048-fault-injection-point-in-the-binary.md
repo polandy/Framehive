@@ -1,6 +1,7 @@
 # 0048 – A fault-injection point in the binary
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-19 (amended 2026-11-20: `panic-while-writing`, `pull-card-after`; amended 2026-12-02: `FRAMEHIVE_FREE_SPACE`)
 
 ## Context

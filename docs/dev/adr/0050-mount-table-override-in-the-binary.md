@@ -1,6 +1,7 @@
 # 0050 – A mount table override in the binary
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-19
 
 ## Context

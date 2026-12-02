@@ -1,6 +1,7 @@
 # 0020 – Import execution, verified copy, `blake3` and `clap`
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-31
 
 ## Context

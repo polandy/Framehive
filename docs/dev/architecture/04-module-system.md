@@ -2,6 +2,23 @@
 
 Part of the [architecture](README.md).
 
+## Current state
+
+Implemented today: the `import` and `library` module crates, and the `import-ui`
+crate, which is empty until the GUI starts. Each has a README, a conformance test and
+a `ModuleId` from the `kernel` crate; the apps call the modules directly.
+
+**Deferred** (ADR 0004 stays accepted, its runtime is not built): the `Module`
+trait and `ModuleContext` (§4.2), the event bus and commands (§4.3), module storage
+and settings (§4.4), module registration in the apps and
+`kernel::testing::module_conformance` (§4.5). The kernel holds only `ModuleId`. Nothing
+below depends on it. The first module that needs events or commands brings the
+kernel contract with an ADR. `ui-kit` and further `*-ui` crates start with the GUI.
+
+## Target design (deferred)
+
+Everything from here on describes the target, not the code.
+
 ## 4.1 What a module is
 
 A module is a business unit with its own responsibility, its own UI and its own

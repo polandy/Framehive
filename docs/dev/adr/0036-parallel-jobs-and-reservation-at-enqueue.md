@@ -1,6 +1,7 @@
 # 0036 – Parallel jobs and reservation at enqueue
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-07
 
 ## Context

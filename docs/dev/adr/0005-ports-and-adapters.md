@@ -1,6 +1,7 @@
 # 0005 – Ports & adapters, domain logic without I/O
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-10-17
 
 ## Context

@@ -16,6 +16,10 @@ use import::{
     import_profile_v1_json_schema, import_profile_v2_json_schema,
 };
 
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the published schema from the repository"
+)]
 fn published(name: &str) -> String {
     fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR"))

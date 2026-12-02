@@ -1,6 +1,7 @@
 # 0003 – Files and XMP are the source of truth, one index per machine
 
 - Status: accepted
+- Implemented: partly
 - Date: 2026-10-17
 
 ## Context

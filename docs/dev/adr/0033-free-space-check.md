@@ -1,6 +1,7 @@
 # 0033 – Free-space check before an import
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-05
 
 ## Context

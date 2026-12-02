@@ -1,6 +1,7 @@
 # 0045 – Releases with release-please
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-10
 
 ## Context

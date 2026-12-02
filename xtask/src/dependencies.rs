@@ -149,6 +149,7 @@ mod tests {
             directory: PathBuf::from("/nonexistent"),
             dependencies: vec![Dependency {
                 name: dependency.to_owned(),
+                package: dependency.to_owned(),
                 kind: "normal".to_owned(),
                 is_local: false,
                 uses_default_features: false,

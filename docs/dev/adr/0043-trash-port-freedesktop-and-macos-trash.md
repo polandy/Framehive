@@ -1,6 +1,7 @@
 # 0043 – Trash port: the freedesktop.org trash and the macOS Trash
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-10
 
 ## Context

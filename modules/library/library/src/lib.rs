@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! The `library` module of Framehive: business logic, use cases and ViewModels
-//! (architecture §4.1). Its views live in `library-ui`. See `README.md`.
+//! (architecture §4.1). See `README.md`.
 
 #![forbid(unsafe_code)]
 

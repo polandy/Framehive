@@ -1,6 +1,7 @@
 # 0023 – Device detection by polling mounts
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-01
 
 ## Context

@@ -1,6 +1,7 @@
 # 0042 – Keep RAW marker in the Framehive XMP namespace
 
 - Status: accepted
+- Implemented: yes
 - Date: 2026-11-09
 
 ## Context

@@ -1,6 +1,7 @@
 # 0004 – Modular architecture with a kernel and static registration
 
 - Status: accepted
+- Implemented: partly
 - Date: 2026-10-17
 
 ## Context

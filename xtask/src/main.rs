@@ -13,6 +13,7 @@
     reason = "xtask is a terminal tool, not a library; it reports on stdout and stderr"
 )]
 
+mod adr_overview;
 mod allowlist;
 mod architecture;
 mod ci;
@@ -25,6 +26,7 @@ mod lints;
 mod new_adapter;
 mod new_module;
 mod public_api;
+mod reexports;
 mod reproducible;
 mod schemas;
 mod specs;
@@ -41,8 +43,9 @@ const USAGE: &str = "usage: cargo xtask <command>
 commands:
   ci                   run every check, exactly as CI does
   advisories           only the security advisories of cargo deny, as the nightly run does
-  check-architecture   layers, unsafe code, lints and crate READMEs (architecture §3)
+  check-architecture   layers, re-exports, unsafe code, lints and crate READMEs, also of fuzz/ (architecture §3)
   check-dependencies   dependencies.yaml allowlist (ADR 0009)
+  adr-overview         check the Implemented field of every ADR and print the table (architecture §11)
   check-specs          specifications and their tests (ADR 0010)
   check-spec-trailers  Spec-Unchanged/Spec-Only trailers of the commits since the base (ADR 0010)
   spec-report          write target/spec-report.md: requirement, spec, criteria, tests
@@ -72,6 +75,7 @@ fn main() -> ExitCode {
         Some("ci-failures") => ci_failures::run(&root, arguments.get(1).map(String::as_str)),
         Some("check-architecture") => check_architecture(&root),
         Some("check-dependencies") => check_dependencies(&root),
+        Some("adr-overview") => adr_overview(&root),
         Some("check-specs") => check_specs(&root),
         Some("check-spec-trailers") => check_spec_trailers(&root),
         Some("spec-report") => spec_report(&root),
@@ -120,6 +124,9 @@ fn check_architecture(root: &Path) -> Result<(), String> {
     let packages = workspace::load(root)?;
     let mut problems = architecture::check(&packages);
     problems.extend(lints::check(root, &packages)?);
+    // The fuzz crate is a workspace of its own with its own lints (ADR 0037 §2).
+    let fuzz_packages = workspace::load(&root.join(fuzz::DIRECTORY))?;
+    problems.extend(architecture::check(&fuzz_packages));
     finish("architecture", &problems)
 }
 
@@ -134,6 +141,15 @@ fn check_dependencies(root: &Path) -> Result<(), String> {
     let allowlist =
         allowlist::parse(&text).map_err(|error| format!("dependencies.yaml: {error}"))?;
     finish("dependencies", &dependencies::check(&packages, &allowlist))
+}
+
+fn adr_overview(root: &Path) -> Result<(), String> {
+    let (adrs, problems) = adr_overview::read_all(root)?;
+    if !problems.is_empty() {
+        return finish("adr overview", &problems);
+    }
+    println!("{}", adr_overview::table(&adrs));
+    Ok(())
 }
 
 fn check_specs(root: &Path) -> Result<(), String> {
