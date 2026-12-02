@@ -23,8 +23,8 @@ use metadata::xmp::{SidecarFiles, SidecarNaming};
 
 use crate::arguments::{KeepRawArguments, RemoveRawsArguments};
 use crate::configuration_file::process_configuration;
-use crate::system_reason::PlainReason;
 use crate::{NOT_STARTED, report_error, write_warning};
+use files::PlainReason;
 
 pub(crate) use keep_raw::{KeepRawChange, keep_raw};
 #[cfg(test)]

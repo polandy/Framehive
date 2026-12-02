@@ -65,3 +65,21 @@ fn any_other_reason_loses_its_error_number() {
     assert!(error.ends_with(": file name too long"), "{errors}");
     assert!(!error.contains("os error"), "{errors}");
 }
+
+/// spec: CLI-019.4
+#[test]
+fn the_report_of_the_import_has_no_error_number() {
+    let folders = Folders::new();
+    folders.add_raf();
+    let locked = folders.source().join("locked");
+    fs::create_dir(&locked).unwrap();
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+
+    let output = folders.import_into(&folders.destination(), &[]);
+
+    fs::set_permissions(&locked, fs::Permissions::from_mode(0o755)).unwrap();
+    let errors = stderr(&output);
+    let text = format!("{}{errors}", String::from_utf8_lossy(&output.stdout));
+    assert!(text.contains("cannot be read: permission denied"), "{text}");
+    assert!(!text.contains("os error"), "{text}");
+}

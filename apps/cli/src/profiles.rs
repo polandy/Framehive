@@ -13,7 +13,7 @@ use files::{EntryKind, FileSystem};
 use import::ImportProfile;
 
 use crate::CommandError;
-use crate::system_reason::PlainReason;
+use files::PlainReason;
 
 /// The longest profile name (ADR 0032).
 const MAX_NAME_LENGTH: usize = 64;
