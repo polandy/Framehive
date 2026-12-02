@@ -10,7 +10,7 @@
 mod support;
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use metadata::testing::raf;
 use support::{BINARY, DEFAULT_TARGET, Folders, has_line, photo, stderr, stdout};

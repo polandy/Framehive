@@ -23,10 +23,10 @@ fn common_reasons_have_fixed_words() {
     let config = folders.configuration_folder().join("config.yaml");
     fs::create_dir_all(config.parent().unwrap()).unwrap();
     fs::write(&config, "schema_version: 1\n").unwrap();
-    fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
     let missing = folders.source().join("missing");
 
     let not_a_folder = folders.import_into(&nested, &[]);
+    fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
     let denied = folders.framehive(&["import", "source", "--destination", "library"]);
     let absent = folders.framehive(&["library", "remove-raws", &missing.display().to_string()]);
 
