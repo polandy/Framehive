@@ -58,6 +58,7 @@ fn file(path: &str, outcome: FileOutcome, backups: Vec<BackupReport>) -> FileRep
         sidecar: None,
         carried_sidecars: Vec::new(),
         existing_values: Vec::new(),
+        sidecar_error: None,
     }
 }
 

@@ -195,7 +195,7 @@ pub struct ImportJob {
 enum Report {
     ScanFinished(SourceScan),
     FileStarted(PathBuf),
-    FileFinished(FileReport),
+    FileFinished(Box<FileReport>),
     /// Asks whether to go on with the next file.
     GoOn(Answer),
     Ended(ImportJobEnd),
@@ -362,7 +362,7 @@ impl ImportJobReports {
                 Report::FileStarted(path) => progress.file_started(&path),
                 Report::FileFinished(report) => {
                     progress.file_finished(&report);
-                    files.push(report);
+                    files.push(*report);
                 }
                 Report::GoOn(answer) => answer.give(progress.should_continue()),
                 Report::Ended(mut end) => {

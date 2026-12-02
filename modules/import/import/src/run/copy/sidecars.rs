@@ -20,7 +20,7 @@ use super::Imported;
 use crate::backup::{BackupError, BackupOutcome};
 use crate::conflicts::sidecar_target;
 use crate::plan::PlannedFile;
-use crate::report::{CarriedSidecar, ExistingValue, FileError, FileOutcome};
+use crate::report::{CarriedSidecar, ExistingValue, FileOutcome};
 use crate::run::settings::PlannedSidecar;
 use crate::run::{ImportRun, ImportSettings};
 use crate::scan::FoundFile;
@@ -157,7 +157,7 @@ impl<'s> Sidecars<'s> {
         let prepared = match prepared {
             Ok(prepared) => prepared,
             Err(error) => {
-                imported.outcome = FileOutcome::Failed(FileError::Sidecar(error));
+                imported.sidecar_error = Some(error);
                 return carried;
             }
         };
@@ -170,7 +170,7 @@ impl<'s> Sidecars<'s> {
         if sidecar.holds_values {
             imported.existing_values = prepared.existing_values;
         }
-        if recorded {
+        if recorded && verified_at > 0 {
             imported.sidecar_kept_at = kept_at;
             imported.sidecar_record = Some(SidecarRecord {
                 target: name,

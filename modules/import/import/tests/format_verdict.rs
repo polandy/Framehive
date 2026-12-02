@@ -44,6 +44,7 @@ fn summary(backup_destinations: &[&str]) -> ImportSummary {
         sidecar: None,
         carried_sidecars: Vec::new(),
         existing_values: Vec::new(),
+        sidecar_error: None,
     };
     ImportSummary {
         files: vec![file],

@@ -164,11 +164,14 @@ impl ImportRun<'_> {
             .filter(|copy| copy.checksum == checksum)
             .filter_map(|copy| copy.sidecar.clone())
             .collect();
-        // The copies come oldest first, so the last equal one is the most recent.
+        // The copies come oldest first, so the last equal one is the most recent. A copy
+        // recorded without the sidecar the run writes is looked at again, so that the
+        // sidecar is written (IMPORT-019.18).
+        let wants_sidecar = self.xml_syntax.is_some() && !settings.sidecars_of(file).is_empty();
         recognized.imported_before = at_import_destination
             .into_iter()
             .rev()
-            .find(|copy| copy.checksum == checksum)
+            .find(|copy| copy.checksum == checksum && (copy.sidecar.is_some() || !wants_sidecar))
             .map(|copy| copy.target);
         recognized.recognition.backed_up_before = at_backups
             .into_iter()

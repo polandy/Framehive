@@ -62,6 +62,7 @@ impl ImportRun<'_> {
             sidecar: imported.sidecar,
             carried_sidecars,
             existing_values: imported.existing_values,
+            sidecar_error: imported.sidecar_error,
         };
         let recorded = match (recorded, recognition) {
             (Some(run), Some(recognition)) => self.record_copies(

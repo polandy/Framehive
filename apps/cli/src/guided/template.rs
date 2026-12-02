@@ -115,7 +115,10 @@ impl Dialog<'_> {
         job_code: Option<&JobCode>,
     ) -> Result<bool, Stop> {
         let card = source.device();
-        let preview_job_code = JobCode::parse(PREVIEW_JOB_CODE).ok();
+        let preview_job_code = template
+            .uses_job_code()
+            .then(|| JobCode::parse(PREVIEW_JOB_CODE).ok())
+            .flatten();
         let destination = match (self.ports.resolve_folder)(&self.destination()) {
             Ok(destination) => destination,
             Err(error) => {

@@ -214,7 +214,10 @@ fn unsaved_files(files: &[FileReport]) -> Vec<FormatBlocker> {
                 .carried_sidecars
                 .iter()
                 .map(|sidecar| (&sidecar.path, sidecar.verified_at));
+            let unwritten = file.sidecar_error.is_some().then_some((&file.path, 0));
             std::iter::once((&file.path, verified_at))
+                .filter(|_| file.sidecar_error.is_none())
+                .chain(unwritten)
                 .chain(sidecars)
                 .filter(|(_, verified_at)| *verified_at < file.required_locations)
                 .map(|(path, verified_at)| FormatBlocker::NotSaved {

@@ -10,7 +10,7 @@ use std::iter;
 use std::path::{Path, PathBuf};
 
 use domain::AssetFileRole;
-use files::Trash;
+use files::{EntryKind, Trash};
 use metadata::xmp::{SidecarError, SidecarFiles, SidecarNaming};
 
 use crate::folder::{LibraryAsset, LibraryFolder, read_folder};
@@ -144,7 +144,8 @@ impl RemoveRawsPlan {
     /// The folders are read again first, and an asset that changed since the plan
     /// moves no file (LIBRARY-002.18 to .20). A failure stops only its own asset: a
     /// RAW that cannot be moved keeps its sidecars, and a sidecar that cannot be moved
-    /// stays where it is.
+    /// stays where it is. Right before each RAW moves, its rendered member must still
+    /// be there and not empty (LIBRARY-002.21).
     #[must_use]
     pub fn run(&self, sidecars: SidecarFiles<'_>, trash: &dyn Trash) -> RemoveRawsReport {
         let mut report = RemoveRawsReport::default();
@@ -161,6 +162,10 @@ impl RemoveRawsPlan {
             let Some((raw, own_sidecars)) = files.split_first() else {
                 continue;
             };
+            if let Err(changed) = rendered_member_intact(sidecars, asset) {
+                report.changed.push(changed);
+                continue;
+            }
             if !report.move_file(trash, raw) {
                 continue;
             }
@@ -180,6 +185,8 @@ pub enum ChangeReason {
     RawGone,
     /// Its rendered member is no longer there.
     RenderedGone,
+    /// Its rendered member is empty.
+    RenderedEmpty,
     /// It is now marked Keep RAW.
     MarkedKeepRaw,
     /// It is now rejected.
@@ -195,6 +202,35 @@ pub struct ChangedAsset {
     pub asset: PathBuf,
     /// What changed.
     pub reason: ChangeReason,
+}
+
+/// Checks right before the RAW moves that the rendered member is still there and not
+/// empty, since earlier moves of the run take time.
+fn rendered_member_intact(
+    sidecars: SidecarFiles<'_>,
+    asset: &LibraryAsset,
+) -> Result<(), ChangedAsset> {
+    let raw = asset.asset.file(AssetFileRole::Raw);
+    let folder = raw
+        .and_then(|raw| raw.path.parent())
+        .unwrap_or_else(|| Path::new(""));
+    let changed = |reason| ChangedAsset {
+        asset: folder.join(asset.asset.base_name()),
+        reason,
+    };
+    let Some(rendered) = asset.asset.file(AssetFileRole::Rendered) else {
+        return Err(changed(ChangeReason::RenderedGone));
+    };
+    match sidecars.files.entry(&rendered.path) {
+        Ok(Some(EntryKind::File)) => {}
+        Ok(None) => return Err(changed(ChangeReason::RenderedGone)),
+        Ok(Some(_)) | Err(_) => return Err(changed(ChangeReason::StateUnreadable)),
+    }
+    match sidecars.files.file_size(&rendered.path) {
+        Ok(0) => Err(changed(ChangeReason::RenderedEmpty)),
+        Ok(_) => Ok(()),
+        Err(_) => Err(changed(ChangeReason::StateUnreadable)),
+    }
 }
 
 /// The asset of `planned` as its folder holds it now, or what changed.

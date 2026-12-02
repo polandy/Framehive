@@ -175,8 +175,8 @@ that move are the RAW and the RAW's own sidecars as they are at that point.
 - **Given** the summary of an unmarked RAF+JPG asset `A`, and `A.JPG` is deleted
   before the user confirms
 - **When** the user confirms
-- **Then** `A.RAF` stays, and the report names `A` as changed: its rendered member is
-  gone
+- **Then** `A.RAF` stays, and the report names `A` as changed: its rendered member is gone
+- **And** the same when it is deleted or emptied while an earlier RAW moves
 
 ### LIBRARY-002.19 – A marker set after the summary keeps the RAW
 - **Given** the summary of unmarked RAF+JPG assets `A` and `B`, and before the user
@@ -205,6 +205,6 @@ that move are the RAW and the RAW's own sidecars as they are at that point.
 
 | Date | Change |
 |---|---|
-| 2026-11-09 | Initial version, owner request; same rule as honeycomb (ADR 0042) |
-| 2026-11-19 | The run checks each asset again, LIBRARY-002.18 to .20 (review finding E5) |
+| 2026-11-09 | Initial version, owner request (ADR 0042) |
+| 2026-11-19 | The run checks each asset again, .18 to .20 (review E5) |
 | 2026-11-19 | Status `partial`: GUI criteria pending (E38) |

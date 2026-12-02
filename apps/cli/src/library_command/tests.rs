@@ -348,6 +348,7 @@ fn every_change_has_its_reason_text() {
     let texts = [
         ChangeReason::RawGone,
         ChangeReason::RenderedGone,
+        ChangeReason::RenderedEmpty,
         ChangeReason::MarkedKeepRaw,
         ChangeReason::Rejected,
         ChangeReason::StateUnreadable,
@@ -359,6 +360,7 @@ fn every_change_has_its_reason_text() {
         [
             "its RAW is gone",
             "its rendered file is gone",
+            "its rendered file is empty",
             "it is marked Keep RAW",
             "it is rejected",
             "its state cannot be read",

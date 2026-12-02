@@ -115,6 +115,12 @@ impl<W: Write> ProgressSink for ReportPrinter<W> {
 
     fn file_finished(&mut self, report: &FileReport) {
         self.write_line(&file_line(report));
+        if let Some(error) = &report.sidecar_error {
+            self.write_line(&format!(
+                "failed  sidecar of {}: {error}",
+                shown::path(&report.path)
+            ));
+        }
         for line in sidecar_lines(report, self.dry_run) {
             self.write_line(&line);
         }
@@ -300,6 +306,7 @@ mod tests {
             sidecar: None,
             carried_sidecars: Vec::new(),
             existing_values: Vec::new(),
+            sidecar_error: None,
         }
     }
 

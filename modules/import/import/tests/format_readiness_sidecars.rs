@@ -41,6 +41,7 @@ fn raw_with_sidecar(sidecar_verified_at: usize) -> FileReport {
             verified_at: sidecar_verified_at,
         }],
         existing_values: Vec::new(),
+        sidecar_error: None,
     }
 }
 
