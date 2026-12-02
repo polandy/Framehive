@@ -347,19 +347,18 @@ fn a_profile_that_is_not_utf8_is_rejected() {
 fn an_unknown_configuration_folder_stops_the_command() {
     let folders = Folders::new();
     folders.add_raf();
-    let source = text(&folders.source());
-    let destination = text(&folders.destination());
 
     let output = folders
         .framehive_command(&[
             "import",
-            &source,
+            &text(&folders.source()),
             "--destination",
-            &destination,
+            &text(&folders.destination()),
             "--profile",
             "holiday",
         ])
         .env("HOME", "not-absolute")
+        .env_remove("XDG_CONFIG_HOME")
         .output()
         .unwrap();
 

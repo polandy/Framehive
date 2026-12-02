@@ -28,6 +28,7 @@ mod public_api;
 mod reproducible;
 mod schemas;
 mod specs;
+mod test_isolation;
 mod testdata;
 mod workspace;
 
@@ -46,6 +47,7 @@ commands:
   check-spec-trailers  Spec-Unchanged/Spec-Only trailers of the commits since the base (ADR 0010)
   spec-report          write target/spec-report.md: requirement, spec, criteria, tests
   check-files          only text files, no binaries (ADR 0017)
+  check-test-isolation the CLI tests run the binary only through the isolating helper (rule 4)
   check-public-api     the public API of kernel and services matches its snapshot (ADR 0038)
   public-api           write the public API snapshots of kernel and services
   check-schemas        the committed JSON Schemas are the generated ones (ADR 0032)
@@ -74,6 +76,9 @@ fn main() -> ExitCode {
         Some("check-spec-trailers") => check_spec_trailers(&root),
         Some("spec-report") => spec_report(&root),
         Some("check-files") => check_files(&root),
+        Some("check-test-isolation") => {
+            test_isolation::check(&root).and_then(|problems| finish("test isolation", &problems))
+        }
         Some("check-public-api") => {
             public_api::check(&root).and_then(|problems| finish("public API", &problems))
         }

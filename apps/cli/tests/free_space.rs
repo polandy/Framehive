@@ -10,10 +10,10 @@
 mod support;
 
 use std::path::Path;
-use std::process::{Command, Output};
+use std::process::Output;
 
 use metadata::testing::raf;
-use support::{DEFAULT_TARGET, Folders, has_line, photo, stderr, stdout};
+use support::{BINARY, DEFAULT_TARGET, Folders, has_line, photo, stderr, stdout};
 
 const VARIABLE: &str = "FRAMEHIVE_FREE_SPACE";
 const SIZE: usize = 2_500_000;
@@ -168,13 +168,11 @@ fn unknown_free_space_found_when_the_job_starts_warns_after_the_summary() {
     let destination = folders.destination().display().to_string();
 
     // One stream for both outputs, so the order of the lines is the order written.
-    let mut command = Command::new("sh");
+    let mut command = folders.isolated("sh");
     command
         .args(["-c", "exec \"$0\" \"$@\" 2>&1"])
-        .arg(env!("CARGO_BIN_EXE_framehive"))
+        .arg(BINARY)
         .args(["import", &source, "--destination", &destination])
-        .env("TZ", "UTC")
-        .env("XDG_STATE_HOME", folders.root.path().join("state"))
         .env(VARIABLE, "library=10000000,unknown");
     let output = command.output().unwrap();
 

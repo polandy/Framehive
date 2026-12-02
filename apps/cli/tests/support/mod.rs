@@ -22,6 +22,9 @@ pub(crate) mod guided_card;
 #[cfg(target_os = "linux")]
 pub(crate) mod terminal;
 
+/// The path of the binary, for a shell that starts it; see [`Folders::isolated`].
+pub(crate) const BINARY: &str = env!("CARGO_BIN_EXE_framehive");
+
 /// 2026-10-17 14:05:09 UTC.
 pub(crate) const MODIFIED: u64 = 1_792_245_909;
 pub(crate) const CAPTURE_TIME: &str = "2026:10:17 14:05:09";
@@ -110,10 +113,7 @@ impl Folders {
     }
 
     pub(crate) fn import_into(&self, destination: &Path, options: &[&str]) -> Output {
-        self.import_command(destination, options)
-            .env("XDG_STATE_HOME", self.root.path().join("state"))
-            .output()
-            .unwrap()
+        self.import_command(destination, options).output().unwrap()
     }
 
     /// Runs the import of the source with `options`, with neither `XDG_STATE_HOME` nor
@@ -129,11 +129,9 @@ impl Folders {
     /// Runs `framehive import-log` with `arguments` on the state folder of the imports
     /// (CLI-009).
     pub(crate) fn import_log(&self, arguments: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_framehive"))
+        self.binary()
             .arg("import-log")
             .args(arguments)
-            .env("TZ", "UTC")
-            .env("XDG_STATE_HOME", self.root.path().join("state"))
             .output()
             .unwrap()
     }
@@ -145,7 +143,7 @@ impl Folders {
     }
 
     /// The configuration folder of CLI-010 for [`Folders::home`] on this platform, with
-    /// `XDG_CONFIG_HOME` not set.
+    /// `XDG_CONFIG_HOME` below it (macOS ignores it).
     pub(crate) fn configuration_folder(&self) -> PathBuf {
         if cfg!(target_os = "macos") {
             self.home().join("Library/Application Support/framehive")
@@ -166,21 +164,34 @@ impl Folders {
         path
     }
 
-    /// Runs `framehive` with `arguments`, [`Folders::home`] as `HOME`, no
-    /// `XDG_CONFIG_HOME` and the state folder below the root.
+    /// Runs `framehive` with `arguments` in the environment of [`Folders::binary`].
     pub(crate) fn framehive(&self, arguments: &[&str]) -> Output {
         self.framehive_command(arguments).output().unwrap()
     }
 
     /// The command of [`Folders::framehive`], for a test that changes its environment.
     pub(crate) fn framehive_command(&self, arguments: &[&str]) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_framehive"));
+        let mut command = self.binary();
+        command.args(arguments).env("NO_COLOR", "1");
         command
-            .args(arguments)
+    }
+
+    /// The binary with an environment of its own: only `PATH` comes from the machine,
+    /// and `HOME`, `XDG_CONFIG_HOME` and `XDG_STATE_HOME` are below the root. Every test
+    /// builds its command from here (`cargo xtask check-test-isolation`).
+    pub(crate) fn binary(&self) -> Command {
+        self.isolated(BINARY)
+    }
+
+    /// Like [`Folders::binary`] for `program`, a shell that then starts the binary.
+    pub(crate) fn isolated(&self, program: &str) -> Command {
+        let mut command = Command::new(program);
+        command
+            .env_clear()
+            .env("PATH", std::env::var_os("PATH").unwrap_or_default())
             .env("TZ", "UTC")
             .env("HOME", self.home())
-            .env_remove("XDG_CONFIG_HOME")
-            .env("NO_COLOR", "1")
+            .env("XDG_CONFIG_HOME", self.home().join(".config"))
             .env("XDG_STATE_HOME", self.root.path().join("state"));
         command
     }
@@ -193,8 +204,8 @@ impl Folders {
             destination.display().to_string(),
         ];
         arguments.extend(options.iter().map(|option| (*option).to_owned()));
-        let mut command = Command::new(env!("CARGO_BIN_EXE_framehive"));
-        command.args(arguments).env("TZ", "UTC");
+        let mut command = self.binary();
+        command.args(arguments);
         command
     }
 }

@@ -10,8 +10,8 @@
 mod support;
 
 use std::fs;
-use std::process::Command;
 
+use support::BINARY;
 use support::guided_card::{Machine, text};
 use support::terminal::{Transcript, run_on_terminal, run_on_terminal_with};
 
@@ -362,16 +362,9 @@ fn an_unreadable_current_folder_is_unknown() {
     let machine = Machine::without_card();
     fs::create_dir(machine.root().join("gone")).unwrap();
     // The shell deletes its current folder, then replaces itself with the binary.
-    let mut command = Command::new("sh");
+    let mut command = machine.folders.isolated("sh");
     command
-        .args([
-            "-c",
-            "cd gone && rmdir ../gone && exec \"$0\"",
-            env!("CARGO_BIN_EXE_framehive"),
-        ])
-        .env("TZ", "UTC")
-        .env("HOME", machine.folders.home())
-        .env("XDG_STATE_HOME", machine.root().join("state"))
+        .args(["-c", "cd gone && rmdir ../gone && exec \"$0\"", BINARY])
         .current_dir(machine.root());
 
     let run = run_on_terminal(command, &[]);
