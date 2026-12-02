@@ -1,13 +1,21 @@
 ---
 name: pr-review
 description: Risk-tiered review of one Framehive pull request against CLAUDE.md, its specs and the architecture — tests against the diff, CI (fix failures), branch freshness — posted as one PR comment. Use when asked to review a PR by number or branch.
-argument-hint: <PR number or branch>
+argument-hint: <PR number, branch or "local diff">
+context: fork
+agent: general-purpose
 ---
 
 # Pull request review
 
-Review the pull request in `$ARGUMENTS` (a number or a branch; without one, the pull request
-of the current branch). The procedure around it is `docs/dev/pull-requests.md`.
+Review the pull request in `$ARGUMENTS` (a number or a branch; `local diff` means the
+uncommitted and unpushed changes of the current checkout; without an argument, the pull
+request of the current branch). The procedure around it is `docs/dev/pull-requests.md`.
+
+This skill runs in a forked context: the agent sees `CLAUDE.md` and the arguments, none of
+the author's conversation. It judges the pull request as it is, not the intentions of the
+session that wrote it, and gets everything else from `gh` and the repository. The caller
+receives the verdict back.
 
 ## Pick the tier first
 

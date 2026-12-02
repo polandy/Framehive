@@ -17,7 +17,7 @@ Run them inside `nix develop`, or prefix them with `nix develop -c`.
 - While iterating: `cargo nextest run -p <crate> [test name]`, and single checks with
   `cargo xtask check-files|check-architecture|check-dependencies|check-specs|check-spec-trailers`.
 - Open work: `TODO.md`. `/todo` adds, `/next` plans, `/status` and `/review` check, skill
-  `pr-review` reviews a PR. Subagents: `framehive-implementer` (one spec),
+  `pr-review` reviews a PR in a forked agent, never inline. Subagents: `framehive-implementer` (one spec),
   `framehive-reviewer` (one change). Red CI: `cargo xtask ci-failures`.
 
 ## Read first

@@ -51,8 +51,9 @@ description becomes the commit body, word for word. So:
   hope that it passes (ADR 0006).
 - A pull request that changes the UI adds a comment with its screenshots (section 5)
   before it is reviewed.
-- An agent reviews the pull request with the `pr-review` skill, or the
-  `framehive-reviewer` agent, and posts the verdict as one comment.
+- A fresh agent that did not write the change reviews the pull request: the `pr-review`
+  skill runs in a forked context (`context: fork`), never inline in the implementing
+  session. The `framehive-reviewer` agent is the alternative. The verdict is one comment.
 - Review threads must be resolved before the merge.
 
 ## 5. Screenshots for UI changes
