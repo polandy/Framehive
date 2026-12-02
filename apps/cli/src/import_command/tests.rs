@@ -100,6 +100,7 @@ impl Folders {
                 cameras,
                 output: &mut output,
                 errors: &mut errors,
+                color: false,
             },
         )
         .and_then(|mut results| results.remove(0));

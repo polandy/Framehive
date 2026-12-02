@@ -98,3 +98,24 @@ fn an_invalid_keyword_is_an_error_at_its_position() {
         "config.yaml:3:14: a keyword must not contain |"
     );
 }
+
+/// spec: IMPORT-008.18
+#[test]
+fn config_yaml_sets_the_locations_a_file_must_be_verified_in() {
+    assert_eq!(
+        configuration("schema_version: 1\n")
+            .unwrap()
+            .minimum_verified_locations,
+        2
+    );
+    assert_eq!(
+        configuration("schema_version: 1\nminimum_verified_locations: 3\n")
+            .unwrap()
+            .minimum_verified_locations,
+        3
+    );
+    assert_eq!(
+        configuration("schema_version: 1\nminimum_verified_locations: 0\n").unwrap_err(),
+        "config.yaml:2:29: expected a whole number of locations from 1 to 10, found 0"
+    );
+}

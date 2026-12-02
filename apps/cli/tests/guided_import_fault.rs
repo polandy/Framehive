@@ -65,23 +65,23 @@ fn a_card_pulled_during_the_import_gets_one_format_readiness_for_the_whole_card(
         terminal.type_line("");
         terminal.wait_for("Insert it again to go on.\n");
         machine.set_cards(&["EOS_DIGITAL"]);
-        terminal.wait_for("Eject EOS_DIGITAL? [Y/n]: ");
+        terminal.wait_for("Eject EOS_DIGITAL? [y/N]: ");
         terminal.type_line("n");
     });
 
     assert_eq!(run.status.code(), Some(0), "{}", run.errors);
     let output = &run.output;
-    let readiness = "The card can be formatted: every file is verified in 1 location.\n";
+    let readiness =
+        "STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.\n";
     assert_eq!(output.matches(readiness).count(), 1, "{output}");
-    assert!(!output.contains("Do not format"), "{output}");
     let pulled = output
         .find("EOS_DIGITAL was removed during the import. Insert it again to go on.\n")
         .unwrap_or_else(|| panic!("{output}"));
-    assert!(output[..pulled].find("The card can be formatted").is_none());
+    assert!(output[..pulled].find("STOP: ").is_none());
     assert!(
         output[pulled..].contains(&format!(
-            "\n2 copied, 1 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out\n\
-             {readiness}Eject EOS_DIGITAL? [Y/n]: "
+            "\n2 copied, 1 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out\n\n\
+             {readiness}1 imported before (not re-checked in the library).\n\nEject EOS_DIGITAL? [y/N]: "
         )),
         "{output}"
     );
@@ -107,7 +107,7 @@ fn a_card_pulled_during_the_import_is_imported_on_after_it_is_inserted_again() {
             "the import went on after the card was pulled"
         );
         machine.set_cards(&["EOS_DIGITAL"]);
-        terminal.wait_for("Eject EOS_DIGITAL? [Y/n]: ");
+        terminal.wait_for("Eject EOS_DIGITAL? [y/N]: ");
         terminal.type_line("n");
     });
 

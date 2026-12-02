@@ -38,7 +38,7 @@ or backup folder on the card. The import history and the import log name the sou
 followed by the note of IMPORT-014:
 
 ```
-The camera can be formatted: every file is verified in 1 location.
+STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.
 Only the files below DCIM were checked. Files outside DCIM, such as a phone's other folders, are not backed up.
 ```
 
@@ -77,7 +77,7 @@ imports it again without asking; files copied before are `already imported`.
 - **Given** a camera with two photos below `DCIM` of one storage
 - **When** the person presses Enter at the summary
 - **Then** both are copied, the report has
-  `The camera can be formatted: every file is verified in 1 location.` followed by the
+  `STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.` followed by the
   note of IMPORT-014, the import history names the source `camera:Fujifilm X-T5`, and
   the summary has no line about a destination on the card
 

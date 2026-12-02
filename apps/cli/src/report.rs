@@ -6,23 +6,17 @@
 //! summary and the format readiness (CLI-007, in `format_readiness`).
 
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use import::{
-    BackupError, BackupOutcome, BackupReport, ExistingValue, ExistingValueResult, FileError,
-    FileOutcome, FileReport, FormatReadiness, ImportSummary, LeftOut, ProgressSink, SourceScan,
+    DEFAULT_MINIMUM_VERIFIED_LOCATIONS, ExistingValue, ExistingValueResult, FileError, FileOutcome,
+    FileReport, FormatReadiness, ImportSummary, LeftOut, ProgressSink, SourceScan,
 };
 
-use crate::format_readiness::format_readiness_lines;
-
-/// A backup destination as the import run knows it, and as the report names it.
-#[derive(Debug, Clone)]
-pub(crate) struct BackupName {
-    /// The resolved path, as in the settings of the run.
-    pub(crate) path: PathBuf,
-    /// The folder as the person gave it (CLI-005).
-    pub(crate) shown: PathBuf,
-}
+pub(crate) use crate::backup_lines::{
+    BackupName, backup_line, backup_summary_lines, has_backup_failures,
+};
+use crate::format_readiness::{ReadinessView, format_readiness_block};
 
 /// A [`ProgressSink`] that writes the report lines to `output` as the run goes.
 pub(crate) struct ReportPrinter<W: Write> {
@@ -32,6 +26,10 @@ pub(crate) struct ReportPrinter<W: Write> {
     /// A note printed after the format readiness, such as the one of a camera run
     /// (IMPORT-014.10).
     format_readiness_note: Option<&'static str>,
+    /// The locations every file must be verified in before the verdict is `OK`.
+    minimum_locations: usize,
+    /// Whether the verdict is drawn in color.
+    color: bool,
 }
 
 impl<W: Write> ReportPrinter<W> {
@@ -42,12 +40,21 @@ impl<W: Write> ReportPrinter<W> {
             dry_run,
             backup_names: Vec::new(),
             format_readiness_note: None,
+            minimum_locations: DEFAULT_MINIMUM_VERIFIED_LOCATIONS,
+            color: false,
         }
     }
 
     /// Names the backup destinations in the backup lines as `names` say.
     pub(crate) fn with_backup_names(mut self, names: Vec<BackupName>) -> Self {
         self.backup_names = names;
+        self
+    }
+
+    /// Sets the locations the verdict needs and whether it is drawn in color.
+    pub(crate) fn with_format_verdict(mut self, minimum_locations: usize, color: bool) -> Self {
+        self.minimum_locations = minimum_locations;
+        self.color = color;
         self
     }
 
@@ -71,11 +78,14 @@ impl<W: Write> ReportPrinter<W> {
         for line in backup_summary_lines(summary, &self.backup_names) {
             self.write_line(&line);
         }
-        for line in format_readiness_lines(&FormatReadiness::of(summary), "source") {
+        let view = ReadinessView {
+            noun: "source",
+            minimum_locations: self.minimum_locations,
+            color: self.color,
+            note: self.format_readiness_note,
+        };
+        for line in format_readiness_block(&FormatReadiness::of(summary), &view).lines {
             self.write_line(&line);
-        }
-        if let Some(note) = self.format_readiness_note {
-            self.write_line(note);
         }
     }
 
@@ -174,64 +184,6 @@ pub(crate) fn sidecars_written_line(summary: &ImportSummary) -> Option<String> {
     (written > 0).then(|| format!("{written} sidecars written"))
 }
 
-/// The folder a backup destination is named by in the report: as given, if known.
-fn shown<'n>(path: &'n Path, names: &'n [BackupName]) -> std::path::Display<'n> {
-    names
-        .iter()
-        .find(|name| name.path == path)
-        .map_or(path, |name| name.shown.as_path())
-        .display()
-}
-
-/// The indented line of one backup of a file (CLI-005, "Report").
-pub(crate) fn backup_line(backup: &BackupReport, names: &[BackupName]) -> String {
-    let folder = shown(&backup.destination, names);
-    match &backup.outcome {
-        BackupOutcome::BackedUp => format!("  backed up  {folder}"),
-        BackupOutcome::AlreadyBackedUp => format!("  already backed up  {folder}"),
-        BackupOutcome::BackedUpBefore => format!("  backed up before  {folder}"),
-        BackupOutcome::Failed(error) => {
-            format!(
-                "  backup failed  {folder}: {}",
-                backup_failure_reason(error)
-            )
-        }
-    }
-}
-
-/// The reason of a failed backup; a name conflict reads as for a failed file.
-fn backup_failure_reason(error: &BackupError) -> String {
-    match error {
-        BackupError::NameConflict { .. } => "name conflict".to_owned(),
-        error => error.to_string(),
-    }
-}
-
-/// The line of each backup destination after the summary line (CLI-005).
-pub(crate) fn backup_summary_lines(summary: &ImportSummary, names: &[BackupName]) -> Vec<String> {
-    summary
-        .backups
-        .iter()
-        .map(|counts| {
-            format!(
-                "backup {}: {} backed up, {} already backed up, {} failed",
-                shown(&counts.destination, names),
-                counts.backed_up,
-                // Backed up before counts as already backed up (CLI-008).
-                counts.already_backed_up + counts.backed_up_before,
-                counts.failed
-            )
-        })
-        .collect()
-}
-
-/// Whether a file failed at a backup destination, which makes the exit code 1
-/// (CLI-005); `ImportSummary::has_failures` counts only the import destination.
-pub(crate) fn has_backup_failures(summary: &ImportSummary) -> bool {
-    summary.backups.iter().any(|counts| counts.failed > 0)
-}
-
-/// The line for a file the scan left out.
 pub(crate) fn left_out_line(left_out: &LeftOut) -> String {
     format!("left out  {}: {}", left_out.path.display(), left_out.reason)
 }

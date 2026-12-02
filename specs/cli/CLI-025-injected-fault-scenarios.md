@@ -74,7 +74,7 @@ read, so a typo never runs the import without the fault.
 - **Then** the first run copies `DSCF0001.RAF` and `DSCF0003.RAF`, prints
   `failed  DSCF0002.RAF: cannot verify the target: the target has the checksum blake3:<hex>, the source blake3:<hex>`,
   the summary `2 copied, 0 already imported, 0 duplicates, 0 skipped, 1 failed, 0 left out`,
-  `Do not format the source: not every file is verified in 1 location.` and
+  `STOP: Do not format the source: not every file is verified in 1 location.` and
   `  DSCF0002.RAF: verified in 0 of 1 location`, leaves neither `DSCF0002.RAF` nor its
   `.part` file at the destination, and exits with 1; the second run copies
   `DSCF0002.RAF` with its content, prints the summary
@@ -89,11 +89,11 @@ read, so a typo never runs the import without the fault.
   `failed  <name>: cannot read the source: <path>: Input/output error (os error 5)` for
   `DSCF0002.RAF` and `DSCF0003.RAF`, the summary
   `1 copied, 0 already imported, 0 duplicates, 0 skipped, 2 failed, 0 left out`,
-  `Do not format the source: not every file is verified in 1 location.` and a line
+  `STOP: Do not format the source: not every file is verified in 1 location.` and a line
   `  <name>: verified in 0 of 1 location` for each of the two, leaves neither of them
   nor a `.part` file at the destination, and exits with 1; the second run prints
   `imported before  DSCF0001.RAF -> 2026/2026-10-17/DSCF0001.RAF`, copies the other two,
-  prints `The source can be formatted: every file is verified in 1 location.`, and
+  prints `STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.`, and
   exits with 0
 
 ### CLI-025.4 – A fault that cannot be read is a usage error
@@ -114,7 +114,7 @@ read, so a typo never runs the import without the fault.
   `failed  DSCF0002.RAF: cannot read the source: <path>: the source did not answer for 1 seconds`
   and `failed  DSCF0003.RAF: cannot read the source: <path>: the source stopped answering`,
   the summary `1 copied, 0 already imported, 0 duplicates, 0 skipped, 2 failed, 0 left out`,
-  `Do not format the source: not every file is verified in 1 location.`, leaves neither
+  `STOP: Do not format the source: not every file is verified in 1 location.`, leaves neither
   of the two nor a `.part` file at the destination, and exits with 1 although the hanging
   read never returns; the second run prints
   `imported before  DSCF0001.RAF -> 2026/2026-10-17/DSCF0001.RAF`, copies the other two,

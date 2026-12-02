@@ -49,7 +49,7 @@ fn a_pulled_card_is_resumed_from_the_history() {
         terminal.type_line("");
         terminal.wait_for("Insert it again to go on.\n");
         machine.set_cards(&["EOS_DIGITAL"]);
-        terminal.wait_for("Eject EOS_DIGITAL? [Y/n]: ");
+        terminal.wait_for("Eject EOS_DIGITAL? [y/N]: ");
         terminal.type_line("n");
     });
 

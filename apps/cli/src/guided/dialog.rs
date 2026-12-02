@@ -56,6 +56,9 @@ pub(crate) struct Dialog<'a> {
     offerable: Vec<Device>,
     /// A card that was ejected, whose removal is not reported.
     pub(super) ejected: Option<Device>,
+    /// Whether the last report said the card can be formatted; after anything else the
+    /// eject question defaults to no (CLI-007).
+    pub(super) last_report_ok: bool,
     /// Cameras reported as removed when they stopped answering, whose removal is not
     /// reported again (CLI-014).
     pub(super) unreported: Vec<Device>,
@@ -102,6 +105,7 @@ impl<'a> Dialog<'a> {
             watch: DeviceWatch::new(),
             offerable: Vec::new(),
             ejected: None,
+            last_report_ok: false,
             unreported: Vec::new(),
             kept_open: Vec::new(),
             cards_failed: false,
@@ -253,17 +257,6 @@ impl<'a> Dialog<'a> {
         }
         self.remember();
         Ok(())
-    }
-
-    /// Asks `y` or `n`, with yes as default.
-    pub(super) fn ask_yes(&mut self, prompt: &str, card: Option<&Device>) -> Result<bool, Stop> {
-        loop {
-            match self.prompt(prompt, card)?.as_str() {
-                "" | "y" | "Y" => return Ok(true),
-                "n" | "N" => return Ok(false),
-                _ => self.say("Please answer y or n."),
-            }
-        }
     }
 
     /// Shows `prompt` and waits for a line, polling the devices meanwhile. Returns the

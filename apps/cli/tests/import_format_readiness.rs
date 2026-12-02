@@ -14,9 +14,11 @@ use std::process::Output;
 
 use support::{DEFAULT_TARGET, Folders, add_folder_nested_too_deep, lines, stderr, stdout};
 
-/// The last `count` lines of the standard output.
+/// The last `count` lines of the standard output before the blank line that ends the
+/// verdict block.
 fn last_lines(output: &Output, count: usize) -> Vec<String> {
-    let printed = lines(output);
+    let mut printed = lines(output);
+    assert_eq!(printed.pop().as_deref(), Some(""), "{}", stdout(output));
     printed[printed.len().saturating_sub(count)..].to_vec()
 }
 
@@ -35,7 +37,7 @@ fn a_source_saved_at_every_destination_can_be_formatted() {
 
     assert_eq!(
         last_lines(&output, 1),
-        ["The source can be formatted: every file is verified in 2 locations."],
+        ["OK: The source can be formatted: every file is verified in 2 locations."],
         "{}",
         stdout(&output)
     );
@@ -43,6 +45,7 @@ fn a_source_saved_at_every_destination_can_be_formatted() {
 }
 
 /// spec: CLI-007.2
+/// spec: CLI-007.14
 #[test]
 fn without_backup_destinations_one_location_is_required() {
     let folders = Folders::new();
@@ -52,7 +55,7 @@ fn without_backup_destinations_one_location_is_required() {
 
     assert_eq!(
         last_lines(&output, 1),
-        ["The source can be formatted: every file is verified in 1 location."],
+        ["STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy."],
         "{}",
         stdout(&output)
     );
@@ -73,7 +76,7 @@ fn a_failed_backup_is_listed() {
     assert_eq!(
         last_lines(&output, 2),
         [
-            "Do not format the source: not every file is verified in 2 locations.",
+            "STOP: Do not format the source: not every file is verified in 2 locations.",
             "  DSCF0001.RAF: verified in 1 of 2 locations",
         ],
         "{}",
@@ -96,7 +99,7 @@ fn a_skipped_file_is_listed_and_the_exit_code_stays_0() {
     assert_eq!(
         last_lines(&output, 2),
         [
-            "Do not format the source: not every file is verified in 1 location.",
+            "STOP: Do not format the source: not every file is verified in 1 location.",
             "  DSCF0001.RAF: verified in 0 of 1 location",
         ],
         "{}",
@@ -117,7 +120,7 @@ fn an_unreadable_folder_is_listed() {
     let ending = last_lines(&output, 2);
     assert_eq!(
         ending[0],
-        "Do not format the source: not every file is verified in 1 location.",
+        "STOP: Do not format the source: not every file is verified in 1 location.",
         "{}",
         stdout(&output)
     );
@@ -135,17 +138,56 @@ fn files_left_out_by_the_scan_are_counted() {
     folders.add_raf();
     folders.add("notes.txt", b"notes");
 
-    let output = folders.import(&[]);
+    let backup = backup_folder(&folders);
+
+    let output = folders.import(&["--backup", &backup]);
 
     assert_eq!(
         last_lines(&output, 2),
         [
-            "The source can be formatted: every file is verified in 1 location.",
+            "OK: The source can be formatted: every file is verified in 2 locations.",
             "Not saved: 1 left out by the scan.",
         ],
         "{}",
         stdout(&output)
     );
+}
+
+/// spec: CLI-007.15
+#[test]
+fn files_the_scan_may_have_missed_are_named() {
+    let folders = Folders::new();
+    folders.add_raf();
+    folders.add("clip.XYZ", b"unknown");
+    let backup = backup_folder(&folders);
+
+    let output = folders.import(&["--backup", &backup]);
+
+    assert_eq!(
+        last_lines(&output, 2),
+        [
+            "STOP: Do not format the source: the scan left out files that may be photos or videos.",
+            "  clip.XYZ: left out: unsupported type",
+        ],
+        "{}",
+        stdout(&output)
+    );
+}
+
+/// spec: CLI-007.12
+#[test]
+fn the_verdict_is_a_block_with_a_blank_line_before_and_after() {
+    let folders = Folders::new();
+    folders.add_raf();
+    let backup = backup_folder(&folders);
+
+    let output = folders.import(&["--backup", &backup]);
+
+    let printed = lines(&output);
+    let verdict = printed.len() - 2;
+    assert_eq!(printed[verdict - 1], "", "{}", stdout(&output));
+    assert!(printed[verdict].starts_with("OK: "), "{}", stdout(&output));
+    assert_eq!(printed[verdict + 1], "", "{}", stdout(&output));
 }
 
 /// spec: CLI-007.7
@@ -158,9 +200,9 @@ fn a_dry_run_prints_no_format_readiness() {
     let output = folders.import(&["--backup", &backup, "--dry-run"]);
 
     assert!(
-        lines(&output).iter().all(|line| {
-            !line.starts_with("The source can be formatted") && !line.starts_with("Do not format")
-        }),
+        lines(&output)
+            .iter()
+            .all(|line| { !line.starts_with("OK: ") && !line.starts_with("STOP: ") }),
         "{}",
         stdout(&output)
     );

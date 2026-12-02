@@ -11,7 +11,7 @@ use import::{
 use super::dialog::Dialog;
 use super::error_lines::history_line;
 use super::source::Source;
-use crate::format_readiness::format_readiness_lines;
+use crate::format_readiness::{ReadinessView, format_readiness_block};
 use crate::report::{
     backup_line, backup_summary_lines, existing_value_line, file_line, sidecars_written_line,
     summary_line,
@@ -35,13 +35,17 @@ impl Dialog<'_> {
             self.say(&history_line(error));
         }
         // A pulled card was imported again whole (CLI-003.8), so this covers it all (CLI-007.10).
-        let lines = format_readiness_lines(&FormatReadiness::of(summary), source.noun());
-        for line in &lines {
+        let view = ReadinessView {
+            noun: source.noun(),
+            minimum_locations: self.environment.minimum_verified_locations,
+            color: self.environment.color,
+            note: source.is_camera().then_some(CAMERA_FORMAT_READINESS_NOTE),
+        };
+        let block = format_readiness_block(&FormatReadiness::of(summary), &view);
+        for line in &block.lines {
             self.say(line);
         }
-        if source.is_camera() && !lines.is_empty() {
-            self.say(CAMERA_FORMAT_READINESS_NOTE);
-        }
+        self.last_report_ok = block.can_be_formatted;
     }
 
     /// Reports a file that failed or was skipped, that failed at a backup destination,

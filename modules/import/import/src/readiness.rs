@@ -35,6 +35,17 @@ pub struct FormatReadiness {
     /// card: an unsupported type, hidden, or a symbolic link. They are not saved; the
     /// other left-out entries are listed in `blockers` instead.
     pub left_out_not_saved: usize,
+    /// The fewest locations any file of the run requires; a run without files uses the
+    /// locations a photo would. The verdict needs it to be at least the minimum the
+    /// person asks for.
+    pub fewest_required_locations: usize,
+    /// The files and folders left out that are not known non-media files, such as
+    /// a symbolic link or a file of an unknown type. The card may keep a photo they
+    /// hold, so the verdict names them.
+    pub unchecked: Vec<LeftOut>,
+    /// The files recognized from the import history, whose copy in the library was
+    /// trusted and not read again; each backup destination was still checked.
+    pub imported_before: usize,
     /// Whether the progress sink or a failing import history stopped the run, so not
     /// every file was looked at.
     pub stopped: bool,
@@ -44,6 +55,32 @@ pub struct FormatReadiness {
     /// and folders left out, each in scan order.
     pub blockers: Vec<FormatBlocker>,
 }
+
+/// The verdict of the format readiness (IMPORT-008).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FormatVerdict {
+    /// A dry run, which verifies nothing.
+    DryRun,
+    /// The run was stopped.
+    Stopped,
+    /// A file or folder keeps the card.
+    NotVerified,
+    /// Every file is saved, but some are in fewer locations than the person asks for.
+    TooFewLocations {
+        /// The fewest locations any file is verified in.
+        locations: usize,
+    },
+    /// Every file is saved, but the scan left out files that may be media.
+    UncheckedFiles,
+    /// The card can be formatted.
+    Ready,
+}
+
+/// The extensions of the files cameras and operating systems write that are no photo
+/// or video; leaving them out does not weaken the verdict.
+const KNOWN_NON_MEDIA_EXTENSIONS: &[&str] = &[
+    "txt", "thm", "ctg", "dat", "db", "ini", "log", "inf", "bdm", "cpi", "mpl", "tid", "bin",
+];
 
 /// One file or folder that keeps the card from being formatted (IMPORT-008).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,6 +117,12 @@ impl FormatReadiness {
             .files
             .iter()
             .any(|file| file.required_locations != required_locations);
+        let fewest_required_locations = summary
+            .files
+            .iter()
+            .map(|file| file.required_locations)
+            .min()
+            .unwrap_or_else(|| photo_locations(summary));
         let mut blockers = unsaved_files(&summary.files);
         blockers.extend(summary.left_out.iter().filter_map(blocking_left_out));
         FormatReadiness {
@@ -90,9 +133,44 @@ impl FormatReadiness {
                 .iter()
                 .filter(|left_out| !keeps_the_card(&left_out.reason))
                 .count(),
+            fewest_required_locations,
+            unchecked: summary
+                .left_out
+                .iter()
+                .filter(|left_out| {
+                    !keeps_the_card(&left_out.reason) && !is_known_non_media(left_out)
+                })
+                .cloned()
+                .collect(),
+            imported_before: summary
+                .files
+                .iter()
+                .filter(|file| matches!(file.outcome, FileOutcome::ImportedBefore { .. }))
+                .count(),
             stopped: summary.stopped || summary.history_error.is_some(),
             dry_run: summary.dry_run,
             blockers,
+        }
+    }
+
+    /// The verdict for a person who wants every file in at least `minimum` locations
+    /// (IMPORT-008).
+    #[must_use]
+    pub fn verdict(&self, minimum: usize) -> FormatVerdict {
+        if self.dry_run {
+            FormatVerdict::DryRun
+        } else if self.stopped {
+            FormatVerdict::Stopped
+        } else if !self.blockers.is_empty() {
+            FormatVerdict::NotVerified
+        } else if self.fewest_required_locations < minimum {
+            FormatVerdict::TooFewLocations {
+                locations: self.fewest_required_locations,
+            }
+        } else if !self.unchecked.is_empty() {
+            FormatVerdict::UncheckedFiles
+        } else {
+            FormatVerdict::Ready
         }
     }
 
@@ -186,5 +264,23 @@ fn keeps_the_card(reason: &LeftOutReason) -> bool {
         LeftOutReason::UnsupportedType | LeftOutReason::Hidden | LeftOutReason::SymbolicLink => {
             false
         }
+    }
+}
+
+/// Whether the scan left `left_out` out because it is a file cameras and operating
+/// systems write for themselves: a hidden file, or one with a known non-media extension.
+fn is_known_non_media(left_out: &LeftOut) -> bool {
+    match left_out.reason {
+        LeftOutReason::Hidden => true,
+        LeftOutReason::UnsupportedType => left_out
+            .path
+            .extension()
+            .and_then(|extension| extension.to_str())
+            .is_some_and(|extension| {
+                KNOWN_NON_MEDIA_EXTENSIONS
+                    .iter()
+                    .any(|known| known.eq_ignore_ascii_case(extension))
+            }),
+        _ => false,
     }
 }

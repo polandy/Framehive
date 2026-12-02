@@ -12,6 +12,7 @@ mod error_lines;
 mod events;
 mod format;
 mod progress;
+mod question;
 mod report;
 mod source;
 mod state;
@@ -37,7 +38,10 @@ use adapter_timer::StdTimer;
 use adapter_xmp::QuickXml;
 use devices::DeviceSource;
 use files::{Cameras, FileSystem};
-use import::{ImportMetadata, ImportPorts, ImportRun, ReservedTargetNames, SessionSequence};
+use import::{
+    DEFAULT_MINIMUM_VERIFIED_LOCATIONS, ImportMetadata, ImportPorts, ImportRun,
+    ReservedTargetNames, SessionSequence,
+};
 
 use crate::configuration_file::process_configuration;
 use crate::import_command::{import_file_system, import_free_space};
@@ -95,6 +99,11 @@ pub(crate) struct Environment {
     pub(crate) state_folder: PathBuf,
     /// The `metadata` of `config.yaml` (IMPORT-019).
     pub(crate) metadata: ImportMetadata,
+    /// The locations every file must be verified in before the verdict is `OK`
+    /// (`config.yaml`, IMPORT-008).
+    pub(crate) minimum_verified_locations: usize,
+    /// Whether the verdict is drawn in color.
+    pub(crate) color: bool,
 }
 
 /// The environment variable that names the mount table to read (ADR 0050).
@@ -202,7 +211,10 @@ fn environment() -> Result<Environment, String> {
         std::env::current_dir(),
         std::env::var_os("XDG_STATE_HOME").as_deref(),
     )?;
-    environment.metadata = process_configuration()?.metadata.values();
+    let configuration = process_configuration()?;
+    environment.metadata = configuration.metadata.values();
+    environment.minimum_verified_locations = configuration.minimum_verified_locations;
+    environment.color = std::env::var_os("NO_COLOR").is_none();
     Ok(environment)
 }
 
@@ -231,5 +243,7 @@ pub(crate) fn environment_from(
         state_file,
         state_folder,
         metadata: ImportMetadata::default(),
+        minimum_verified_locations: DEFAULT_MINIMUM_VERIFIED_LOCATIONS,
+        color: false,
     })
 }

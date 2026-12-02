@@ -20,7 +20,8 @@ const MEGABYTES_10: usize = 10_000_000;
 /// A harness with a remembered destination and preset 1, the clock advancing one
 /// second per copy, and the card `EOS_DIGITAL` with three files of 10 MB.
 fn with_three_files() -> Harness {
-    let harness = Harness::new();
+    let mut harness = Harness::new();
+    harness.minimum_verified_locations = 1;
     harness.remember(Some(PICTURES), Some(PRESET_1), &[]);
     harness.insert("EOS_DIGITAL");
     for number in 1..=3u8 {
@@ -72,8 +73,8 @@ fn the_import_redraws_the_progress_and_reports() {
         output.contains(
             "  3/3 files  30.0/30.0 MB  10 MB/s  0:00 left\n\
          3 copied, 0 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out\n\
-         The card can be formatted: every file is verified in 1 location.\n\
-         Eject EOS_DIGITAL? [Y/n]: n\n"
+         \nOK: The card can be formatted: every file is verified in 1 location.\n\
+         \nEject EOS_DIGITAL? [Y/n]: n\n"
         ),
         "{output}"
     );
@@ -110,7 +111,7 @@ fn a_failed_eject_is_reported() {
     assert!(
         transcript.output.ends_with(
             "Eject EOS_DIGITAL? [Y/n]: y\n\
-         Could not eject EOS_DIGITAL: target is busy\n\
+         Could not eject EOS_DIGITAL; eject it from the file manager.\n\
          Waiting for a memory card or camera…\n\n"
         ),
         "{}",
@@ -148,8 +149,9 @@ fn a_card_pulled_during_the_import_is_imported_again_when_it_is_back() {
     assert!(
         output[stopped..].contains(
             "\n2 copied, 1 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out\n\
-         The card can be formatted: every file is verified in 1 location.\n\
-         Eject EOS_DIGITAL? [Y/n]: n\n"
+         \nOK: The card can be formatted: every file is verified in 1 location.\n\
+         1 imported before (not re-checked in the library).\n\
+         \nEject EOS_DIGITAL? [Y/n]: n\n"
         ),
         "{output}"
     );

@@ -21,8 +21,11 @@ use support::{
 
 const DAY: &str = "2026/2026-10-17";
 
+/// The last line before the blank line that ends the verdict block.
 fn last_line(output: &Output) -> String {
-    lines(output).pop().unwrap_or_default()
+    let mut printed = lines(output);
+    printed.pop();
+    printed.pop().unwrap_or_default()
 }
 
 /// The names of the files in `folder`, sorted.
@@ -83,7 +86,7 @@ fn damaged_files_are_dated_by_modification_time_and_copied() {
     ));
     assert_eq!(
         last_line(&output),
-        "The source can be formatted: every file is verified in 1 location."
+        "STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy."
     );
 }
 
@@ -127,9 +130,9 @@ fn a_backup_that_cannot_be_written_keeps_the_card() {
         &format!("backup {shown}: 0 backed up, 0 already backed up, 2 failed")
     ));
     assert_eq!(
-        printed[printed.len() - 3..],
+        printed[printed.len() - 4..printed.len() - 1],
         [
-            "Do not format the source: not every file is verified in 2 locations.",
+            "STOP: Do not format the source: not every file is verified in 2 locations.",
             "  DSCF0001.RAF: verified in 1 of 2 locations",
             "  DSCF0002.RAF: verified in 1 of 2 locations",
         ]
@@ -159,9 +162,13 @@ fn a_rerun_completes_the_backup_once_it_can_be_written() {
         file_names(&backup.join(DAY)),
         ["DSCF0001.RAF", "DSCF0002.RAF"]
     );
+    let printed = lines(&output);
     assert_eq!(
-        last_line(&output),
-        "The source can be formatted: every file is verified in 2 locations."
+        printed[printed.len() - 3..printed.len() - 1],
+        [
+            "OK: The source can be formatted: every file is verified in 2 locations.",
+            "2 imported before (not re-checked in the library).",
+        ]
     );
 }
 
@@ -210,7 +217,7 @@ fn the_same_file_on_both_card_slots_is_copied_once() {
     let formattable = printed
         .iter()
         .filter(|line| {
-            *line == "The source can be formatted: every file is verified in 1 location."
+            *line == "STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy."
         })
         .count();
     assert_eq!(formattable, 2);

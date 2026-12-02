@@ -50,7 +50,7 @@ impl Dialog<'_> {
         ));
         self.say(&format!("  to        {}", settings.destination.display()));
         if settings.backup_destinations.is_empty() {
-            self.say("  backup    none");
+            self.say("  backup    none (single copy)");
         }
         for backup in settings.backup_destinations {
             self.say(&format!("  backup    {}", backup.display()));

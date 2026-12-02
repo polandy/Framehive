@@ -112,9 +112,9 @@ fn a_camera_is_imported() {
     assert!(
         run.output.contains(
             "2 copied, 0 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out\n\
-             The camera can be formatted: every file is verified in 1 location.\n\
+             \nSTOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.\n\
              Only the files below DCIM were checked. Files outside DCIM, such as a phone's \
-             other folders, are not backed up.\n"
+             other folders, are not backed up.\n\n"
         ),
         "{}",
         run.output

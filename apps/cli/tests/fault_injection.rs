@@ -155,7 +155,7 @@ fn a_bit_error_at_the_destination_fails_the_file_and_a_rerun_copies_it() {
     );
     assert!(has_line(
         &output,
-        "Do not format the source: not every file is verified in 1 location."
+        "STOP: Do not format the source: not every file is verified in 1 location."
     ));
     assert!(has_line(
         &output,
@@ -214,7 +214,7 @@ fn an_unplugged_source_fails_the_remaining_files_and_a_rerun_copies_them() {
     );
     assert!(has_line(
         &output,
-        "Do not format the source: not every file is verified in 1 location."
+        "STOP: Do not format the source: not every file is verified in 1 location."
     ));
     assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
 
@@ -230,7 +230,7 @@ fn an_unplugged_source_fails_the_remaining_files_and_a_rerun_copies_them() {
     }
     assert!(has_line(
         &rerun,
-        "The source can be formatted: every file is verified in 1 location."
+        "STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy."
     ));
     assert_eq!(rerun.status.code(), Some(0), "{}", stderr(&rerun));
 }
@@ -279,7 +279,7 @@ fn a_hanging_source_fails_the_remaining_files_and_the_run_ends() {
     );
     assert!(has_line(
         &output,
-        "Do not format the source: not every file is verified in 1 location."
+        "STOP: Do not format the source: not every file is verified in 1 location."
     ));
     assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
 

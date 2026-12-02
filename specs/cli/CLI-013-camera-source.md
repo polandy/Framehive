@@ -148,7 +148,7 @@ folder.
 - **Given** a camera with two files that stops answering after the first is copied
 - **When** the user runs `framehive import camera: --destination <destination>`
 - **Then** the second file has a `failed` line, the output has
-  `Do not format the source: not every file is verified in 1 location.`, and the exit
+  `STOP: Do not format the source: not every file is verified in 1 location.`, and the exit
   code is 1
 
 ### CLI-013.12 – The import log names the camera

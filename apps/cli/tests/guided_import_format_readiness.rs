@@ -31,8 +31,26 @@ fn the_format_readiness_comes_before_the_eject_question() {
 
     assert!(
         run.output.contains(
-            "The card can be formatted: every file is verified in 2 locations.\n\
-             Eject EOS_DIGITAL? [Y/n]: "
+            "\nOK: The card can be formatted: every file is verified in 2 locations.\n\
+             \nEject EOS_DIGITAL? [Y/n]: "
+        ),
+        "{}",
+        run.output
+    );
+}
+
+/// spec: CLI-007.13
+#[test]
+fn the_verdict_is_bold_and_green_on_a_terminal_without_no_color() {
+    let machine = machine_with_backup();
+    let mut command = machine.command();
+    command.env_remove("NO_COLOR");
+
+    let run = support::terminal::run_on_terminal(command, &["", "n"]);
+
+    assert!(
+        run.output.contains(
+            "\x1b[1;32mOK: The card can be formatted: every file is verified in 2 locations.\x1b[0m\n"
         ),
         "{}",
         run.output
@@ -51,9 +69,9 @@ fn a_file_that_is_not_saved_is_listed_before_the_eject_question() {
 
     assert!(
         run.output.contains(
-            "Do not format the card: not every file is verified in 2 locations.\n\
+            "\nSTOP: Do not format the card: not every file is verified in 2 locations.\n\
              \x20 DCIM/100_FUJI/DSCF0002.JPG: verified in 1 of 2 locations\n\
-             Eject EOS_DIGITAL? [Y/n]: "
+             \nEject EOS_DIGITAL? [y/N]: "
         ),
         "{}",
         run.output

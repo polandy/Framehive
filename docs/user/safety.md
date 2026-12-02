@@ -2,20 +2,26 @@
 
 ## When can I format the memory card?
 
-When the last lines of the report say `The card can be formatted` (or `The source can
-be formatted` for `framehive import`). That answer means every photo and video of the
-card is verified at every place this run was asked to save it: the destination and each
-backup folder. Verified means copied and then read back with a matching checksum, or
+When the report ends with a block that starts `OK: The card can be formatted` (or `OK: The
+source can be formatted` for `framehive import`; green on a terminal). That answer means
+every photo and video of the card is verified in at least `minimum_verified_locations`
+places (default 2: the destination and one backup folder), and the scan left out nothing
+but files known not to be media. Verified means copied and then read back with a matching checksum, or
 found there already with the same content. On Linux the read-back comes from the disk
 itself, not from a copy still in memory, so a disk that stored the wrong bytes is
 caught. On macOS a recently written file may still be read from memory.
 
-When it says `Do not format the card`, the lines below it name each file that is not
-saved yet, and in how many of its places it is verified. Fix the cause and run the same
+When it says `STOP: Do not format the card`, the lines below it name each file that is not
+saved yet, and in how many of its places it is verified, or the files the scan left out
+that may be photos or videos. With only one place it says `STOP: Verified in 1 location
+only. There is no backup; formatting leaves a single copy.` Files counted as `imported
+before` come from the import history; their copy is trusted, not read again. After a
+`STOP` the eject question defaults to no. Fix the cause and run the same
 import again: files already saved are not copied twice, and only the rest is done.
 
-A file that is not a photo or video, hidden, or a symbolic link is left out and does not
-keep the card from being formatted; it is not saved either. A file that cannot be read
+A hidden file or a known non-media file (`.txt`, `.thm`, `.ini`, `.log` and similar) is left
+out and does not keep the card from being formatted; it is not saved either. A symbolic
+link or a file of another type is named, because it may be a photo. A file that cannot be read
 does keep it. From a camera, only the files below `DCIM` are checked; everything else on
 a phone is not backed up.
 
@@ -36,7 +42,7 @@ a phone is not backed up.
   `backup <folder> is on the same file system as <folder>` before it starts. Losing that
   disk loses both copies.
 - **Places you did not name.** With no `--backup`, the destination is the only place, so
-  "can be formatted" then means one copy.
+  the verdict is `STOP` unless you set `minimum_verified_locations: 1` in `config.yaml`.
 
 ## Does Framehive ever delete my photos?
 

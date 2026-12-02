@@ -39,7 +39,7 @@ binary (T1, T3, T6) are in CLI-025 (ADR 0048).
 - **Then** every file is copied unchanged into `2026/2026-10-17/`, the lines of
   `DSCF0002.RAF` and `DSCF0003.JPG` end with `(dated by modification time: damaged: <reason>)`,
   the summary is `3 copied, 0 already imported, 0 duplicates, 0 skipped, 0 failed, 0 left out`,
-  the last line is `The source can be formatted: every file is verified in 1 location.`,
+  the verdict is `STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.`,
   and the exit code is 0
 
 ### CLI-022.2 – T7: a backup destination that cannot be written
@@ -49,7 +49,7 @@ binary (T1, T3, T6) are in CLI-025 (ADR 0048).
 - **Then** both files are copied to the destination, each is followed by
   `  backup failed  <backup>: <reason>`, the backup summary is
   `backup <backup>: 0 backed up, 0 already backed up, 2 failed`, the output ends with
-  `Do not format the source: not every file is verified in 2 locations.` and a line
+  `STOP: Do not format the source: not every file is verified in 2 locations.` and a line
   `  <file>: verified in 1 of 2 locations` for each file, and the exit code is 1
 
 ### CLI-022.3 – T7: a re-run completes the backup
@@ -58,7 +58,7 @@ binary (T1, T3, T6) are in CLI-025 (ADR 0048).
 - **When** the same command runs again
 - **Then** each file is `imported before` and followed by `  backed up  <backup>`, the
   backup folder has both files, the last line is
-  `The source can be formatted: every file is verified in 2 locations.`, and the exit
+  `OK: The source can be formatted: every file is verified in 2 locations.`, and the exit
   code is 0
 
 ### CLI-022.4 – T8: the same file on both card slots

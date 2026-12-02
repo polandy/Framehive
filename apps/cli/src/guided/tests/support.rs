@@ -91,6 +91,8 @@ pub(super) struct Harness {
     /// state folder is kept across program runs.
     pub(super) history: Arc<dyn ImportHistory + Send + Sync>,
     pub(super) metadata: ImportMetadata,
+    /// The locations every file must be verified in before the verdict is OK.
+    pub(super) minimum_verified_locations: usize,
     /// The free space of the destinations; unlimited unless a test sets it.
     pub(super) free_space: Arc<dyn FreeSpace + Send + Sync>,
     /// Resolves a folder to its canonical path; the paths of the memory file system are
@@ -158,6 +160,7 @@ impl Harness {
             session: Arc::new(SessionSequence::new()),
             history: Arc::new(MemoryImportHistory::new()),
             metadata: ImportMetadata::default(),
+            minimum_verified_locations: 2,
             free_space: Arc::new(MemoryFreeSpace::unlimited()),
             resolve_folder: |folder| Ok(folder.to_path_buf()),
         }
@@ -242,6 +245,8 @@ impl Harness {
             state_file: Self::state_file(),
             state_folder: PathBuf::from(HOME).join(".local/state/framehive"),
             metadata: self.metadata.clone(),
+            minimum_verified_locations: self.minimum_verified_locations,
+            color: false,
         };
         let screen = Rc::new(RefCell::new(Vec::new()));
         let mut events = ScriptedEvents {

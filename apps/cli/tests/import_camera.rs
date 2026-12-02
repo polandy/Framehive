@@ -222,12 +222,12 @@ fn a_camera_run_notes_that_only_dcim_was_checked() {
 
     let lines = lines_of(&output);
     assert_eq!(
-        lines.last().map(String::as_str),
+        lines.get(lines.len() - 2).map(String::as_str),
         Some(DCIM_NOTE),
         "{lines:?}"
     );
     assert!(
-        lines[lines.len() - 2].starts_with("The source can be formatted: "),
+        lines[lines.len() - 3].starts_with("STOP: Verified in 1 location only"),
         "{lines:?}"
     );
 }
