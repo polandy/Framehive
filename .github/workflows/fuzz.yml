@@ -1,10 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Nightly coverage-guided fuzzing of our own parsers (ADR 0037 §4). Not a required
-# check: its result depends on time and machine, so it never blocks a pull request.
-# The workflow only calls `cargo xtask fuzz` in the fuzz shell, like ci.yml calls
-# `cargo xtask ci`.
+# Not a required check: its result depends on time and machine (ADR 0037 §4).
 name: Fuzz
 
 on:
@@ -43,9 +40,7 @@ jobs:
           key: fuzz-cargo-${{ hashFiles('flake.lock', 'Cargo.lock', 'fuzz/Cargo.lock') }}
           restore-keys: fuzz-cargo-
 
-      # The grown corpus is kept between runs, so the fuzzer does not start from
-      # scratch (ADR 0037 §5). A cache cannot be overwritten, so every run saves a new
-      # one and the next run restores the newest.
+      # A cache cannot be overwritten, so each run saves a new corpus; the next restores it (ADR 0037 §5).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: fuzz/corpus

@@ -34,8 +34,7 @@ impl Dialog<'_> {
         if let Some(error) = &summary.history_error {
             self.say(&history_line(error));
         }
-        // A card pulled meanwhile was imported again as a whole (CLI-003.8), so this
-        // summary covers every file of the card (CLI-007.10).
+        // A pulled card was imported again whole (CLI-003.8), so this covers it all (CLI-007.10).
         let lines = format_readiness_lines(&FormatReadiness::of(summary), source.noun());
         for line in &lines {
             self.say(line);

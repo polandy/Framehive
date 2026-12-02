@@ -234,8 +234,7 @@ fn shutting_down_removes_the_queued_jobs_and_stops_the_running_one() {
     queue.enqueue(finishes());
     handles.at_step.recv().unwrap();
 
-    // The shutdown waits for the running job, so it runs on a thread of its own; the
-    // gate opens only once the shutdown removed job 2 and asked job 1 to stop.
+    // Shutdown waits for job 1, so it gets a thread; the gate opens once job 2 is removed.
     let shutdown = std::thread::spawn(move || queue.shut_down());
     updates_until(&updates, &update(2, JobState::Removed));
     handles.gate.send(()).unwrap();

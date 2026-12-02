@@ -220,8 +220,7 @@ impl Dialog<'_> {
         }
         let sizes = plan.files().iter().map(|file| file.found.size).collect();
         let (job, reports) = source.import_job(ports.import, settings);
-        // The job asks before each file, so the progress polls the devices then and a
-        // pulled card or camera stops it (CLI-003, CLI-014).
+        // Asking before each file lets the progress see a pulled card or camera (CLI-003, CLI-014).
         let job = job.with_plan(plan).asking_before_each_file();
         if let Err(error) = job.enqueue(&mut self.jobs) {
             self.say(&start_error_line(card, &error));

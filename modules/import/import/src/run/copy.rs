@@ -164,13 +164,11 @@ impl ImportRun<'_> {
                 };
                 Imported::with_backups(outcome, copied.backups, copied.source_checksum)
             }
-            // A file already imported is backed up, so that a re-run fills a new or a
-            // failed backup destination (IMPORT-007).
+            // An imported file is still backed up, so a re-run fills a new backup (IMPORT-007).
             ConflictOutcome::AlreadyImported { target } if !settings.dry_run => {
                 let copy = FileCopy::new(settings, file, &target, recognition);
                 let copied = self.copy_file(&copy, resolver, false);
-                // The resolver read the source to find it already imported, so its
-                // checksum is cached; without one no copy is recorded (record_copies).
+                // Finding it imported read the source, so the checksum is cached.
                 let checksum = copied
                     .source_checksum
                     .or_else(|| resolver.source_checksum(&file.path).ok());

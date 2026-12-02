@@ -85,8 +85,7 @@ impl Read for CameraReader {
         if self.chunk_at_position().is_none() {
             self.read_chunk()?;
         }
-        // A file that ends before its reported size is an error, never a short file:
-        // the copy and its verification would both see the same truncated bytes.
+        // A short file is an error: the copy and its verification would see the same cut bytes.
         let Some(bytes) = self.chunk_at_position() else {
             return Err(io::Error::new(
                 ErrorKind::UnexpectedEof,

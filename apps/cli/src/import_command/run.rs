@@ -161,8 +161,7 @@ pub(super) fn import_with(
     let sources = &locations.sources;
     let checked = resolve_sources(sources, &chosen)?;
     let mut ports = import_ports(surroundings.state_folder, surroundings.free_space);
-    // A dry run counts the numbers and target names across the sources in memory, so
-    // it shows what a real run would do (IMPORT-016).
+    // A dry run counts numbers and target names across the sources in memory (IMPORT-016).
     let dry_run_memory = arguments.dry_run.then(|| {
         let memory = Arc::new(DryRunMemory::new(Arc::clone(&ports.counters)));
         ports.counters = Arc::clone(&memory) as _;

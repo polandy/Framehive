@@ -1,8 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Framehive contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# cargo-deny configuration (ADR 0009, ADR 0014).
-
 [graph]
 all-features = true
 
@@ -27,8 +25,7 @@ allow = [
 ]
 confidence-threshold = 0.9
 
-# libFuzzer's sources are under the old LLVM license, permissive and compatible with the
-# GPL; only the fuzz crate uses them (ADR 0037 §1).
+# libFuzzer's old LLVM license is permissive and GPL-compatible; only fuzz uses it (ADR 0037 §1).
 [[licenses.exceptions]]
 allow = ["NCSA"]
 crate = "libfuzzer-sys"

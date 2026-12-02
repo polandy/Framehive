@@ -179,8 +179,7 @@ fn a_file_that_fails_does_not_stop_the_import() {
     for name in ["a.jpg", "b.jpg", "c.jpg"] {
         folders.add(name, &photo());
     }
-    // A name conflict fails the file for every user; root reads a file regardless of
-    // its mode.
+    // A name conflict fails the file for every user; root reads any file regardless of its mode.
     let taken = folders.destination().join("2026/2026-10-17/b.jpg");
     fs::create_dir_all(taken.parent().unwrap()).unwrap();
     fs::write(&taken, b"another file").unwrap();

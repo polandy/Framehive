@@ -1,9 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Framehive contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-// Setters for decode parameters that the LibRaw C API leaves out. Writing the fields
-// here lets the compiler take their offsets from the LibRaw header, instead of
-// mirroring libraw_data_t in Rust (ADR 0028 §5).
+// Setters missing from the LibRaw C API, so offsets come from its header (ADR 0028 §5).
 
 #include <libraw/libraw.h>
 

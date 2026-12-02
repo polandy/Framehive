@@ -93,8 +93,7 @@ fn macos_lists_folders_in_volumes_and_skips_symbolic_links() {
     let system = MacOsSystem::new();
     let untitled = system.volumes().join("Untitled");
     make_mount(&untitled, DcimFolder::Folder);
-    // The startup disk links to `/`; a linked folder with DCIM shows that the link
-    // itself is skipped, not only a target without DCIM.
+    // The startup disk links to `/`; a linked DCIM folder shows that links themselves are skipped.
     let startup_disk = system.root.path().join("startup disk");
     make_mount(&startup_disk, DcimFolder::Folder);
     std::os::unix::fs::symlink(&startup_disk, system.volumes().join("Macintosh HD")).unwrap();

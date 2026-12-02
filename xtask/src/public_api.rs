@@ -78,8 +78,7 @@ fn snapshot_crates(packages: &[Package]) -> Vec<&Package> {
 /// The public API of one crate, one item per line.
 fn render(root: &Path, name: &str) -> Result<String, String> {
     let json = rustdoc_json(root, name)?;
-    // Blanket impls such as `impl<T> From<T> for T` hold for every type and only add
-    // noise; auto trait impls stay, because losing `Send` breaks callers.
+    // Blanket impls only add noise; auto trait impls stay, because losing `Send` breaks callers.
     let output = Command::new("cargo-public-api")
         .arg("--rustdoc-json")
         .arg(&json)

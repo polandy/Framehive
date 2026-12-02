@@ -91,8 +91,7 @@ impl<'s> SendingSteps<'s> {
     fn enqueuer_goes_on(&self) -> bool {
         let question = Arc::new(Question::default());
         *lock(&self.open_question) = Some(Arc::clone(&question));
-        // Checked after the question is open: a stop request before this point finds
-        // no question to answer, and is seen here instead.
+        // Checked after the question opens: an earlier stop request finds no question to answer.
         if !self.control.should_continue() {
             return false;
         }

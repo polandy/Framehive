@@ -61,8 +61,7 @@ impl ManualClock {
     }
 
     fn update(&self, change: impl FnOnce(&mut ClockState)) {
-        // A poisoned lock only means another test thread panicked; the state is plain
-        // data and still valid.
+        // A poisoned lock only means another test thread panicked; the plain state is still valid.
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         change(&mut state);
     }

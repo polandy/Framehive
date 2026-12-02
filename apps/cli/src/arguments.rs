@@ -310,9 +310,7 @@ fn import_command() -> Command {
 
 /// The sources and the destination of `framehive import` (CLI-016).
 fn positionals_argument() -> Arg {
-    // Not required here, and split into sources and destination only after parsing,
-    // so that a missing source or destination gets the message of CLI-016 with an
-    // example instead of clap's.
+    // Optional for clap, so a missing source or destination gets the CLI-016 message.
     Arg::new("positionals")
         .num_args(1..)
         .value_name("source")

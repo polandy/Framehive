@@ -84,8 +84,7 @@ impl Folders {
         if destination == self.destination.path {
             return cannot.to_string();
         }
-        // A folder that is both a backup and a video backup destination is named as a
-        // backup destination, as the run creates the backup destinations first.
+        // A folder that is both is named a backup destination, as the run creates those first.
         let named = self
             .video_destination
             .iter()
