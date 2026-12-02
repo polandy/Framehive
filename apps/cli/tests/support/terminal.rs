@@ -10,9 +10,13 @@ use std::os::fd::OwnedFd;
 use std::process::{Command, ExitStatus, Stdio};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
+use std::time::Duration;
 
 use rustix::pty::{OpenptFlags, grantpt, openpt, ptsname, unlockpt};
 use rustix::termios::{LocalModes, OptionalActions, OutputModes, tcgetattr, tcsetattr};
+
+/// How long a wait for the binary's output may take before the test fails.
+const WAIT_DEADLINE: Duration = Duration::from_secs(30);
 
 /// What a run on the terminal printed, and how it ended.
 pub(crate) struct Transcript {
@@ -50,17 +54,22 @@ impl Terminal {
             .unwrap();
     }
 
-    /// Blocks until the output has `text` after what an earlier wait has seen.
+    /// Blocks until the output has `text` after what an earlier wait has seen; fails
+    /// with the screen so far after [`WAIT_DEADLINE`].
     pub(crate) fn wait_for(&mut self, text: &str) {
         let (output, changed) = &*self.shown;
-        let mut output = output.lock().unwrap();
-        loop {
-            if let Some(found) = output[self.waited_until..].find(text) {
-                self.waited_until += found + text.len();
-                return;
-            }
-            output = changed.wait(output).unwrap();
-        }
+        let from = self.waited_until;
+        let (output, timeout) = changed
+            .wait_timeout_while(output.lock().unwrap(), WAIT_DEADLINE, |output| {
+                !output[from..].contains(text)
+            })
+            .unwrap();
+        assert!(
+            !timeout.timed_out(),
+            "no {text:?} within {WAIT_DEADLINE:?}; the screen so far:\n{}",
+            *output
+        );
+        self.waited_until = from + output[from..].find(text).unwrap() + text.len();
     }
 }
 

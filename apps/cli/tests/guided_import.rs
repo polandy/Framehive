@@ -8,7 +8,7 @@
 mod support;
 
 use std::fs;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use support::{Folders, stderr, stdout};
 
@@ -24,7 +24,8 @@ fn the_guided_import_needs_a_terminal() {
     )
     .unwrap();
 
-    let output = Command::new(env!("CARGO_BIN_EXE_framehive"))
+    let output = folders
+        .binary()
         .env("XDG_STATE_HOME", &state_home)
         .env("HOME", folders.destination())
         .stdin(Stdio::piped())

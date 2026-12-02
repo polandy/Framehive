@@ -5,15 +5,14 @@
 
 #![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
 
-use std::process::Command;
+mod support;
+
+use support::Folders;
 
 /// spec: CLI-023.1
 #[test]
 fn help_shows_examples_folders_and_exit_codes() {
-    let output = Command::new(env!("CARGO_BIN_EXE_framehive"))
-        .arg("--help")
-        .output()
-        .unwrap();
+    let output = Folders::new().framehive(&["--help"]);
 
     let help = String::from_utf8_lossy(&output.stdout);
     for line in [

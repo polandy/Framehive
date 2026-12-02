@@ -325,7 +325,8 @@ fn without_a_state_folder_the_command_stops() {
     let working_folder = folders.root.path().join("work");
     fs::create_dir(&working_folder).unwrap();
 
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_framehive"))
+    let output = folders
+        .binary()
         .arg("import-log")
         .current_dir(&working_folder)
         .env_remove("XDG_STATE_HOME")

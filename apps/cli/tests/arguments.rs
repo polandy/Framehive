@@ -6,14 +6,14 @@
 
 #![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
 
-use std::process::{Command, Output};
+mod support;
+
+use std::process::Output;
+
+use support::Folders;
 
 fn framehive(arguments: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_framehive"))
-        .args(arguments)
-        .env("TZ", "UTC")
-        .output()
-        .unwrap()
+    Folders::new().framehive(arguments)
 }
 
 fn text(bytes: &[u8]) -> String {
