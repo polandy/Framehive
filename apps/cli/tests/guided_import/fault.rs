@@ -4,15 +4,10 @@
 //! A guided import whose job fails in the import itself (CLI-003) against the binary
 //! built with the fault-injection point (ADR 0048), on a pseudo-terminal.
 
-#![cfg(all(target_os = "linux", feature = "fault-injection"))]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
-use support::guided_card::{Machine, text};
-use support::terminal::{run_on_terminal, run_on_terminal_with};
+use crate::support::guided_card::{Machine, text};
+use crate::support::terminal::{run_on_terminal, run_on_terminal_with};
 
 const PRESET_1: &str = "{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}";
 

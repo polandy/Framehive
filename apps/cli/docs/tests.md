@@ -19,7 +19,7 @@ the log after real imports, or of a history written with `adapter-sqlite`. `test
 (CLI-015) and `tests/import_source_checks.rs` (CLI-016) run the binary in the temporary
 folder, so the sources are named as given.
 
-`tests/guided_import_runs.rs` runs the guided import (CLI-003, CLI-006, CLI-011,
+`tests/guided_import/runs.rs` runs the guided import (CLI-003, CLI-006, CLI-011,
 CLI-014, CLI-017), on Linux only. `support/terminal.rs` opens a pseudo-terminal with `rustix`,
 turns its echo off, types a script of answers and then Ctrl+D, and collects what the
 terminal showed and standard error apart. `FRAMEHIVE_MOUNTINFO` and

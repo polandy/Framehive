@@ -5,15 +5,10 @@
 //! fault-injection point (ADR 0048) and on a pseudo-terminal, with a card listed in a
 //! mount table file (ADR 0050).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
-use support::guided_card::{Machine, text};
-use support::terminal::run_on_terminal;
+use crate::support::guided_card::{Machine, text};
+use crate::support::terminal::run_on_terminal;
 
 const PRESET_1: &str = "{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}";
 
@@ -37,7 +32,7 @@ fn files_below(folder: &std::path::Path) -> usize {
 #[cfg(feature = "fault-injection")]
 #[test]
 fn a_pulled_card_is_resumed_from_the_history() {
-    use support::terminal::run_on_terminal_with;
+    use crate::support::terminal::run_on_terminal_with;
 
     let machine = Machine::new();
     machine.remember(&text(&machine.library()), Some("{seq_stored:4}.{ext}"), &[]);

@@ -5,6 +5,7 @@
 resolver = "3"
 members = [
     "apps/cli",
+    "apps/import-wiring",
     "crates/adapters/blake3",
     "crates/adapters/clock",
     "crates/adapters/free-space",
@@ -64,6 +65,7 @@ domain = { path = "crates/domain" }
 files = { path = "crates/services/files" }
 history = { path = "crates/services/history" }
 import = { path = "modules/import/import" }
+import-wiring = { path = "apps/import-wiring" }
 import-ui = { path = "modules/import/import-ui" }
 jobs = { path = "crates/services/jobs" }
 kernel = { path = "crates/kernel" }

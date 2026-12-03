@@ -62,7 +62,10 @@ fn valid_layer<'a>(package: &'a Package, problems: &mut Vec<String>) -> Option<&
 
 /// The dependency table of architecture §3.
 fn may_depend(from: &Package, layer: &str, to: &Package, to_layer: &str) -> bool {
-    if to_layer == "tooling" || to_layer == "app" {
+    if to_layer == "app" {
+        return layer == "app" && is_app_library(to);
+    }
+    if to_layer == "tooling" {
         return false;
     }
     if layer == "tooling" || layer == "app" {
@@ -77,6 +80,11 @@ fn may_depend(from: &Package, layer: &str, to: &Package, to_layer: &str) -> bool
         ("module-ui", "module-ui") => to.name == UI_KIT,
         _ => false,
     }
+}
+
+/// An app crate without a binary: the wiring that several apps share (ADR 0052).
+fn is_app_library(package: &Package) -> bool {
+    !package.directory.join("src/main.rs").exists()
 }
 
 fn check_unsafe(package: &Package, layer: &str) -> Vec<String> {
@@ -220,6 +228,42 @@ mod tests {
             package("import", "module", &["gui", "xtask"]),
         ];
         assert_eq!(layer_problems(&packages).len(), 2);
+    }
+
+    fn app_in(directory: &str, name: &str) -> Package {
+        let mut app = package(name, "app", &[]);
+        app.directory = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(directory);
+        app
+    }
+
+    #[test]
+    fn an_app_may_depend_on_an_app_library() {
+        let mut cli = package("cli", "app", &["wiring"]);
+        cli.directory = PathBuf::from("/nonexistent/cli");
+        let wiring = package("wiring", "app", &[]);
+        assert_eq!(layer_problems(&[cli, wiring]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn an_app_must_not_depend_on_an_app_with_a_binary() {
+        let mut gui = package("gui", "app", &["framehive-cli"]);
+        gui.directory = PathBuf::from("/nonexistent/gui");
+        let cli = app_in("apps/cli", "framehive-cli");
+        assert_eq!(
+            layer_problems(&[gui, cli]),
+            ["gui (app) must not depend on framehive-cli (app), see architecture §3"]
+        );
+    }
+
+    #[test]
+    fn a_library_must_not_depend_on_an_app_library() {
+        let packages = [
+            package("wiring", "app", &[]),
+            package("import", "module", &["wiring"]),
+        ];
+        assert_eq!(layer_problems(&packages).len(), 1);
     }
 
     #[test]

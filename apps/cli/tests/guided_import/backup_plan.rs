@@ -4,15 +4,10 @@
 //! The backup destinations at the plan summary of the guided import (CLI-006) against
 //! the binary on a pseudo-terminal, with a card listed in a mount table file (ADR 0050).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 
-use support::guided_card::{Machine, text};
+use crate::support::guided_card::{Machine, text};
 
 /// A machine with the card `EOS_DIGITAL`, one picture and a remembered library and
 /// `backups`.

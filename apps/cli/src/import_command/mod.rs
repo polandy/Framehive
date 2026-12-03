@@ -29,6 +29,7 @@ use import::{
     DEFAULT_SOURCE_STALL_LIMIT, ImportMetadata, ImportProfile, ImportSummary, JobCode,
     MetadataKeys, require_job_code, require_video_job_code,
 };
+use import_wiring::environment::{NO_COLOR, XDG_STATE_HOME, home_folder};
 use naming::NameTemplate;
 
 use crate::CommandError;
@@ -101,7 +102,7 @@ fn import(arguments: &ImportArguments) -> Result<SourceResults, NotStarted> {
             cameras: &Gphoto2Cameras::new(),
             output: &mut io::stdout(),
             errors: &mut io::stderr(),
-            color: io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
+            color: io::stdout().is_terminal() && std::env::var_os(NO_COLOR).is_none(),
         },
     )
 }
@@ -272,10 +273,8 @@ fn load_profile(name: &str) -> Result<ImportProfile, CommandError> {
 /// Returns the message when the state folder is unknown: `XDG_STATE_HOME` is not an
 /// absolute path and the home folder is unknown.
 pub(crate) fn process_state_folder() -> Result<PathBuf, String> {
-    let home = std::env::home_dir()
-        .filter(|home| home.is_absolute())
-        .unwrap_or_default();
-    let folder = state_folder(std::env::var_os("XDG_STATE_HOME").as_deref(), &home);
+    let home = home_folder().unwrap_or_default();
+    let folder = state_folder(std::env::var_os(XDG_STATE_HOME).as_deref(), &home);
     if !folder.is_absolute() {
         return Err("the home folder is unknown; set HOME".to_owned());
     }

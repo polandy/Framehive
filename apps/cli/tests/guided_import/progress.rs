@@ -5,14 +5,9 @@
 //! a pseudo-terminal, with a card listed in a mount table file and a stand-in for
 //! `udisksctl` (ADR 0050).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
-use support::guided_card::{Machine, text};
+use crate::support::guided_card::{Machine, text};
 
 const PRESET_1: &str = "{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}";
 const WAITING: &str = "Waiting for a memory card or camera…";

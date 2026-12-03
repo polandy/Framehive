@@ -4,15 +4,10 @@
 //! One run of the guided import per spec against the binary with its real adapters, on
 //! a pseudo-terminal, with a card listed in a mount table file (ADR 0050).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 use std::path::Path;
 
-use support::guided_card::{Machine, text};
+use crate::support::guided_card::{Machine, text};
 
 /// A sidecar on the card with the creator `Camera Owner`.
 const CAMERA_SIDECAR: &str = r#"<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator><rdf:Seq><rdf:li>Camera Owner</rdf:li></rdf:Seq></dc:creator></rdf:Description></rdf:RDF></x:xmpmeta>"#;
