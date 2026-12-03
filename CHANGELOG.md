@@ -11,6 +11,14 @@ file from the Conventional Commits on `main`; never edit it by hand (ADR 0045). 
 0.1.0 notes were written by hand in the
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.5](https://github.com/polandy/Framehive/compare/v0.1.4...v0.1.5) (2026-12-03)
+
+
+### Bug Fixes
+
+* small code findings from the review ([#231](https://github.com/polandy/Framehive/issues/231)) ([8ba36cc](https://github.com/polandy/Framehive/commit/8ba36ccd2d8979d460cff6488bb1c02c5663ea46))
+* **xmp:** always write the xpacket wrapper and keep rdf:about ([#235](https://github.com/polandy/Framehive/issues/235)) ([2494482](https://github.com/polandy/Framehive/commit/2494482b3598f924c189047d849db3dc78b39393))
+
 ## [0.1.4](https://github.com/polandy/Framehive/compare/v0.1.3...v0.1.4) (2026-12-03)
 
 
