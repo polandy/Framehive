@@ -82,6 +82,11 @@ change.
 
 ## Out of scope
 
+- System tests of CLI-029.3, .6 and .7: they need a terminal on standard output, and the
+  system tests run the binary with pipes. CLI-029.5 needs a device change while a question
+  is open, which the scripted binary cannot time; CLI-029.4 needs more than 10 blocked
+  files in a faulted run. These five are covered by unit tests and listed in `E2e-owed`.
+
 - Changing the JSON or CSV import log.
 
 ## Open questions
