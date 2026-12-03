@@ -267,3 +267,19 @@ fn a_broken_state_file_is_a_warning_and_the_first_run() {
     );
     assert!(Path::new(PICTURES).is_absolute());
 }
+
+/// spec: CLI-029.5
+#[test]
+fn a_device_message_during_a_question_waits_for_the_answer() {
+    let harness = remembered();
+    harness.insert("Untitled");
+    harness.insert("EOS_DIGITAL");
+
+    let transcript = harness.run(vec![Step::Insert("NEW_CARD"), Step::Tick, Step::Line("")]);
+
+    let output = &transcript.output;
+    let question = output.find("Choose 1–2 [1]: ").unwrap();
+    let reading = output.find("Reading EOS_DIGITAL…").unwrap();
+    let held = output.find("[NEW] NEW_CARD").unwrap();
+    assert!(question < reading && reading < held, "{output}");
+}

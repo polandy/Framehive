@@ -100,6 +100,7 @@ impl Folders {
                 cameras,
                 output: &mut output,
                 errors: &mut errors,
+                live_progress: false,
                 color: false,
             },
         )
@@ -213,7 +214,7 @@ fn unknown_free_space_warns_and_the_import_goes_on() {
     assert_eq!(
         run.errors,
         format!(
-            "warning: cannot tell the free space at {}: the file system does not say\n",
+            "warning: cannot tell the free space: the file system does not say\n  {}\n",
             library.display()
         )
     );
@@ -244,9 +245,9 @@ fn unknown_free_space_found_when_the_job_starts_warns_after_the_job() {
     assert_eq!(
         run.errors,
         format!(
-            "warning: cannot tell the free space at {}: {}\n",
-            library.display(),
-            UnreadableInTheJob::REASON
+            "warning: cannot tell the free space: {}\n  {}\n",
+            UnreadableInTheJob::REASON,
+            library.display()
         )
     );
     assert!(
@@ -325,7 +326,7 @@ fn an_import_that_stops_unexpectedly_did_not_start() {
 #[test]
 fn a_follower_that_panics_is_an_import_that_stopped_unexpectedly() {
     let (mut output, mut errors) = (Vec::new(), Vec::new());
-    let streams = Streams::new(&mut output, &mut errors);
+    let streams = Streams::new(&mut output, &mut errors, None);
 
     let result: Result<(), NotStarted> = std::thread::scope(|scope| {
         let follower = scope.spawn(|| -> Result<(), NotStarted> { panic!("the follower panics") });

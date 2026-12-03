@@ -94,8 +94,7 @@ fn unknown_free_space_warns_and_enter_starts() {
 
     assert_eq!(
         transcript.warnings,
-        "warning: cannot tell the free space at /home/ada/Pictures: \
-         the file system does not say\n"
+        "warning: cannot tell the free space: the file system does not say\n  ~/Pictures\n"
     );
     assert!(
         harness
@@ -119,10 +118,8 @@ fn a_backup_on_the_file_system_of_the_destination_warns_and_enter_starts() {
 
     assert_eq!(
         transcript.warnings,
-        format!(
-            "warning: backup {backup} is on the same file system as {PICTURES}; \
-             it does not protect against losing that disk\n"
-        )
+        "warning: backup on the same disk as another destination; \
+         it does not protect against losing that disk\n  ~/Backup\n"
     );
     let target = "2026/2026-10-17/DSCF0001.RAF";
     let paths = harness.memory.paths();
@@ -149,7 +146,7 @@ fn unknown_free_space_found_when_the_job_starts_warns_after_the_import() {
     assert_eq!(
         transcript.warnings,
         format!(
-            "warning: cannot tell the free space at {PICTURES}: {}\n",
+            "warning: cannot tell the free space: {}\n  ~/Pictures\n",
             UnreadableInTheJob::REASON
         )
     );

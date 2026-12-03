@@ -99,8 +99,41 @@ pub(crate) struct Progress {
 /// `-- MB/s  --:-- left` until the rate is known.
 pub(crate) fn progress_line(progress: &Progress) -> String {
     let rate = rate_and_time_left(progress).unwrap_or_else(|| "-- MB/s  --:-- left".to_owned());
+    format!("{}  {rate}", progress_head(progress))
+}
+
+/// The progress line cut down to `width` columns: without the time left first, then
+/// without the rate as well (CLI-029).
+pub(crate) fn progress_line_fitting(progress: &Progress, width: usize) -> String {
+    let full = progress_line(progress);
+    if full.chars().count() <= width {
+        return full;
+    }
+    let head = progress_head(progress);
+    let rate = rate_and_time_left(progress)
+        .and_then(|both| both.split("  ").next().map(str::to_owned))
+        .unwrap_or_else(|| "-- MB/s".to_owned());
+    let without_left = format!("{head}  {rate}");
+    if without_left.chars().count() <= width {
+        return without_left;
+    }
+    head
+}
+
+/// The columns of the terminal as `COLUMNS` says, less one so that a line never wraps,
+/// or 79 when it says nothing usable.
+pub(crate) fn terminal_columns() -> usize {
+    std::env::var("COLUMNS")
+        .ok()
+        .and_then(|columns| columns.trim().parse::<usize>().ok())
+        .filter(|columns| *columns > 1)
+        .map_or(79, |columns| columns - 1)
+}
+
+/// `  312/1024 files  4.1/12.8 GB`.
+fn progress_head(progress: &Progress) -> String {
     format!(
-        "  {}/{} files  {}  {rate}",
+        "  {}/{} files  {}",
         progress.done_files,
         progress.total_files,
         sizes_text(progress.done_bytes, progress.total_bytes)
@@ -177,6 +210,31 @@ mod tests {
         assert_eq!(
             progress_line(&progress),
             "  0/3 files  0.0/30.0 MB  -- MB/s  --:-- left"
+        );
+    }
+
+    /// spec: CLI-029.7
+    #[test]
+    fn a_narrow_terminal_drops_the_time_left_and_then_the_rate() {
+        let progress = Progress {
+            done_files: 312,
+            total_files: 1024,
+            done_bytes: 4_100_000_000,
+            total_bytes: 12_800_000_000,
+            elapsed: Duration::from_secs(48),
+        };
+
+        assert_eq!(
+            progress_line_fitting(&progress, 80),
+            "  312/1024 files  4.1/12.8 GB  85 MB/s  1:42 left"
+        );
+        assert_eq!(
+            progress_line_fitting(&progress, 45),
+            "  312/1024 files  4.1/12.8 GB  85 MB/s"
+        );
+        assert_eq!(
+            progress_line_fitting(&progress, 30),
+            "  312/1024 files  4.1/12.8 GB"
         );
     }
 

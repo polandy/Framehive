@@ -57,7 +57,7 @@ fn a_backup_destination_is_added_at_the_summary() {
         "{}b\n{BACKUP_PROMPT}/run/media/ada/Backup/Pictures\n\
          EOS_DIGITAL: 2 files, 0.0 MB, captured 2026-10-17 to 2026-10-19\n{}",
         summary_lines("\x20 backup    none (single copy)\n"),
-        summary_lines("\x20 backup    /run/media/ada/Backup/Pictures\n")
+        summary_lines("\x20 backup    /run/media/ada/Backup/Pictures  (same disk)\n")
     );
     assert!(output.contains(&added), "{output}");
     assert!(
@@ -80,7 +80,7 @@ fn a_backup_destination_is_removed_by_its_number() {
     let removed = format!(
         "{PROMPT}b\n  1  /mnt/a\n  2  /mnt/b\n{BACKUP_PROMPT}1\n\
          EOS_DIGITAL: 2 files, 0.0 MB, captured 2026-10-17 to 2026-10-19\n{}",
-        summary_lines("\x20 backup    /mnt/b\n")
+        summary_lines("\x20 backup    /mnt/b  (same disk)\n")
     );
     assert!(output.contains(&removed), "{output}");
     let state = harness.state_text();
@@ -96,7 +96,8 @@ fn the_summary_lists_every_backup_destination_in_order() {
     let transcript = harness.run(vec![]);
 
     let output = &transcript.output;
-    let listed = summary_lines("\x20 backup    /mnt/a\n\x20 backup    /mnt/b\n");
+    let listed =
+        summary_lines("\x20 backup    /mnt/a  (same disk)\n\x20 backup    /mnt/b  (same disk)\n");
     assert!(output.contains(&listed), "{output}");
 }
 
@@ -233,7 +234,7 @@ fn backup_destinations_are_remembered() {
     assert!(
         output.ends_with(&format!(
             "{}\n",
-            summary_lines("\x20 backup    /mnt/backup\n")
+            summary_lines("\x20 backup    /mnt/backup  (same disk)\n")
         )),
         "{output}"
     );

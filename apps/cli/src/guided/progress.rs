@@ -14,7 +14,7 @@ use files::{Cameras, ReadOnlyFileSystem};
 use import::{FileOutcome, FileReport, ProgressSink, SourceScan};
 
 use super::POLL_INTERVAL;
-use super::format::{Progress, progress_line};
+use super::format::{Progress, progress_line_fitting, terminal_columns};
 
 /// A [`ProgressSink`] that redraws the progress line and polls the devices between
 /// files, stopping the run when the card or camera is gone.
@@ -102,7 +102,7 @@ impl<'s> ImportProgress<'s> {
     }
 
     fn draw(&mut self) {
-        let line = progress_line(&self.progress);
+        let line = progress_line_fitting(&self.progress, terminal_columns());
         let width = line.chars().count();
         let blank = " ".repeat(self.width.saturating_sub(width));
         let _ = write!(self.output, "\r{line}{blank}");
@@ -175,7 +175,7 @@ fn poll_forced() -> bool {
 }
 
 /// The time from `from` to `to`, or zero if `to` is earlier.
-fn elapsed(from: Timestamp, to: Timestamp) -> Duration {
+pub(crate) fn elapsed(from: Timestamp, to: Timestamp) -> Duration {
     let nanoseconds = |time: Timestamp| {
         i128::from(time.unix_seconds()) * 1_000_000_000 + i128::from(time.subsec_nanoseconds())
     };

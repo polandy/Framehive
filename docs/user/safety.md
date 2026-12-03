@@ -41,7 +41,7 @@ a phone is not backed up.
   USB stick or network drive can still lose data later. Keep more than one backup.
 - **Whether two places are one disk.** A backup folder on the same file system as the
   destination or as an earlier backup folder still counts as a place, but the import warns
-  `backup <folder> is on the same file system as <folder>` before it starts. Losing that
+  `backup on the same disk as another destination` before it starts. Losing that
   disk loses both copies.
 - **Places you did not name.** With no `--backup`, the destination is the only place, so
   the verdict is `STOP` unless you set `minimum_verified_locations: 1` in `config.yaml`.

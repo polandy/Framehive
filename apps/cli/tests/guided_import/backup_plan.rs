@@ -33,7 +33,8 @@ fn a_backup_destination_is_added_at_the_summary_and_remembered() {
         run.output
     );
     assert!(
-        run.output.contains(&format!("\x20 backup    {backup}\n")),
+        run.output
+            .contains(&format!("\x20 backup    {backup}  (same disk)\n")),
         "{}",
         run.output
     );
@@ -97,7 +98,8 @@ fn remembered_backup_destinations_are_shown_without_asking() {
     let run = machine.run(&[""]);
 
     assert!(
-        run.output.contains(&format!("\x20 backup    {backup}\n")),
+        run.output
+            .contains(&format!("\x20 backup    {backup}  (same disk)\n")),
         "{}",
         run.output
     );

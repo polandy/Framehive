@@ -146,8 +146,14 @@ impl Dialog<'_> {
                     return Ok(false);
                 }
             };
-            self.show_summary(card, &plan, &settings);
-            let (blockers, warned) = self.blockers(&run, &settings, &plan, source.is_camera());
+            let space = self.check_space(&run, &settings, &plan);
+            let same_disk: Vec<_> = space
+                .shared
+                .iter()
+                .map(|shared| shared.backup_destination.clone())
+                .collect();
+            self.show_summary(card, &plan, &settings, &same_disk);
+            let (blockers, warned) = self.blockers(&settings, space, source.is_camera());
             for blocker in &blockers {
                 self.say(blocker);
             }
@@ -282,7 +288,12 @@ impl Dialog<'_> {
         self.show_changes(&changes);
         for unknown in &summary.free_space_unknown {
             if !warned.contains(&unknown.destination) {
-                self.warn(&unknown.to_string());
+                let home = Some(self.environment.home.clone());
+                self.warn(&crate::warning_text::unknown_free_space(
+                    unknown,
+                    &unknown.destination,
+                    home.as_deref(),
+                ));
             }
         }
         if summary.stopped {

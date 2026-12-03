@@ -124,3 +124,33 @@ fn the_summary_counts_each_outcome_and_what_was_left_out() {
         "1 would copy, 0 already imported, 1 duplicates, 0 skipped, 1 failed, 1 left out"
     );
 }
+
+/// spec: CLI-029.3
+#[test]
+fn identical_failures_in_one_folder_are_reported_as_one_line() {
+    let failed = |name: &str| {
+        report(
+            name,
+            FileOutcome::Failed(FileError::CannotBeRead {
+                error: std::io::Error::from(std::io::ErrorKind::PermissionDenied),
+            }),
+        )
+    };
+    let mut printer = ReportPrinter::new(Vec::new(), false).collapsing_failures();
+
+    printer.file_finished(&failed("DCIM/a/1.RAF"));
+    printer.file_finished(&failed("DCIM/a/2.RAF"));
+    printer.file_finished(&failed("DCIM/b/3.RAF"));
+    assert!(printer.take_written().is_empty());
+    printer.write_collapsed_failures();
+
+    let written = String::from_utf8(printer.take_written()).unwrap();
+    let lines: Vec<&str> = written.lines().collect();
+    assert_eq!(lines.len(), 2, "{written}");
+    assert!(
+        lines[0].starts_with("2 files failed: cannot be read: "),
+        "{written}"
+    );
+    assert!(lines[0].ends_with(" in DCIM/a"), "{written}");
+    assert!(lines[1].contains("3.RAF"), "{written}");
+}

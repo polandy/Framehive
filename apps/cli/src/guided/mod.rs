@@ -42,7 +42,8 @@ use crate::paths::{PathError, canonical_folder};
 use crate::{NOT_STARTED, report_error};
 use dialog::Dialog;
 use events::StdinEvents;
-pub(crate) use format::{size_text, space_text};
+pub(crate) use format::{Progress, progress_line_fitting, size_text, space_text, terminal_columns};
+pub(crate) use progress::elapsed;
 use state::state_file;
 pub(crate) use state::{create_folders, state_folder};
 

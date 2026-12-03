@@ -7,14 +7,20 @@
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::ScopedJoinHandle;
 
-use import::{FileReport, ImportJobReports, ImportSummary, ProgressSink, SourceScan};
+use domain::{Clock, Timestamp};
+use import::{
+    BackupOutcome, FileOutcome, FileReport, ImportJobReports, ImportSummary, PlannedRun,
+    ProgressSink, SourceScan,
+};
 
 use super::folders::Folders;
 use super::free_space::unknown_free_space_message;
+use super::live_progress::LiveProgress;
 use super::run::{NotStarted, start_error};
+use crate::guided::{elapsed, terminal_columns};
 use crate::report::ReportPrinter;
 use crate::{JOB_ENDED_UNEXPECTEDLY, write_error, write_warning};
 
@@ -22,6 +28,8 @@ use crate::{JOB_ENDED_UNEXPECTEDLY, write_error, write_warning};
 pub(super) struct Streams<'a> {
     output: Mutex<&'a mut (dyn Write + Send)>,
     errors: Mutex<&'a mut (dyn Write + Send)>,
+    /// The one progress line of a terminal, and when the run started (CLI-029).
+    live: Option<(Mutex<LiveProgress>, Arc<dyn Clock + Send + Sync>, Timestamp)>,
 }
 
 impl<'a> Streams<'a> {
@@ -29,10 +37,44 @@ impl<'a> Streams<'a> {
     pub(super) fn new(
         output: &'a mut (dyn Write + Send),
         errors: &'a mut (dyn Write + Send),
+        live: Option<Arc<dyn Clock + Send + Sync>>,
     ) -> Self {
         Streams {
             output: Mutex::new(output),
             errors: Mutex::new(errors),
+            live: live.map(|clock| {
+                let started = clock.now();
+                (
+                    Mutex::new(LiveProgress::new(terminal_columns())),
+                    clock,
+                    started,
+                )
+            }),
+        }
+    }
+
+    /// Whether one progress line is drawn.
+    pub(super) fn is_live(&self) -> bool {
+        self.live.is_some()
+    }
+
+    /// Adds the files of a planned source to the progress line; returns their sizes.
+    pub(super) fn plan(&self, plan: &PlannedRun) -> Vec<u64> {
+        let sizes: Vec<u64> = plan.files().iter().map(|file| file.found.size).collect();
+        if let Some((live, ..)) = &self.live {
+            let mut live = live.lock().unwrap_or_else(PoisonError::into_inner);
+            live.plan(sizes.len(), sizes.iter().sum());
+        }
+        sizes
+    }
+
+    /// Counts a finished file of `size` bytes and redraws the progress line.
+    fn file_done(&self, size: u64) {
+        if let Some((live, clock, started)) = &self.live {
+            let mut live = live.lock().unwrap_or_else(PoisonError::into_inner);
+            live.finish_file(size, elapsed(*started, clock.now()));
+            let mut output = self.output.lock().unwrap_or_else(PoisonError::into_inner);
+            live.draw(&mut **output);
         }
     }
 
@@ -42,6 +84,11 @@ impl<'a> Streams<'a> {
             return;
         }
         let mut output = self.output.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((live, ..)) = &self.live {
+            let mut live = live.lock().unwrap_or_else(PoisonError::into_inner);
+            live.print(&mut **output, lines);
+            return;
+        }
         // A closed standard output must not stop the import; the exit code still tells the result.
         let _ = output.write_all(lines);
         let _ = output.flush();
@@ -97,6 +144,8 @@ impl<'a> Streams<'a> {
 pub(super) struct Enqueued<'f> {
     pub(super) reports: ImportJobReports,
     pub(super) printer: ReportPrinter<Vec<u8>>,
+    /// The sizes of the planned files, in plan order, for the progress line.
+    pub(super) sizes: Vec<u64>,
     pub(super) folders: &'f Folders,
     pub(super) warned: Vec<PathBuf>,
 }
@@ -118,6 +167,8 @@ impl Enqueued<'_> {
         let mut relay = Relay {
             printer: self.printer,
             streams,
+            sizes: self.sizes,
+            done: 0,
         };
         let end = self
             .reports
@@ -152,6 +203,8 @@ impl Enqueued<'_> {
 struct Relay<'s, 'a> {
     printer: ReportPrinter<Vec<u8>>,
     streams: &'s Streams<'a>,
+    sizes: Vec<u64>,
+    done: usize,
 }
 
 impl Relay<'_, '_> {
@@ -173,6 +226,23 @@ impl ProgressSink for Relay<'_, '_> {
 
     fn file_finished(&mut self, report: &FileReport) {
         self.printer.file_finished(report);
+        if self.streams.live.is_some() && went_well(report) {
+            // The progress line stands for it; the import log has the file (CLI-029).
+            self.printer.take_written();
+        }
         self.pass_on();
+        let size = self.sizes.get(self.done).copied().unwrap_or(0);
+        self.done += 1;
+        self.streams.file_done(size);
     }
+}
+
+/// Whether a file and each of its backups and its sidecar went without a failure.
+fn went_well(report: &FileReport) -> bool {
+    !matches!(report.outcome, FileOutcome::Failed(_))
+        && report.sidecar_error.is_none()
+        && report
+            .backups
+            .iter()
+            .all(|backup| !matches!(backup.outcome, BackupOutcome::Failed(_)))
 }

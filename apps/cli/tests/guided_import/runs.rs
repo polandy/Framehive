@@ -75,7 +75,8 @@ fn a_backup_destination_gets_every_file() {
     let run = machine.run(&[&text(&machine.library()), "", "", "b", &backup, "", "n"]);
 
     assert!(
-        run.output.contains(&format!("  backup    {backup}\n")),
+        run.output
+            .contains(&format!("  backup    {backup}  (same disk)\n")),
         "{}",
         run.output
     );
@@ -94,6 +95,7 @@ fn a_backup_destination_gets_every_file() {
 }
 
 /// spec: CLI-011.12
+/// spec: CLI-029.2
 #[test]
 fn a_backup_on_the_file_system_of_the_destination_is_warned_about() {
     let machine = Machine::new();
@@ -103,7 +105,7 @@ fn a_backup_on_the_file_system_of_the_destination_is_warned_about() {
     let run = machine.run(&[&library, "", "", "b", &backup, "", "n"]);
 
     let warning = format!(
-        "backup {backup} is on the same file system as {library}; it does not protect against losing that disk"
+        "backup on the same disk as another destination; it does not protect against losing that disk\n  {backup}"
     );
     assert_eq!(run.errors.matches(&warning).count(), 1, "{}", run.errors);
     let target = Path::new("2026/2026-10-17/DSCF0001.JPG");

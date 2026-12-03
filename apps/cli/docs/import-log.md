@@ -14,3 +14,6 @@ lossy (U+FFFD for invalid UTF-8); the text format also escapes control character
 so a name with a line break stays on one line. `--format` without `<run>` is a
 usage error. A run that does not exist, `last` without runs, a history that cannot be
 used and an unknown state folder print `error: …` and exit with 2.
+
+The text view shows the home folder as `~`, a header row and the duration of a run;
+JSON and CSV keep the full paths and the recorded times (CLI-029).

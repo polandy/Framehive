@@ -46,3 +46,8 @@ A thread per job (`std::thread::scope`, `src/import_command/sources.rs`) follows
 reports with a `ReportPrinter` that writes to a buffer, and passes each report to
 standard output in one piece, so parallel jobs interleave only whole lines. A source
 that cannot start does not keep the others from importing.
+
+On a terminal (not a dry run) the jobs share one progress line (`live_progress.rs`),
+summed over all sources and fitted to the terminal width. Files that went well print no
+line, and failed files with one cause in one folder are reported as one line (CLI-029).
+Warnings, the output polish and the `~` for the home folder are in `src/warning_text.rs`.

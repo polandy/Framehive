@@ -7,14 +7,15 @@
 use std::io::Write;
 use std::path::PathBuf;
 
-use files::PlainReason;
 use import::{
     FreeSpaceUnknown, ImportRun, ImportSettings, PlannedRun, SharedFileSystem, SpaceShortage,
 };
+use import_wiring::environment::home_folder;
 
 use super::folders::Folders;
 use super::run::NotStarted;
 use crate::guided::space_text;
+use crate::warning_text::{same_disk, unknown_free_space};
 use crate::write_warning;
 
 /// Checks that each file system can hold what the run writes to it, before any folder
@@ -56,23 +57,21 @@ pub(super) fn check_free_space(
     })
 }
 
-/// `cannot tell the free space at <folder as given>: <reason>` (CLI-011).
+/// `cannot tell the free space: <reason>`, then the folder as given (CLI-011, CLI-029).
 pub(super) fn unknown_free_space_message(unknown: &FreeSpaceUnknown, folders: &Folders) -> String {
-    format!(
-        "cannot tell the free space at {}: {}",
-        folders.shown(&unknown.destination).display(),
-        PlainReason(&unknown.error)
+    unknown_free_space(
+        unknown,
+        folders.shown(&unknown.destination),
+        home_folder().as_deref(),
     )
 }
 
-/// `backup <folder> is on the same file system as <folder>; ...`, with the folders as
-/// given (CLI-011).
+/// The same-disk statement, then the backup folder as given (CLI-011, CLI-029).
 fn shared_file_system_message(shared: &SharedFileSystem, folders: &Folders) -> String {
-    SharedFileSystem {
-        backup_destination: folders.shown(&shared.backup_destination).to_path_buf(),
-        shared_with: folders.shown(&shared.shared_with).to_path_buf(),
-    }
-    .to_string()
+    same_disk(
+        folders.shown(&shared.backup_destination),
+        home_folder().as_deref(),
+    )
 }
 
 /// `not enough space at <folders as given>: needs 12.8 GB, 3.1 GB free` (CLI-011).

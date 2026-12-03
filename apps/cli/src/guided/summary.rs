@@ -7,11 +7,12 @@
 use std::path::{Path, PathBuf};
 
 use crate::shown;
+use crate::warning_text::{same_disk, unknown_free_space};
 use devices::Device;
 use domain::LocalDateTime;
 use import::{
-    BackupDestinationProblem, FilePlan, ImportMetadata, ImportRun, ImportSettings, PlannedRun,
-    SpaceShortage, check_backup_destinations,
+    BackupDestinationProblem, FilePlan, FreeSpaceCheck, ImportMetadata, ImportRun, ImportSettings,
+    PlannedRun, SpaceShortage, check_backup_destinations,
 };
 
 use super::dialog::{Dialog, Stop};
@@ -37,6 +38,7 @@ impl Dialog<'_> {
         card: &Device,
         plan: &PlannedRun,
         settings: &ImportSettings<'_>,
+        same_disk: &[PathBuf],
     ) {
         let files = plan.files();
         let bytes = files.iter().map(|file| file.found.size).sum();
@@ -57,7 +59,12 @@ impl Dialog<'_> {
             self.say("  backup    none (single copy)");
         }
         for backup in settings.backup_destinations {
-            self.say(&format!("  backup    {}", shown::path(backup)));
+            let mark = if same_disk.contains(backup) {
+                "  (same disk)"
+            } else {
+                ""
+            };
+            self.say(&format!("  backup    {}{mark}", shown::path(backup)));
         }
         self.say(&format!("  named     {}", settings.template.as_str()));
         if settings.template.uses_job_code()
@@ -70,26 +77,47 @@ impl Dialog<'_> {
         }
     }
 
-    /// The lines that keep the import of `plan` from starting, and a warning for each
-    /// destination whose free space is unknown (CLI-003, CLI-006, CLI-011), returned
-    /// with those destinations. A `camera` has no destination on the card.
-    pub(super) fn blockers(
+    /// The free space of the destinations of `plan`, and a warning for each backup on
+    /// the disk of another destination that the dialog has not warned about yet
+    /// (CLI-029).
+    pub(super) fn check_space(
         &mut self,
         run: &ImportRun<'_>,
         settings: &ImportSettings<'_>,
         plan: &PlannedRun,
+    ) -> FreeSpaceCheck {
+        let space = run.check_free_space(settings, plan);
+        let home = Some(self.environment.home.clone());
+        for shared in &space.shared {
+            if !self.same_disk_warned.contains(&shared.backup_destination) {
+                self.same_disk_warned
+                    .push(shared.backup_destination.clone());
+                self.warn(&same_disk(&shared.backup_destination, home.as_deref()));
+            }
+        }
+        space
+    }
+
+    /// The lines that keep the import from starting, and a warning for each
+    /// destination whose free space is unknown (CLI-003, CLI-006, CLI-011), returned
+    /// with those destinations. A `camera` has no destination on the card.
+    pub(super) fn blockers(
+        &mut self,
+        settings: &ImportSettings<'_>,
+        space: FreeSpaceCheck,
         camera: bool,
     ) -> (Vec<String>, Vec<PathBuf>) {
         // No destination can lie on a camera (CLI-014).
         let card = (!camera).then_some(settings.source);
         let mut lines = blockers(settings, card);
-        let space = run.check_free_space(settings, plan);
         lines.extend(space_blockers(&space.shortages));
+        let home = Some(self.environment.home.clone());
         for unknown in &space.unknown {
-            self.warn(&unknown.to_string());
-        }
-        for shared in &space.shared {
-            self.warn(&shared.to_string());
+            self.warn(&unknown_free_space(
+                unknown,
+                &unknown.destination,
+                home.as_deref(),
+            ));
         }
         let warned = space
             .unknown

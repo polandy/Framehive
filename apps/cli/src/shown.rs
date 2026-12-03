@@ -12,6 +12,15 @@ pub(crate) fn path(path: &Path) -> String {
     on_one_line(&path.to_string_lossy())
 }
 
+/// A path as a line prints it, with the home folder written as `~` (CLI-029).
+pub(crate) fn path_in_home(path: &Path, home: Option<&Path>) -> String {
+    match home.and_then(|home| path.strip_prefix(home).ok()) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".to_owned(),
+        Some(rest) => on_one_line(&format!("~/{}", rest.to_string_lossy())),
+        None => self::path(path),
+    }
+}
+
 /// `value` with each control character (C0, DEL and C1) escaped as in the JSON format
 /// (CLI-009), so a name with a line break or an escape sequence stays inert.
 pub(crate) fn on_one_line(value: &str) -> String {
@@ -41,6 +50,23 @@ mod tests {
             on_one_line("a\nb\rc\td\u{1}e\u{7f}f\u{85}g\\h\u{fffd}ü"),
             "a\\nb\\rc\\td\\u0001e\\u007ff\\u0085g\\h\u{fffd}ü"
         );
+    }
+
+    /// spec: CLI-029.1
+    #[test]
+    fn the_home_folder_is_written_as_a_tilde() {
+        let home = Some(Path::new("/home/ada"));
+
+        assert_eq!(path_in_home(Path::new("/home/ada"), home), "~");
+        assert_eq!(
+            path_in_home(Path::new("/home/ada/Pictures"), home),
+            "~/Pictures"
+        );
+        assert_eq!(
+            path_in_home(Path::new("/home/adam/x"), home),
+            "/home/adam/x"
+        );
+        assert_eq!(path_in_home(Path::new("/home/ada/x"), None), "/home/ada/x");
     }
 
     #[test]
