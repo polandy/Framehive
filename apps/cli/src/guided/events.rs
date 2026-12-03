@@ -9,6 +9,8 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
 
+use files::PlainReason;
+
 /// One input event of the dialog.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Event {
@@ -16,7 +18,11 @@ pub(crate) enum Event {
     Line(String),
     /// A poll interval passed without a line.
     Tick,
-    /// The input ended (Ctrl+D) or cannot be read.
+    /// A line that is not valid UTF-8, already consumed from the input.
+    Invalid,
+    /// The input cannot be read; the reason is in plain words.
+    Failed(String),
+    /// The input ended (Ctrl+D).
     End,
 }
 
@@ -53,8 +59,9 @@ impl EventSource for StdinEvents {
         match self.lines.recv_timeout(self.interval) {
             Ok(Ok(line)) => Event::Line(line),
             Err(RecvTimeoutError::Timeout) => Event::Tick,
-            // A line that is not UTF-8 or a failed read ends the input like Ctrl+D.
-            Ok(Err(_)) | Err(RecvTimeoutError::Disconnected) => Event::End,
+            Ok(Err(error)) if error.kind() == io::ErrorKind::InvalidData => Event::Invalid,
+            Ok(Err(error)) => Event::Failed(PlainReason(&error).to_string()),
+            Err(RecvTimeoutError::Disconnected) => Event::End,
         }
     }
 }

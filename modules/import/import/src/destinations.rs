@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::{fmt, io};
 
 use domain::AssetFileRole;
-use files::FileSystem;
+use files::{FileSystem, PlainReason};
 
 use crate::backup::{check_against_video_destination, check_backup_destinations};
 use crate::report::RunError;
@@ -165,6 +165,40 @@ pub struct DestinationNotCreated {
     pub folder: PathBuf,
     /// Why it could not be created.
     pub error: io::Error,
+}
+
+/// A destination of the run cannot be written to, so every file would fail with the
+/// same reason (CLI-001). Nothing is reserved or copied.
+#[derive(Debug, thiserror::Error)]
+#[error("the destination {} cannot be written to: {}", .destination.display(), PlainReason(.error))]
+pub struct DestinationNotWritable {
+    /// The destination as the settings give it.
+    pub destination: PathBuf,
+    /// Why the probe file could not be created or removed.
+    pub error: io::Error,
+}
+
+/// The probe file of [`check_writable`].
+const PROBE_FILE: &str = ".framehive-write-check";
+
+/// Creates and removes a file in every destination of `settings`, so that a folder the
+/// user may not write to stops the run before the first file.
+pub(crate) fn check_writable(
+    file_system: &dyn FileSystem,
+    settings: &ImportSettings<'_>,
+) -> Result<(), DestinationNotWritable> {
+    for destination in settings.all_destinations() {
+        let probe = destination.join(PROBE_FILE);
+        file_system
+            .create_file(&probe)
+            .map(drop)
+            .and_then(|()| file_system.remove_file(&probe))
+            .map_err(|error| DestinationNotWritable {
+                destination: destination.to_path_buf(),
+                error,
+            })?;
+    }
+    Ok(())
 }
 
 /// Creates every missing destination of `settings` with its parents, outermost first

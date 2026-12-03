@@ -161,3 +161,33 @@ fn the_summary_shows_the_metadata_values() {
         transcript.output
     );
 }
+
+/// spec: CLI-027.3
+#[test]
+fn a_line_that_is_not_text_is_asked_again() {
+    let harness = with_card(PICTURES, PRESET_2, &["Smith wedding"]);
+
+    let transcript = harness.run(vec![Step::InvalidLine, Step::Line("q")]);
+
+    assert!(
+        transcript
+            .output
+            .contains("That line is not valid text; please type it again.\n"),
+        "{}",
+        transcript.output
+    );
+    assert_eq!(transcript.input_error, None);
+}
+
+/// A read error ends the dialog and keeps its reason for the exit code (CLI-027).
+#[test]
+fn a_read_error_ends_the_dialog_with_its_reason() {
+    let harness = with_card(PICTURES, PRESET_2, &["Smith wedding"]);
+
+    let transcript = harness.run(vec![Step::Fail("Input/output error")]);
+
+    assert_eq!(
+        transcript.input_error.as_deref(),
+        Some("Input/output error")
+    );
+}

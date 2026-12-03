@@ -171,8 +171,15 @@ pub(crate) fn run_guided() -> ExitCode {
     let mut events = StdinEvents::start(POLL_INTERVAL);
     let mut output = io::stdout().lock();
     let mut warnings = io::stderr();
-    Dialog::start(ports, environment, &mut events, &mut output, &mut warnings).run();
-    ExitCode::SUCCESS
+    let input_error =
+        Dialog::start(ports, environment, &mut events, &mut output, &mut warnings).run();
+    match input_error {
+        None => ExitCode::SUCCESS,
+        Some(reason) => {
+            report_error(&format!("cannot read standard input: {reason}"));
+            ExitCode::from(NOT_STARTED)
+        }
+    }
 }
 
 /// Finds the home folder, the current folder, the state file and `config.yaml` of this

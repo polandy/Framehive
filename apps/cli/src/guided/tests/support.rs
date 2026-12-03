@@ -42,7 +42,6 @@ pub(super) const MEDIA: &str = "/run/media/ada";
 pub(super) const OCTOBER_17: i64 = 1_792_245_909;
 /// 2026-10-19 10:00:00 UTC.
 pub(super) const OCTOBER_19: i64 = 1_792_404_000;
-/// The preset templates, by number.
 pub(super) const PRESET_1: &str = "{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}";
 pub(super) const PRESET_2: &str = "{date:%Y}/{date:%Y-%m-%d}_{job}/{name}.{ext}";
 pub(super) const PRESET_3: &str = "{date:%Y}/{date:%Y-%m}/{date:%Y%m%d}_{number:4}.{ext}";
@@ -55,6 +54,8 @@ pub(super) enum Step {
     Tick,
     /// Presses Ctrl+D.
     End,
+    InvalidLine,
+    Fail(&'static str),
     /// Inserts the card with this name.
     Insert(&'static str),
     /// Pulls the card with this name.
@@ -69,6 +70,7 @@ pub(super) struct Transcript {
     pub(super) output: String,
     /// Standard error.
     pub(super) warnings: String,
+    pub(super) input_error: Option<String>,
 }
 
 /// The mount point of the card `name`.
@@ -256,11 +258,13 @@ impl Harness {
         };
         let mut output = Screen(Rc::clone(&screen));
         let mut warnings = Vec::new();
-        Dialog::start(ports, environment, &mut events, &mut output, &mut warnings).run();
+        let input_error =
+            Dialog::start(ports, environment, &mut events, &mut output, &mut warnings).run();
         let output = String::from_utf8(screen.borrow().clone()).unwrap();
         Transcript {
             output,
             warnings: String::from_utf8(warnings).unwrap(),
+            input_error,
         }
     }
 }
@@ -283,6 +287,8 @@ impl EventSource for ScriptedEvents<'_> {
                 }
                 Step::Tick => return Event::Tick,
                 Step::End => return Event::End,
+                Step::InvalidLine => return Event::Invalid,
+                Step::Fail(reason) => return Event::Failed(reason.to_owned()),
                 Step::Insert(name) => {
                     self.harness.pulled.borrow_mut().take();
                     self.harness.devices.insert_card(mount(name));

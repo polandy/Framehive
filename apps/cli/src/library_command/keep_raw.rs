@@ -8,11 +8,12 @@ use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use domain::AssetFileRole;
 use library::{Asset, LibraryFolder, set_keep_raw};
 use metadata::xmp::{SidecarFiles, SidecarNaming};
 
 use super::{asset_name, read_folder_message, read_library_folder, write_line};
-use crate::{FILES_FAILED, NOT_STARTED, write_error};
+use crate::{FILES_FAILED, NOT_STARTED, write_error, write_warning};
 
 /// What `framehive library keep-raw` changes (CLI-018).
 #[derive(Debug, Clone, Copy)]
@@ -51,7 +52,16 @@ pub(crate) fn keep_raw(
             set_keep_raw(sidecars, naming, asset, change.marked)
         };
         match set {
-            Ok(()) => write_line(output, &format!("Keep RAW {state}: {}", asset_name(asset))),
+            Ok(()) => {
+                write_line(output, &format!("Keep RAW {state}: {}", asset_name(asset)));
+                if change.marked && asset.file(AssetFileRole::Raw).is_none() {
+                    let message = format!(
+                        "{} has no RAW; the mark has no effect yet",
+                        asset_name(asset)
+                    );
+                    write_warning(errors, &message);
+                }
+            }
             Err(error) => {
                 let name = asset_name(asset);
                 write_error(errors, &format!("cannot set Keep RAW of {name}: {error}"));

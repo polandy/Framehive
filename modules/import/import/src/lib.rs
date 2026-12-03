@@ -43,7 +43,8 @@ pub use conflicts::{
     ConflictError, ConflictOutcome, ConflictPolicy, TargetRequest, TargetResolver,
 };
 pub use destinations::{
-    DestinationNotCreated, VideoDestinationError, VideoDestinationProblem, check_video_destination,
+    DestinationNotCreated, DestinationNotWritable, VideoDestinationError, VideoDestinationProblem,
+    check_video_destination,
 };
 pub use dry_run::DryRunMemory;
 pub use free_space::{

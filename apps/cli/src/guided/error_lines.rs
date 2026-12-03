@@ -5,6 +5,7 @@
 
 use crate::shown;
 use devices::Device;
+use files::PlainReason;
 use history::HistoryError;
 use import::RunError;
 
@@ -26,6 +27,11 @@ pub(super) fn start_error_line(card: &Device, error: &RunError) -> String {
             "Could not create {}: {}",
             shown::path(&not_created.destination),
             not_created.error
+        ),
+        RunError::DestinationNotWritable(not_writable) => format!(
+            "Could not write to {}: {}",
+            shown::path(&not_writable.destination),
+            PlainReason(&not_writable.error)
         ),
         error => format!("Could not import {}: {error}", card.name()),
     }

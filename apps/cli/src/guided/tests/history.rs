@@ -182,8 +182,10 @@ fn a_history_that_cannot_record_the_run_keeps_the_card_from_being_imported() {
     );
 }
 
-/// The template preview shows a file imported before with the line of the file list
-/// (CLI-008).
+/// The template preview names a file imported before under the new template and marks
+/// it.
+///
+/// spec: CLI-008.13
 #[test]
 fn the_preview_shows_a_file_imported_before() {
     let harness = with_three_files("{name}.{ext}");
@@ -193,9 +195,9 @@ fn the_preview_shows_a_file_imported_before() {
     let transcript = harness.run(vec![Step::Line("1")]);
 
     assert!(
-        transcript
-            .output
-            .contains("\x20 imported before  DCIM/100_FUJI/DSCF0001.RAF -> DSCF0001.RAF\n"),
+        transcript.output.contains(
+            "  DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10-17/DSCF0001.RAF  (imported before)\n"
+        ),
         "{}",
         transcript.output
     );
@@ -248,6 +250,49 @@ fn a_folder_that_cannot_be_resolved_skips_the_template_preview() {
     );
     assert!(
         transcript.output.contains("Use this template? [Y/n]: "),
+        "{}",
+        transcript.output
+    );
+}
+
+/// spec: CLI-027.1
+#[test]
+fn the_summary_counts_files_new_and_imported_before() {
+    let harness = with_three_files("{name}.{ext}");
+    harness.run(vec![Step::Line(""), Step::Line("n")]);
+    harness.add_file(
+        "EOS_DIGITAL",
+        "DCIM/100_FUJI/DSCF0004.RAF",
+        &vec![4; MEGABYTES_10],
+        OCTOBER_17,
+    );
+
+    let transcript = harness.run(vec![Step::Line("q")]);
+
+    assert!(
+        transcript
+            .output
+            .contains("EOS_DIGITAL: 4 files (1 new, 3 imported before), 40.0 MB"),
+        "{}",
+        transcript.output
+    );
+}
+
+/// spec: CLI-027.2
+#[test]
+fn nothing_new_says_so_without_backups() {
+    let harness = with_three_files("{name}.{ext}");
+    harness.run(vec![Step::Line(""), Step::Line("n")]);
+
+    let transcript = harness.run(vec![]);
+
+    assert!(
+        transcript.output.contains("Nothing new.\n"),
+        "{}",
+        transcript.output
+    );
+    assert!(
+        !transcript.output.contains("[Enter] import"),
         "{}",
         transcript.output
     );

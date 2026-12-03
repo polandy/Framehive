@@ -33,8 +33,9 @@ its own line below it, in the place of the lines of CLI-005:
 | `  backed up before  <backup>` | Recorded at that backup destination; nothing written |
 
 With `--dry-run`, and in the file list of the guided import (CLI-003.2), the lines read
-the same. The template preview of the guided import (CLI-002) shows a file imported
-before as `  imported before  <source path> -> <target path>`. The summary of CLI-001 counts files imported before as `already imported`,
+the same. The template preview of the guided import (CLI-002) names a file imported
+before under the new template as `  <source path> -> <target path>  (imported before)`, so the
+name is always the one the template gives. The summary of CLI-001 counts files imported before as `already imported`,
 and the backup summary of CLI-005 counts files backed up before as `already backed up`:
 in both cases the file is in the library and nothing is copied. Exit codes count them as
 they count those.
@@ -142,6 +143,12 @@ the guided import.
 - **Then** the output has `imported before` for the file and the summary of a second run
   (CLI-008.1), as the canonical path of the link is the destination of the first run
 
+### CLI-008.13 – The template preview names a file imported before
+- **Given** a card whose first file was imported before, and the guided template step
+- **When** the template preview is shown
+- **Then** the file has the line `  DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10-17/DSCF0001.RAF  (imported before)`
+  with the name of the new template, not the old target
+
 ## Out of scope
 
 
@@ -166,3 +173,4 @@ the guided import.
 | 2026-11-07 | CLI-008.11: a dry run leaves the state folder as it was |
 | 2026-11-19 | CLI-008.12 for the test of a destination named through a link (E21) |
 | 2026-12-02 | On macOS the state folder is the configuration folder (ADR 0051, CLI-026) |
+| 2026-12-03 | CLI-008.13: the template preview names every file under the new template and marks the ones imported before |

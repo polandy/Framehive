@@ -122,3 +122,28 @@ fn rejects_parent_folder_steps_in_a_missing_destination() {
     assert!(!folders.root.path().join("new").exists());
     assert_eq!(output.status.code(), Some(2));
 }
+
+/// spec: CLI-028.1
+#[test]
+fn a_read_only_destination_stops_the_run_before_any_copy() {
+    use std::os::unix::fs::PermissionsExt;
+    let folders = Folders::new();
+    folders.add_raf();
+    let destination = folders.destination();
+    fs::create_dir(&destination).unwrap();
+    fs::set_permissions(&destination, fs::Permissions::from_mode(0o555)).unwrap();
+
+    let output = folders.import(&[]);
+
+    fs::set_permissions(&destination, fs::Permissions::from_mode(0o755)).unwrap();
+    let error = stderr(&output);
+    assert!(
+        error.starts_with(&format!(
+            "error: the destination {} cannot be written to: ",
+            destination.display()
+        )),
+        "{error}"
+    );
+    assert_eq!(fs::read_dir(&destination).unwrap().count(), 0);
+    assert_eq!(output.status.code(), Some(2));
+}

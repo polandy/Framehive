@@ -54,6 +54,11 @@ impl Terminal {
             .unwrap();
     }
 
+    /// Types `bytes` as they are, for a line that is not valid UTF-8.
+    pub(crate) fn type_bytes(&mut self, bytes: &[u8]) {
+        self.input.write_all(bytes).unwrap();
+    }
+
     /// Blocks until the output has `text` after what an earlier wait has seen; fails
     /// with the screen so far after [`WAIT_DEADLINE`].
     pub(crate) fn wait_for(&mut self, text: &str) {

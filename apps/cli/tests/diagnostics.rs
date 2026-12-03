@@ -43,13 +43,10 @@ fn a_verbose_import_names_the_job_and_each_file_on_standard_error() {
                 "import_job{{source={source}}}:file{{path=DSCF0001.RAF}}"
             ))
             && line.contains("file done")
-            && line.contains("outcome=Copied")),
+            && line.contains("outcome=copied")),
         "{diagnostics}"
     );
-    assert!(
-        diagnostics.contains("import job done end=Finished"),
-        "{diagnostics}"
-    );
+    assert!(diagnostics.contains("import job finished"), "{diagnostics}");
     assert!(!stdout(&output).contains(" INFO "), "{}", stdout(&output));
 }
 

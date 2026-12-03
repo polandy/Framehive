@@ -17,9 +17,14 @@ use super::source::Source;
 use super::state::{RememberedState, load_state, save_state};
 use super::{Environment, Ports};
 
+mod input;
+
 /// The question of the `b` choice at the plan summary (CLI-006).
 const BACKUP_PROMPT: &str =
     "Backup folder to add, or the number of one to remove [Enter keeps them]: ";
+
+/// The line after one that is not valid UTF-8.
+const NOT_TEXT: &str = "That line is not valid text; please type it again.";
 
 /// Why a prompt did not return an answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,6 +80,8 @@ pub(crate) struct Dialog<'a> {
     /// job until it ends. Nothing reads its updates: each import job's own reports say
     /// how it ended.
     pub(super) jobs: JobQueue,
+    /// Why the input could not be read, when that ended the dialog.
+    input_error: Option<String>,
 }
 
 /// Which card to import, and how.
@@ -112,6 +119,7 @@ impl<'a> Dialog<'a> {
             cameras_failed: false,
             interrupted: None,
             jobs: JobQueue::start().0,
+            input_error: None,
         };
         for warning in &loaded.warnings {
             dialog.warn(warning);
@@ -119,10 +127,12 @@ impl<'a> Dialog<'a> {
         dialog
     }
 
-    /// Runs the dialog until the person quits.
-    pub(crate) fn run(&mut self) {
+    /// Runs the dialog until the person quits; returns why the input could not be read,
+    /// if that ended it.
+    pub(crate) fn run(&mut self) -> Option<String> {
         self.say("Framehive guided import. Type q and Enter to quit.");
         let _ = self.import_cards();
+        self.input_error.take()
     }
 
     fn import_cards(&mut self) -> Result<(), Stop> {
@@ -164,6 +174,8 @@ impl<'a> Dialog<'a> {
             match self.events.next_event() {
                 Event::Tick => {}
                 Event::End => return Err(self.end_of_input()),
+                Event::Failed(reason) => return Err(self.input_failed(reason)),
+                Event::Invalid => self.say(NOT_TEXT),
                 Event::Line(line) if line.trim() == "q" => return Err(Stop::Quit),
                 Event::Line(_) => {
                     self.say("Insert a memory card or connect a camera, or type q to quit.");
@@ -257,47 +269,6 @@ impl<'a> Dialog<'a> {
         }
         self.remember();
         Ok(())
-    }
-
-    /// Shows `prompt` and waits for a line, polling the devices meanwhile. Returns the
-    /// line without surrounding whitespace.
-    ///
-    /// # Errors
-    ///
-    /// [`Stop::Quit`] for `q` or the end of input, [`Stop::CardPulled`] when `card` is
-    /// pulled meanwhile.
-    pub(super) fn prompt(&mut self, prompt: &str, card: Option<&Device>) -> Result<String, Stop> {
-        self.write(prompt);
-        loop {
-            match self.events.next_event() {
-                Event::Line(line) => {
-                    let answer = line.trim();
-                    if answer == "q" {
-                        return Err(Stop::Quit);
-                    }
-                    return Ok(answer.to_owned());
-                }
-                Event::End => return Err(self.end_of_input()),
-                Event::Tick => {
-                    let changes = self.poll_quietly();
-                    if changes.is_empty() {
-                        continue;
-                    }
-                    self.write("\n");
-                    self.show_changes(&changes);
-                    if card.is_some_and(|card| changes.removed.contains(card)) {
-                        return Err(Stop::CardPulled);
-                    }
-                    self.write(prompt);
-                }
-            }
-        }
-    }
-
-    /// Ends the open prompt line, so that the shell starts on a line of its own.
-    fn end_of_input(&mut self) -> Stop {
-        self.write("\n");
-        Stop::Quit
     }
 
     /// Polls the devices and prints what changed.

@@ -301,7 +301,11 @@ impl ImportJob {
             Ok(_) => JobEnd::Finished,
             Err(error) => JobEnd::Failed(error.to_string()),
         };
-        tracing::info!(end = ?end, "import job done");
+        match &end {
+            JobEnd::Finished => tracing::info!("import job finished"),
+            JobEnd::Stopped => tracing::info!("import job stopped"),
+            JobEnd::Failed(error) => tracing::info!(%error, "import job failed"),
+        }
         let source = name.and(guard).map(SourceGuard::give_back);
         // Released before the end is reported so a next job finds them free; a dry run keeps them.
         match (dry_run_memory, reserved) {

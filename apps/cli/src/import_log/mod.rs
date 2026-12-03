@@ -65,10 +65,37 @@ pub(crate) fn import_log_in(
     };
     let log = read_log(&history, selection)?;
     Ok(match arguments.format {
-        LogFormat::Text => text::run_log(&log),
+        LogFormat::Text => {
+            let mut printed = text::run_log(&log);
+            if matches!(selection, RunSelection::Last) && log.copies.is_empty() {
+                printed.push_str(&last_run_with_copies(&history)?);
+            }
+            printed
+        }
         LogFormat::Json => json::run_log(&log),
         LogFormat::Csv => csv::run_log(&log),
     })
+}
+
+/// The line that points from an empty last run to the last run that has copies, or
+/// nothing when no run has any.
+///
+/// # Errors
+///
+/// Returns the error for a history that cannot be used.
+fn last_run_with_copies(history: &dyn ImportHistory) -> Result<String, CommandError> {
+    let runs = history.list_runs().map_err(|error| error.to_string())?;
+    Ok(runs
+        .iter()
+        .rev()
+        .find(|run| run.copy_count > 0)
+        .map_or_else(String::new, |run| {
+            format!(
+                "\nLast run with copies: {} (framehive import-log {})\n",
+                run.start.started_at,
+                run.id.number()
+            )
+        }))
 }
 
 /// The log of the selected run.

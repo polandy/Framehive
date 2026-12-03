@@ -44,7 +44,10 @@ video destination    <video destination>
 
 with one block per destination in the order of IMPORT-010, and `not finished` as above.
 The line `video destination` is left out when the run has none (IMPORT-013).
-A run without copies prints the header and `No copies recorded.`.
+A run without copies prints the header and `No copies recorded.`. For `last` in the
+text format, such a run is followed by an empty line and
+`Last run with copies: <started_at> (framehive import-log <run>)` when an earlier run
+has copies, so the way to the copies is one command away.
 
 **JSON.** `--format json` prints one JSON object, followed by a newline:
 
@@ -189,6 +192,12 @@ for example `framehive import-log 3 --format csv > import-3.csv`.
 - **When** `framehive import-log last` runs
 - **Then** standard error is `error: no import runs recorded`, and the exit code is 2
 
+### CLI-009.18 – `last` after an empty run
+- **Given** run 1 with a copy and run 2 without copies
+- **When** `framehive import-log last` runs
+- **Then** the output ends with `Last run with copies: <started_at> (framehive import-log 1)`,
+  and for a latest run with copies there is no such line
+
 ## Out of scope
 
 - What the log holds: IMPORT-010.
@@ -210,4 +219,5 @@ for example `framehive import-log 3 --format csv > import-3.csv`.
 | 2026-11-07 | CLI-009.14 for the error without a state folder, which the table above already defined |
 | 2026-11-07 | Control characters are escaped in the text format, so a name with a line break stays on one line (CLI-009.15, PR #40 review) |
 | 2026-11-19 | An unknown run gets a hint that lists the runs (CLI-009.10) (review E26) |
+| 2026-12-03 | CLI-009.18: `last` after an empty run names the last run with copies |
 | 2026-11-19 | CLI-009.16 and CLI-009.17 for tests that had no criterion (E21) |
