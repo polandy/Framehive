@@ -7,10 +7,9 @@
 
 ## Purpose
 
-Someone home with a full memory card should not need to know mount points
-or arguments. `framehive` without arguments waits for a card, shows what it will do,
-imports the card on Enter and ejects it. It remembers the answers, so the next card
-needs only Enter (ADR 0024, ADR 0025).
+Someone with a full memory card should not need mount points or arguments.
+`framehive` without arguments waits for a card, shows what it will do, imports the card
+on Enter and ejects it. It remembers the answers (ADR 0024, ADR 0025).
 
 The plan summary, the import, the eject and the remembered state are specified in
 CLI-003; cameras in CLI-014.
@@ -20,7 +19,7 @@ CLI-003; cameras in CLI-014.
 ### Start
 
 `framehive` without a subcommand starts the guided import. When standard input or
-standard output is not a terminal, it writes
+output is not a terminal, it writes
 `error: the guided import needs a terminal; use framehive import <source> <destination> in scripts`
 to standard error and exits with code 2.
 
@@ -29,31 +28,28 @@ It reads the remembered state (ADR 0025) and prints
 
 ### Prompts
 
-The dialog prints lines to standard output and reads whole lines. Each prompt shows its
-default in brackets, and an empty line takes it. Surrounding whitespace of a typed line
-is ignored. At every prompt, `q` quits, and so does the end of input (Ctrl+D); Framehive
-then exits with code 0. An answer the prompt does not accept prints one line that says
-why, and the prompt is repeated.
+The dialog reads whole lines. Each prompt shows its default in brackets, and an empty
+line takes it. Surrounding whitespace is ignored. At every prompt, `q` and the end of
+input (Ctrl+D) quit with code 0. An answer the prompt does not accept prints one line
+that says why, and the prompt is repeated.
 
-While the dialog waits for a line, it polls the devices once a second (DEVICES-001), so
-that inserted and pulled cards are noticed at once.
+While the dialog waits for a line, it polls the devices once a second (DEVICES-001).
 
 ### Destination
 
 When no destination is remembered, the dialog asks
 `Where should the photos go? [<home>/Pictures]: `. A leading `~/` stands for the home
 folder; a relative path is taken relative to the current folder. The answer is
-remembered. A missing destination is created with its parents when the first import
-starts, as in CLI-001.
+remembered. A missing destination is created with its parents at the first import, as in CLI-001.
 
 ### Waiting for a card
 
 The dialog prints `Waiting for a memory card or camera…` and lists each card as it appears:
 `[NEW] <name> (<mount point>)`. When a card is pulled, it prints
-`[REMOVED] <name>`. Cards that are present when the dialog starts count as appearing.
+`[REMOVED] <name>`. Cards present at the start count as appearing.
 
-A card is offered for import when it appears. A card that was imported, or that had
-nothing to import, is not offered again until it is pulled and inserted again.
+A card is offered for import when it appears. A card that was imported, or had nothing
+to import, is offered again only after it is pulled and inserted.
 
 When one card is offered, it is chosen. When several are offered at the same poll, the
 dialog asks:
@@ -66,8 +62,8 @@ Choose 1–2 [1]:
 ```
 
 The dialog then prints `Reading <name>…`, scans the card (IMPORT-005) and plans every
-file (IMPORT-001). A card without files to import prints
-`<name> has no photos or videos to import.` and the dialog waits again.
+file (IMPORT-001). A card without files prints `<name> has no photos or videos to import.`
+and the dialog waits again.
 
 ### Template step
 
@@ -82,9 +78,9 @@ How should the photos be named?
 Choose 1–3 or type a template [1]: 
 ```
 
-The default is the remembered template's preset, or 1. Any answer other than a number
-1–3 is a template. A template that does not parse (IMPORT-001) is printed again with a
-caret under the column of the error, and the error after it:
+The default is the remembered template's preset, or 1. Any answer other than 1–3 is a
+template. One that does not parse (IMPORT-001) is printed again with a caret under the
+error's column, and the error after it:
 
 ```
   {date:%Y}/{colour}/{name}.{ext}
@@ -116,8 +112,7 @@ Job code:
 Choose 1–2 or type a job code [1]: 
 ```
 
-A number of the list chooses that job code; any other answer is a new job code, checked
-by IMPORT-006. Without remembered job codes, the prompt is `Job code: ` and has no
+A number of the list chooses that job code; any other answer is a new one (IMPORT-006). Without remembered job codes, the prompt is `Job code: ` and has no
 default; an empty answer prints `A job code is needed, because the template has {job}.`
 When the template has no `{job}`, the dialog never asks for a job code and the import
 has none.
@@ -221,6 +216,11 @@ has none.
 - **When** `framehive` runs without arguments
 - **Then** it prints an error that names the unknown folder and exits with code 2
 
+### CLI-002.16 – Preview marks files dated by modification time
+- **Given** a card with a file without a capture time
+- **When** a template is previewed
+- **Then** its line ends with `(dated by modification time: <reason>)` (CLI-001)
+
 ## Out of scope
 
 - The arguments, output and exit codes of `framehive import`: CLI-001.
@@ -228,10 +228,6 @@ has none.
   profile in the guided import is a later change, and will supersede the remembered
   template and destination.
 - A graphical template editor with live preview (N9, R10): the GUI.
-
-## Open questions
-
-–
 
 ## History
 
@@ -245,3 +241,4 @@ has none.
 | 2026-11-02 | Criterion CLI-002.15 for the unknown home folder or current folder |
 | 2026-11-06 | Cameras in the guided import (CLI-014): cross-reference; the waiting texts name cameras |
 | 2026-11-07 | No-terminal message names `<source> <destination>` (CLI-016) |
+| 2026-12-03 | Preview marks files dated by modification time (CLI-002.16) |

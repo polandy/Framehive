@@ -30,6 +30,15 @@ use domain::CAMERA_PHOTO_FOLDER;
 
 pub use eject::{EjectCommand, run_command};
 
+/// The mount points of a `mountinfo` text, for the fuzz target of `fuzz/` (ADR 0037).
+#[must_use]
+pub fn mount_points(text: &[u8]) -> Vec<PathBuf> {
+    mountinfo::parse(text)
+        .into_iter()
+        .map(|mount| mount.mount_point)
+        .collect()
+}
+
 /// Runs an eject command; [`run_command`] on the real system. A seam, so that tests
 /// never start the system's eject tools.
 pub type RunCommand = Box<dyn Fn(&EjectCommand) -> Result<(), String> + Send + Sync>;

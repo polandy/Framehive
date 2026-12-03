@@ -13,6 +13,7 @@ use import::{
     DEFAULT_MINIMUM_VERIFIED_LOCATIONS, ExistingValue, ExistingValueResult, FileError, FileOutcome,
     FileReport, FormatReadiness, ImportSummary, LeftOut, ProgressSink, SourceScan,
 };
+use metadata::NoCaptureTime;
 
 pub(crate) use crate::backup_lines::{
     BackupName, backup_line, backup_summary_lines, has_backup_failures,
@@ -277,14 +278,18 @@ pub(crate) fn file_line(report: &FileReport) -> String {
     }
 }
 
+/// The note for a file dated by its modification time, with its leading space; empty
+/// for a file dated by a capture time (CLI-001.7, CLI-002.16).
+pub(crate) fn dated_note(reason: Option<&NoCaptureTime>) -> String {
+    reason
+        .map(|reason| format!(" (dated by modification time: {reason})"))
+        .unwrap_or_default()
+}
+
 /// The line for a file the run is done with, without the mark of CLI-012.
 fn outcome_line(report: &FileReport) -> String {
     let source = shown::path(&report.path);
-    let dated = report
-        .dated_by_modification_time
-        .as_ref()
-        .map(|reason| format!(" (dated by modification time: {reason})"))
-        .unwrap_or_default();
+    let dated = dated_note(report.dated_by_modification_time.as_ref());
     match &report.outcome {
         FileOutcome::Copied { target, .. } => format!("copied  {source} -> {target}{dated}"),
         FileOutcome::WouldCopy { target } => format!("would copy  {source} -> {target}{dated}"),
