@@ -8,6 +8,7 @@ use std::fs;
 use std::path::Path;
 
 const IMPLEMENTED: [&str; 3] = ["yes", "partly", "no"];
+const STATUSES: [&str; 4] = ["accepted", "proposed", "superseded by ADR", "deprecated"];
 
 /// One ADR as the overview shows it.
 #[derive(Debug, PartialEq, Eq)]
@@ -16,6 +17,8 @@ pub(crate) struct Adr {
     pub(crate) title: String,
     pub(crate) status: String,
     pub(crate) implemented: String,
+    file_name: String,
+    supersedes: String,
 }
 
 /// Reads one ADR's header, or says what is wrong with it.
@@ -29,7 +32,23 @@ pub(crate) fn parse(file_name: &str, text: &str) -> Result<Adr, String> {
     let implemented = header(text, "Implemented")
         .filter(|value| IMPLEMENTED.contains(value))
         .ok_or_else(|| format!("{file_name}: header needs `- Implemented: yes | partly | no`"))?;
+    let number_matches_file = file_name
+        .strip_prefix(number)
+        .is_some_and(|r| r.starts_with('-'));
+    if !number_matches_file {
+        return Err(format!(
+            "{file_name}: the title number {number} differs from the file name"
+        ));
+    }
+    let known_status = STATUSES.iter().any(|known| status.starts_with(known));
+    if !known_status {
+        return Err(format!(
+            "{file_name}: status must start with one of {STATUSES:?}"
+        ));
+    }
     Ok(Adr {
+        file_name: file_name.to_owned(),
+        supersedes: header(text, "Supersedes").unwrap_or_default().to_owned(),
         number: number.to_owned(),
         title: title.to_owned(),
         status: status.to_owned(),
@@ -67,7 +86,56 @@ pub(crate) fn read_all(root: &Path) -> Result<(Vec<Adr>, Vec<String>), String> {
             Err(problem) => problems.push(problem),
         }
     }
+    problems.extend(check_set(&adrs));
     Ok((adrs, problems))
+}
+
+/// The four-digit numbers in `text`, e.g. `0036` in "superseded by ADR 0036".
+fn numbers_in(text: &str) -> Vec<&str> {
+    text.split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|word| word.len() == 4 && word.bytes().all(|b| b.is_ascii_digit()))
+        .collect()
+}
+
+/// Problems across the set: duplicate numbers, dangling or one-sided supersession.
+pub(crate) fn check_set(adrs: &[Adr]) -> Vec<String> {
+    let mut problems = Vec::new();
+    for (index, adr) in adrs.iter().enumerate() {
+        if adrs[..index].iter().any(|other| other.number == adr.number) {
+            problems.push(format!(
+                "{}: number {} is used twice",
+                adr.file_name, adr.number
+            ));
+        }
+        let references = numbers_in(&adr.status)
+            .into_iter()
+            .chain(numbers_in(&adr.supersedes))
+            .filter(|number| *number != adr.number);
+        for number in references {
+            if !adrs.iter().any(|other| other.number == number) {
+                problems.push(format!(
+                    "{}: refers to ADR {number}, which does not exist",
+                    adr.file_name
+                ));
+            }
+        }
+        if let Some(rest) = adr.status.strip_prefix("superseded by ADR ") {
+            let by = rest
+                .split(|c: char| !c.is_ascii_digit())
+                .next()
+                .unwrap_or_default();
+            let named = adrs.iter().any(|o| {
+                o.number == by && numbers_in(&o.supersedes).contains(&adr.number.as_str())
+            });
+            if !named {
+                problems.push(format!(
+                    "{}: superseded by ADR {by}, whose `- Supersedes:` does not name {}",
+                    adr.file_name, adr.number
+                ));
+            }
+        }
+    }
+    problems
 }
 
 /// The overview as a Markdown table.
@@ -105,6 +173,61 @@ mod tests {
         assert!(parse("a.md", &missing).unwrap_err().contains("Implemented"));
         let unknown = ADR.replace("Implemented: no", "Implemented: maybe");
         assert!(parse("a.md", &unknown).is_err());
+    }
+
+    fn adr(number: &str, status: &str, supersedes: &str) -> Adr {
+        let extra = if supersedes.is_empty() {
+            String::new()
+        } else {
+            format!("- Supersedes: {supersedes}\n")
+        };
+        let text = format!(
+            "# {number} – T\n\n- Status: {status}\n- Implemented: yes\n{extra}\n## Context\n"
+        );
+        parse(&format!("{number}-t.md"), &text).unwrap()
+    }
+
+    #[test]
+    fn rejects_a_title_number_that_differs_from_the_file_name() {
+        assert!(
+            parse("0014-immich.md", ADR)
+                .unwrap_err()
+                .contains("file name")
+        );
+    }
+
+    #[test]
+    fn rejects_an_unknown_status() {
+        let odd = ADR.replace("accepted, not implemented", "maybe");
+        assert!(
+            parse("0013-immich.md", &odd)
+                .unwrap_err()
+                .contains("status")
+        );
+    }
+
+    #[test]
+    fn rejects_a_duplicate_number() {
+        let set = [adr("0001", "accepted", ""), adr("0001", "accepted", "")];
+        assert!(check_set(&set)[0].contains("used twice"));
+    }
+
+    #[test]
+    fn rejects_a_reference_to_a_missing_adr() {
+        let set = [adr("0001", "accepted; §2 superseded by ADR 0009", "")];
+        assert!(check_set(&set)[0].contains("does not exist"));
+    }
+
+    #[test]
+    fn full_supersession_must_be_named_on_both_sides() {
+        let old = adr("0001", "superseded by ADR 0002", "");
+        let one_sided = [old, adr("0002", "accepted", "")];
+        assert!(check_set(&one_sided)[0].contains("does not name 0001"));
+        let both = [
+            adr("0001", "superseded by ADR 0002", ""),
+            adr("0002", "accepted", "ADR 0001"),
+        ];
+        assert!(check_set(&both).is_empty());
     }
 
     #[test]
