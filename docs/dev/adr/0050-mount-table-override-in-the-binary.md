@@ -57,7 +57,7 @@ and it exists for the tests.
 
 ### 3. A pseudo-terminal in the test, with `rustix`
 
-The tests in `apps/cli/tests/guided_import_runs.rs` start the binary with a
+The tests in `apps/cli/tests/guided_import/runs.rs` start the binary with a
 pseudo-terminal as standard input and output and a pipe as standard error, write the
 script to the terminal and read its output until the binary exits. They open the
 terminal with `rustix` (feature `pty`), a dev-dependency of `framehive-cli` only. Its

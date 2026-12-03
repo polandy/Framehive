@@ -4,15 +4,10 @@
 //! The state file and the sequence counter of the guided import (CLI-003) against the
 //! binary on a pseudo-terminal, with a card listed in a mount table file (ADR 0050).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
-use support::guided_card::{Machine, text};
-use support::terminal::run_on_terminal;
+use crate::support::guided_card::{Machine, text};
+use crate::support::terminal::run_on_terminal;
 
 const PRESET_2: &str = "{date:%Y}/{date:%Y-%m-%d}_{job}/{name}.{ext}";
 const COUNTERS_AT_250: &str = "format_version=1\nstored_last=250\n";

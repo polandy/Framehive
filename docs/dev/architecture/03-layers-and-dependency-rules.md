@@ -30,7 +30,9 @@ Allowed dependencies (row may depend on column):
 Additional rules:
 
 - **Only the apps wire things together.** Only `framehive-gui` and `framehive-cli`
-  know concrete adapters. Everywhere else, code is written against traits.
+  know concrete adapters. Everywhere else, code is written against traits. An app may
+  depend on an app library (an `app` crate without a binary, such as `import-wiring`)
+  that holds the wiring several apps share (ADR 0052).
 - **Domain has no I/O**: no dependency on `std::fs`, `std::net`,
   `std::time::SystemTime::now`, threads or an async runtime. Only small exceptions are
   allowed (e.g. `serde` derive), and only via ADR (ADR 0009).

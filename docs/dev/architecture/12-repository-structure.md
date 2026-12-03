@@ -37,6 +37,7 @@ framehive/
 │   └── migrate/  migrate-ui/    (Phase 2)
 ├── apps/
 │   ├── gui/
+│   ├── import-wiring/        # app library: the one wiring of the import ports (ADR 0052)
 │   └── cli/
 ├── xtask/                    # ci, check-architecture, new-module, new-adapter, testdata
 ├── testdata/                 # small text fixtures (XMP, YAML); no binaries (ADR 0017)

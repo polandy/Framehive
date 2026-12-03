@@ -11,20 +11,14 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-use adapter_blake3::Blake3Hasher;
-use adapter_clock::SystemClock;
 use adapter_fs::StdFileSystem;
-use adapter_sequence_counters::FileSequenceCounters;
-use adapter_sqlite::SqliteImportHistory;
-use adapter_timer::StdTimer;
-use adapter_xmp::QuickXml;
 use files::{Cameras, FileSystem, FreeSpace};
 use import::{
     CAMERA_FORMAT_READINESS_NOTE, Configuration, DryRunMemory, ImportJob, ImportJobReports,
     ImportJobSettings, ImportPorts, ImportProfile, ImportSettings, ImportSummary, OwnSource,
-    PlannedRun, ProgressSink, ReservedTargetNames, RunError, SessionSequence, SourceGuard,
-    SourceScan, scan_source,
+    PlannedRun, ProgressSink, RunError, SourceGuard, SourceScan, scan_source,
 };
+use import_wiring::import_ports;
 use jobs::JobQueue;
 use naming::CompatibilityMode;
 
@@ -164,7 +158,11 @@ pub(super) fn import_with(
     chosen.color = surroundings.color;
     let sources = &locations.sources;
     let checked = resolve_sources(sources, &chosen)?;
-    let mut ports = import_ports(surroundings.state_folder, surroundings.free_space);
+    let mut ports = import_ports(
+        import_file_system(),
+        surroundings.state_folder,
+        surroundings.free_space,
+    );
     // A dry run counts numbers and target names across the sources in memory (IMPORT-016).
     let dry_run_memory = arguments.dry_run.then(|| {
         let memory = Arc::new(DryRunMemory::new(Arc::clone(&ports.counters)));
@@ -320,22 +318,6 @@ fn enqueue_job(
     }
     job.enqueue(queue)?;
     Ok(reports)
-}
-
-/// The ports of the import: the library on this machine, the state in `state_folder`.
-fn import_ports(state_folder: &Path, free_space: Arc<dyn FreeSpace + Send + Sync>) -> ImportPorts {
-    ImportPorts {
-        file_system: import_file_system(),
-        hasher: Arc::new(Blake3Hasher),
-        clock: Arc::new(SystemClock::new()),
-        counters: Arc::new(FileSequenceCounters::new(state_folder.to_path_buf())),
-        session: Arc::new(SessionSequence::new()),
-        history: Arc::new(SqliteImportHistory::new(state_folder)),
-        free_space,
-        reserved_names: Arc::new(ReservedTargetNames::new()),
-        xml_syntax: Arc::new(QuickXml::new()),
-        timer: Arc::new(StdTimer::new()),
-    }
 }
 
 /// The file system of the import and the guided import; a build with the feature

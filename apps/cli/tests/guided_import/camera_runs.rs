@@ -4,17 +4,12 @@
 //! One run of the guided import per spec against the binary with its real adapters, on
 //! a pseudo-terminal, with libgphoto2's `vusb` virtual camera (ADR 0034).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 use std::path::Path;
 
-use support::guided_camera::{Machine, text};
-use support::terminal::{Transcript, run_on_terminal_with};
-use support::{picture, stdout};
+use crate::support::guided_camera::{Machine, text};
+use crate::support::terminal::{Transcript, run_on_terminal_with};
+use crate::support::{picture, stdout};
 
 /// The choices below the plan summary of CLI-003.
 const SUMMARY_CHOICES: &str =

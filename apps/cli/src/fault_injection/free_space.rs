@@ -12,7 +12,7 @@ use std::sync::{Mutex, PoisonError};
 use files::{FreeSpace, SpaceOnFileSystem};
 
 /// The environment variable that scripts the free space of folders.
-pub(super) const VARIABLE: &str = "FRAMEHIVE_FREE_SPACE";
+pub(super) use import_wiring::environment::FREE_SPACE as VARIABLE;
 
 /// What one read of the free space answers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

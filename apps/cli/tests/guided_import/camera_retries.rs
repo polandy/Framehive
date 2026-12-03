@@ -5,16 +5,11 @@
 //! first, a camera in use or one without a storage, through libgphoto2's `vusb` virtual
 //! camera (ADR 0034).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
-use support::guided_camera::{Machine, text};
-use support::picture;
-use support::terminal::run_on_terminal_with;
+use crate::support::guided_camera::{Machine, text};
+use crate::support::picture;
+use crate::support::terminal::run_on_terminal_with;
 
 /// spec: CLI-014.4
 #[test]
