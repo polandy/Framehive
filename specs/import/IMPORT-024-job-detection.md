@@ -10,7 +10,7 @@
 A card often holds several shoots: a wedding in the morning, a portrait session in the
 evening. A photographer wants each shoot to carry its own job code and target. Job
 detection splits the assets of one source into job groups at the long pauses between
-shots, so the frontends can offer a job code per shoot (CLI-031, ADR 0053).
+shots, so the frontends can offer a job code per shoot (CLI-031, ADR 0054).
 
 ## Behaviour
 
@@ -138,7 +138,7 @@ property, and its description is the "Meaning" below:
 ## Out of scope
 
 - Showing groups and asking for job codes: CLI-031.
-- Importing each group as its own import job: IMPORT-015, ADR 0053.
+- Importing each group as its own import job: IMPORT-015, ADR 0054.
 - Detection by anything but time, such as place or camera.
 
 ## History

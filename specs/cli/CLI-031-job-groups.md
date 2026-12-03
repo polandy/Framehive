@@ -11,7 +11,7 @@
 A card with several shoots should import as several jobs, each with its own job code
 and target, without the photographer sorting the files afterwards. This specification
 shows the job groups that job detection finds (IMPORT-024) and imports each as its own
-import job (ADR 0053).
+import job (ADR 0054).
 
 ## Behaviour
 

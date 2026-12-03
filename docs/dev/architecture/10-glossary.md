@@ -55,7 +55,7 @@ Names in the code follow this glossary.
 | Job | `Job` | Background work in the job queue; it runs on a worker thread of its own and ends `Finished`, `Stopped` or `Failed` (CORE-007, ADR 0035) |
 | Job queue | `JobQueue` | Runs jobs in parallel unless they conflict, conflicting ones first in, first out; stops a running job, removes a queued one, and reports each job's state over a channel of its own (CORE-007, ADR 0035, ADR 0036) |
 | Resource key | `ResourceKey` | An opaque name of something a job uses, such as a source device or a destination file system; two jobs that name a common resource key conflict and run one after another (CORE-007, ADR 0036) |
-| Job group | `JobGroup` | Assets of one source taken close in time; each is imported as its own import job (IMPORT-024, ADR 0053) |
+| Job group | `JobGroup` | Assets of one source taken close in time; each is imported as its own import job (IMPORT-024, ADR 0054) |
 | Job ID | `JobId` | Names a job in its job queue; numbered from 1 per queue in the order the jobs were enqueued (CORE-007) |
 | Job state | `JobState` | Where a job is: `Queued`, `Running`, `Finished`, `Stopped`, `Failed` with a message, or `Removed` (CORE-007) |
 | Dry-run memory | `DryRunMemory` | The sequence counters and target names that the dry-run import jobs of one command reserve in memory; never written to disk (IMPORT-016) |
