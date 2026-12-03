@@ -21,6 +21,7 @@ impl Dialog<'_> {
         prompt: &str,
         card: Option<&Device>,
     ) -> Result<String, Stop> {
+        self.flush_held();
         self.write(prompt);
         loop {
             match self.events.next_event() {
@@ -43,12 +44,13 @@ impl Dialog<'_> {
                     if changes.is_empty() {
                         continue;
                     }
-                    self.write("\n");
-                    self.show_changes(&changes);
+                    let lines = self.apply_changes(&changes);
+                    self.held.extend(lines);
                     if card.is_some_and(|card| changes.removed.contains(card)) {
+                        self.write("\n");
+                        self.flush_held();
                         return Err(Stop::CardPulled);
                     }
-                    self.write(prompt);
                 }
             }
         }

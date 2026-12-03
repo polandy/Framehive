@@ -48,7 +48,7 @@ Any other reason is the system's text with a lower-case first letter and without
 - **Given** the error `Is a directory (os error 21)` for a destination whose free
   space cannot be read, and for a file that cannot be read
 - **When** the import names them
-- **Then** the lines read `cannot tell the free space at <folder>: is a directory`
+- **Then** the lines read `cannot tell the free space: is a directory` and the folder on the next line
   and `cannot be read: is a directory`
 
 ## Out of scope

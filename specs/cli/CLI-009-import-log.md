@@ -21,11 +21,13 @@ defaults to `text`; it applies only to the log of one run.
 **The list of runs.** Without `<run>`, the command prints one line per run, oldest first:
 
 ```
-<run>  <started>  <finished>  <copies> copies  <source> -> <import destination>
+run  started  duration  copies  source -> import destination
+<run>  <started>  <duration>  <copies> copies  <source> -> <import destination>
 ```
 
-`<started>` and `<finished>` are the recorded times (RFC 3339). A run without an end
-shows `not finished` in place of `<finished>`. Without any run, it prints
+`<started>` is the recorded time (RFC 3339), `<duration>` the time to the end, such as
+`2 min 5 s`. A run without an end shows `not finished` in place of `<duration>`. The home
+folder is shown as `~` (CLI-029). Without any run, it prints
 `No import runs recorded.`. `--format` with no `<run>` is a usage error.
 
 **The log of one run as text.** With `<run>`, the command prints:
@@ -33,7 +35,7 @@ shows `not finished` in place of `<finished>`. Without any run, it prints
 ```
 run <run>
 started              <started>
-finished             <finished>
+duration             <duration>
 source               <source>
 import destination   <import destination>
 video destination    <video destination>

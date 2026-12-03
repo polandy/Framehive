@@ -34,16 +34,17 @@ found then is reported with the same line and exit code, and the missing destina
 folders are not created either: the import creates them only after that check.
 
 When the free space of a destination cannot be read, standard error gets
-`cannot tell the free space at <folder>: <reason>`, and the command goes on. The job
+`warning: cannot tell the free space: <reason>`, then the folder on a second line indented by two spaces (CLI-029), and the command goes on. The job
 checks again when it starts; when that check cannot read the free space of a
 destination the first check did not warn about, the same line follows the job's
 summary on standard error. A destination is named at most once.
 
 A backup destination on the same file system as an earlier destination (IMPORT-012)
-gets this line on standard error, and the command goes on:
+gets these two lines on standard error (CLI-029), and the command goes on:
 
 ```
-backup <backup> is on the same file system as <folder>; it does not protect against losing that disk
+backup on the same disk as another destination; it does not protect against losing that disk
+  <backup>
 ```
 
 **The guided import.** When a file system is short, the plan summary says, for each
@@ -81,7 +82,7 @@ file system as an earlier destination is warned about in the summary with the li
 ### CLI-011.4 – Unknown free space warns
 - **Given** the source of CLI-011.1, and a destination whose free space cannot be read
 - **When** the user runs the command of CLI-011.1
-- **Then** standard error has `cannot tell the free space at <destination>: <reason>`
+- **Then** standard error has `cannot tell the free space: <reason>` and the destination on the next line
   once, the file is copied, and the exit code is 0
 
 ### CLI-011.5 – The guided import does not start when a destination is short
@@ -99,7 +100,7 @@ file system as an earlier destination is warned about in the summary with the li
 ### CLI-011.7 – Unknown free space in the guided import warns
 - **Given** a card with `DSCF0001.RAF`, and a destination whose free space cannot be read
 - **When** the plan summary is shown and the person presses Enter
-- **Then** standard error has `cannot tell the free space at <destination>: <reason>`
+- **Then** standard error has `cannot tell the free space: <reason>` and the destination on the next line
   once, and the file is copied
 
 ### CLI-011.8 – A shortage found when the job starts creates nothing
@@ -114,7 +115,7 @@ file system as an earlier destination is warned about in the summary with the li
   the first check but not when the job starts
 - **When** the user runs the command of CLI-011.1
 - **Then** the file is copied, standard error has
-  `cannot tell the free space at <destination>: <reason>` once, after the summary on
+  `cannot tell the free space: <reason>` and the destination on the next line once, after the summary on
   standard output, and the exit code is 0
 
 ### CLI-011.10 – The guided import warns after the import, too
@@ -122,15 +123,15 @@ file system as an earlier destination is warned about in the summary with the li
   at the plan summary but not when the job starts
 - **When** the plan summary is shown and the person presses Enter
 - **Then** the file is copied, and standard error has
-  `cannot tell the free space at <destination>: <reason>` once
+  `cannot tell the free space: <reason>` and the destination on the next line once
 
 ### CLI-011.11 – A backup on the same file system as the destination warns
 - **Given** the source of CLI-011.1, and a destination and a backup folder on one file
   system with enough space
 - **When** the user runs `framehive import <source> --destination <destination> --backup <backup>`
 - **Then** standard error has
-  `backup <backup> is on the same file system as <destination>; it does not protect against losing that disk`
-  once, the file is copied and backed up, and the exit code is 0
+  `backup on the same disk as another destination; it does not protect against losing that disk`
+  and the backup on the next line, once, the file is copied and backed up, and the exit code is 0
 
 ### CLI-011.12 – The guided import warns about a backup on the same file system
 - **Given** a card with `DSCF0001.RAF`, and a destination and a backup folder on one

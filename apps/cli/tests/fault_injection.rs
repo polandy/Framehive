@@ -190,16 +190,16 @@ fn an_unplugged_source_fails_the_remaining_files_and_a_rerun_copies_them() {
     let output = import_with_fault(&folders, "unplug-while-reading DSCF0002.RAF");
 
     assert!(has_line(&output, &copied("DSCF0001.RAF")));
+    assert!(has_line(
+        &output,
+        "  2 files in .: verified in 0 of 1 location"
+    ));
     for name in ["DSCF0002.RAF", "DSCF0003.RAF"] {
         let failed = failed_line(&output, name);
         assert!(
             failed.ends_with("Input/output error (os error 5)"),
             "{failed}"
         );
-        assert!(has_line(
-            &output,
-            &format!("  {name}: verified in 0 of 1 location")
-        ));
         assert!(!folders.destination().join(target(name)).exists());
         assert!(
             !folders

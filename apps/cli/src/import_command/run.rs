@@ -48,6 +48,8 @@ pub(super) struct Surroundings<'a> {
     pub(super) errors: &'a mut (dyn Write + Send),
     /// Whether the verdict of the format readiness is drawn in color.
     pub(super) color: bool,
+    /// Whether one progress line replaces the lines of the files that went well (CLI-029).
+    pub(super) live_progress: bool,
 }
 
 /// The import did not start: the messages for standard error, one per line, without
@@ -169,7 +171,8 @@ pub(super) fn import_with(
         ports.counters = Arc::clone(&memory) as _;
         memory
     });
-    let streams = Streams::new(surroundings.output, surroundings.errors);
+    let live = surroundings.live_progress.then(|| Arc::clone(&ports.clock));
+    let streams = Streams::new(surroundings.output, surroundings.errors, live);
     let streams = &streams;
     let several = sources.len() > 1;
     let (mut queue, _updates) = JobQueue::start();
@@ -241,6 +244,9 @@ fn enqueue_source<'f>(
     let mut printer = ReportPrinter::new(Vec::new(), arguments.dry_run)
         .with_backup_names(backup_names(folders))
         .with_format_verdict(chosen.minimum_verified_locations, chosen.color);
+    if streams.is_live() {
+        printer = printer.collapsing_failures();
+    }
     if let Some(camera) = &camera {
         run = run.with_source(&guard).with_source_name(&camera.name);
         printer = printer.with_format_readiness_note(CAMERA_FORMAT_READINESS_NOTE);
@@ -263,6 +269,7 @@ fn enqueue_source<'f>(
             return Err(shortages);
         }
     };
+    let sizes = streams.plan(&plan);
     let reports = enqueue_job(
         (ports, dry_run_memory),
         (&settings, chosen.source_stall_limit),
@@ -274,6 +281,7 @@ fn enqueue_source<'f>(
     let enqueued = Enqueued {
         reports,
         printer,
+        sizes,
         folders,
         warned,
     };

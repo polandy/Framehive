@@ -51,6 +51,7 @@ fn imports_to_the_destination_and_the_backup_destination() {
 }
 
 /// spec: CLI-011.11
+/// spec: CLI-029.1
 #[test]
 fn a_backup_on_the_file_system_of_the_destination_warns() {
     let folders = Folders::new();
@@ -62,9 +63,8 @@ fn a_backup_on_the_file_system_of_the_destination_warns() {
     assert_eq!(
         stderr(&output),
         format!(
-            "warning: backup {backup} is on the same file system as {}; \
-             it does not protect against losing that disk\n",
-            text(&folders.destination())
+            "warning: backup on the same disk as another destination; \
+             it does not protect against losing that disk\n  {backup}\n"
         )
     );
     assert!(

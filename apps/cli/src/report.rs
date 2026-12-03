@@ -31,6 +31,17 @@ pub(crate) struct ReportPrinter<W: Write> {
     minimum_locations: usize,
     /// Whether the verdict is drawn in color.
     color: bool,
+    /// The failed files, held back to be reported by folder and cause, when the
+    /// printer collapses failures (CLI-029).
+    collapsed: Option<Vec<CollapsedFailure>>,
+}
+
+/// The failed files of one folder with one cause.
+struct CollapsedFailure {
+    folder: String,
+    reason: String,
+    line: String,
+    count: usize,
 }
 
 impl<W: Write> ReportPrinter<W> {
@@ -43,6 +54,56 @@ impl<W: Write> ReportPrinter<W> {
             format_readiness_note: None,
             minimum_locations: DEFAULT_MINIMUM_VERIFIED_LOCATIONS,
             color: false,
+            collapsed: None,
+        }
+    }
+
+    /// Reports failed files together, by folder and cause, before the summary line.
+    pub(crate) fn collapsing_failures(mut self) -> Self {
+        self.collapsed = Some(Vec::new());
+        self
+    }
+
+    /// Writes the held back failures: one line for a lone failure, and for several in
+    /// one folder with one cause `<n> files failed: <reason> in <folder>`.
+    fn write_collapsed_failures(&mut self) {
+        let failures = self
+            .collapsed
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default();
+        for failure in failures {
+            let line = if failure.count == 1 {
+                failure.line
+            } else {
+                format!(
+                    "{} files failed: {} in {}",
+                    failure.count, failure.reason, failure.folder
+                )
+            };
+            self.write_line(&line);
+        }
+    }
+
+    fn hold_back_failure(&mut self, report: &FileReport, error: &FileError) {
+        let folder = match report.path.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => shown::path(parent),
+            _ => ".".to_owned(),
+        };
+        let reason = shown::on_one_line(&failure_reason(error));
+        let line = file_line(report);
+        let failures = self.collapsed.get_or_insert_with(Vec::new);
+        match failures
+            .iter_mut()
+            .find(|failure| failure.folder == folder && failure.reason == reason)
+        {
+            Some(failure) => failure.count += 1,
+            None => failures.push(CollapsedFailure {
+                folder,
+                reason,
+                line,
+                count: 1,
+            }),
         }
     }
 
@@ -68,6 +129,7 @@ impl<W: Write> ReportPrinter<W> {
     /// Writes the summary line of a finished run, and after a run that wrote, the
     /// line of each backup destination and the format readiness of the source.
     pub(crate) fn print_summary(&mut self, summary: &ImportSummary) {
+        self.write_collapsed_failures();
         let line = summary_line(summary, self.dry_run);
         self.write_line(&line);
         if self.dry_run {
@@ -114,6 +176,10 @@ impl<W: Write> ProgressSink for ReportPrinter<W> {
     fn file_started(&mut self, _path: &Path) {}
 
     fn file_finished(&mut self, report: &FileReport) {
+        if let (Some(_), FileOutcome::Failed(error)) = (&self.collapsed, &report.outcome) {
+            self.hold_back_failure(report, error);
+            return;
+        }
         self.write_line(&file_line(report));
         if let Some(error) = &report.sidecar_error {
             self.write_line(&format!(

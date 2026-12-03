@@ -57,3 +57,9 @@ dropped when it is disconnected or the dialog ends.
 The guided import is tested in the crate (`src/guided/tests/`) with golden transcripts:
 the dialog runs against scripted input steps, `MemoryFileSystem`, `MemoryDeviceSource`
 `MemoryCameras` and a `ManualClock`; `tests/guided_import/without_terminal.rs` checks the binary without a terminal.
+
+## Output polish (CLI-029)
+
+`[NEW]` and `[REMOVED]` lines that arrive while a question is open are held in the dialog
+and printed before the next question. The same-disk warning for a backup is written once
+per backup (`same_disk_warned`); later summaries only mark the backup line.

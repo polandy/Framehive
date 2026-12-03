@@ -25,6 +25,7 @@ mod shown;
 mod state_command;
 #[cfg(test)]
 mod testing;
+mod warning_text;
 
 use std::io::{self, Write};
 use std::process::ExitCode;

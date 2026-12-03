@@ -8,6 +8,7 @@
 mod camera_tests;
 mod folders;
 mod free_space;
+mod live_progress;
 mod locations;
 #[cfg(test)]
 mod metadata_tests;
@@ -103,6 +104,7 @@ fn import(arguments: &ImportArguments) -> Result<SourceResults, NotStarted> {
             output: &mut io::stdout(),
             errors: &mut io::stderr(),
             color: io::stdout().is_terminal() && std::env::var_os(NO_COLOR).is_none(),
+            live_progress: io::stdout().is_terminal() && !arguments.dry_run,
         },
     )
 }

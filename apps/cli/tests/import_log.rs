@@ -47,6 +47,7 @@ fn recorded_time() -> RecordedTime {
 }
 
 /// spec: CLI-009.1
+/// spec: CLI-029.8
 #[test]
 fn the_runs_are_listed_oldest_first() {
     let folders = Folders::new();
@@ -58,7 +59,12 @@ fn the_runs_are_listed_oldest_first() {
     let output = folders.import_log(&[]);
 
     let printed = lines(&output);
-    assert_eq!(printed.len(), 2, "{}", stdout(&output));
+    assert_eq!(printed.len(), 3, "{}", stdout(&output));
+    assert_eq!(
+        printed[0],
+        "run  started  duration  copies  source -> import destination"
+    );
+    let printed = &printed[1..];
     let folders_text = format!(
         "{} -> {}",
         canonical(&folders.source()),
@@ -69,7 +75,7 @@ fn the_runs_are_listed_oldest_first() {
         assert_eq!(parts.len(), 5, "{line}");
         assert_eq!(parts[0], number, "{line}");
         assert!(is_recorded_time(parts[1]), "{line}");
-        assert!(is_recorded_time(parts[2]), "{line}");
+        assert!(parts[2].ends_with(" s"), "{line}");
         assert_eq!(parts[3], copies, "{line}");
         assert_eq!(parts[4], folders_text, "{line}");
     }
@@ -93,7 +99,8 @@ fn a_run_without_an_end_is_not_finished() {
 
     assert_eq!(
         stdout(&output),
-        "1  2026-10-31T09:00:00+00:00  not finished  0 copies  /media/card -> /library\n"
+        "run  started  duration  copies  source -> import destination\n\
+         1  2026-10-31T09:00:00+00:00  not finished  0 copies  /media/card -> /library\n"
     );
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
 }

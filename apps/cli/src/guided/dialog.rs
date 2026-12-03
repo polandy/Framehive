@@ -74,6 +74,12 @@ pub(crate) struct Dialog<'a> {
     cards_failed: bool,
     /// The same for the cameras.
     cameras_failed: bool,
+    /// Device messages that came while a question was open, printed before the next
+    /// question (CLI-029).
+    held: Vec<String>,
+    /// The backups the dialog already warned about for sharing a disk, so the plan
+    /// summary only marks them afterwards (CLI-029).
+    pub(super) same_disk_warned: Vec<PathBuf>,
     /// A card pulled or a camera disconnected during its import.
     pub(super) interrupted: Option<Interrupted>,
     /// The job queue the imports run in (IMPORT-015); the dialog follows each import
@@ -117,6 +123,8 @@ impl<'a> Dialog<'a> {
             kept_open: Vec::new(),
             cards_failed: false,
             cameras_failed: false,
+            held: Vec::new(),
+            same_disk_warned: Vec::new(),
             interrupted: None,
             jobs: JobQueue::start().0,
             input_error: None,
@@ -299,6 +307,23 @@ impl<'a> Dialog<'a> {
 
     /// Prints `[REMOVED]` and `[NEW]` lines and updates the cards that may be offered.
     pub(super) fn show_changes(&mut self, changes: &DeviceChanges) {
+        self.flush_held();
+        for line in self.apply_changes(changes) {
+            self.say(&line);
+        }
+    }
+
+    /// Prints the device messages held back while a question was open (CLI-029).
+    pub(super) fn flush_held(&mut self) {
+        for line in std::mem::take(&mut self.held) {
+            self.say(&line);
+        }
+    }
+
+    /// Updates the cards that may be offered and returns the `[REMOVED]` and `[NEW]`
+    /// lines for the changes.
+    pub(super) fn apply_changes(&mut self, changes: &DeviceChanges) -> Vec<String> {
+        let mut lines = Vec::new();
         for card in &changes.removed {
             self.offerable.retain(|offerable| offerable != card);
             // Dropping a camera kept open releases it.
@@ -308,13 +333,14 @@ impl<'a> Dialog<'a> {
             } else if let Some(index) = self.unreported.iter().position(|gone| gone == card) {
                 self.unreported.remove(index);
             } else {
-                self.say(&format!("[REMOVED] {}", card.name()));
+                lines.push(format!("[REMOVED] {}", card.name()));
             }
         }
         for card in &changes.added {
-            self.say(&format!("[NEW] {card}"));
+            lines.push(format!("[NEW] {card}"));
             self.offerable.push(card.clone());
         }
+        lines
     }
 
     /// Writes the state file; a failure is a warning (CLI-003, "Remembered state").

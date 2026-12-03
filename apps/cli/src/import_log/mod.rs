@@ -15,6 +15,8 @@ use std::process::ExitCode;
 use adapter_sqlite::SqliteImportHistory;
 use history::{ImportHistory, RunId, RunLog};
 
+use import_wiring::environment::home_folder;
+
 use crate::arguments::{ImportLogArguments, LogFormat, RunSelection};
 use crate::import_command::process_state_folder;
 use crate::{CommandError, NOT_STARTED, report_command_error};
@@ -59,14 +61,15 @@ pub(crate) fn import_log_in(
     arguments: ImportLogArguments,
 ) -> Result<String, CommandError> {
     let history = SqliteImportHistory::read_only(state_folder);
+    let home = home_folder();
     let Some(selection) = arguments.run else {
         let runs = history.list_runs().map_err(|error| error.to_string())?;
-        return Ok(text::run_list(&runs));
+        return Ok(text::run_list(&runs, home.as_deref()));
     };
     let log = read_log(&history, selection)?;
     Ok(match arguments.format {
         LogFormat::Text => {
-            let mut printed = text::run_log(&log);
+            let mut printed = text::run_log(&log, home.as_deref());
             if matches!(selection, RunSelection::Last) && log.copies.is_empty() {
                 printed.push_str(&last_run_with_copies(&history)?);
             }

@@ -33,7 +33,8 @@ fn a_backup_destination_is_added_at_the_summary_and_remembered() {
         run.output
     );
     assert!(
-        run.output.contains(&format!("\x20 backup    {backup}\n")),
+        run.output
+            .contains(&format!("\x20 backup    {backup}  (same disk)\n")),
         "{}",
         run.output
     );
@@ -55,8 +56,8 @@ fn a_backup_destination_is_removed_by_its_number_and_remembered() {
     let run = machine.run(&["b", "1"]);
 
     let after = &run.output[run.output.find("Backup folder to add").expect(&run.output)..];
-    assert!(after.contains("\x20 backup    /mnt/b\n"), "{}", run.output);
-    assert!(!after.contains("/mnt/a\n"), "{}", run.output);
+    assert!(after.contains("\x20 backup    /mnt/b"), "{}", run.output);
+    assert!(!after.contains("/mnt/a"), "{}", run.output);
     let state = machine.state_text();
     assert!(state.contains("backup=/mnt/b\n"), "{state}");
     assert!(!state.contains("backup=/mnt/a"), "{state}");
@@ -97,7 +98,8 @@ fn remembered_backup_destinations_are_shown_without_asking() {
     let run = machine.run(&[""]);
 
     assert!(
-        run.output.contains(&format!("\x20 backup    {backup}\n")),
+        run.output
+            .contains(&format!("\x20 backup    {backup}  (same disk)\n")),
         "{}",
         run.output
     );
