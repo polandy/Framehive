@@ -40,6 +40,7 @@ dependency, links no native code and has no `unsafe` code.
 | `MountsDeviceSource` | `devices::DeviceSource` over mounts; `new()` or `Default` for this system, `linux(mountinfo, considered)` and `macos(volumes)` for given paths, `with_runner` to replace how eject commands run |
 | `EjectCommand` | Program and arguments of an eject: `udisksctl(source)`, `diskutil(mount point)` |
 | `run_command`, `RunCommand` | Runs an eject command as a child process; the type of a replacement for tests |
+| `mount_points` | The mount points of a `mountinfo` text; the entry of the fuzz target (ADR 0037) |
 
 ## Conformance
 

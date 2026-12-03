@@ -292,3 +292,17 @@ mod tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod mount_points_tests {
+    use std::path::PathBuf;
+
+    use super::mount_points;
+
+    #[test]
+    fn the_mount_points_of_a_table_are_listed() {
+        let table = b"36 35 98:0 /mnt1 /mnt2 rw - ext3 /dev/root rw\nnot a mount line\n";
+
+        assert_eq!(mount_points(table), [PathBuf::from("/mnt2")]);
+    }
+}

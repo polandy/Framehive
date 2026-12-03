@@ -15,6 +15,7 @@ use std::process::Command;
 
 use metadata::testing::{
     ByteOrder, DATE_TIME_ORIGINAL, OFFSET_TIME_ORIGINAL, SUB_SEC_TIME_ORIGINAL, Tiff, jpeg, raf,
+    video,
 };
 
 /// The fuzz crate, a workspace of its own (ADR 0037 §2).
@@ -220,8 +221,8 @@ fn cargo() -> String {
     std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned())
 }
 
-/// JPEG, TIFF and RAF, in both byte orders, with and without offset and sub-seconds
-/// (ADR 0037 §5).
+/// JPEG, TIFF and RAF, in both byte orders, with and without offset and sub-seconds, and
+/// MOV videos of both `mvhd` versions (ADR 0037 §5).
 fn capture_time_seeds() -> Vec<Seed> {
     let mut seeds = Vec::new();
     for (order_name, order) in [
@@ -237,6 +238,8 @@ fn capture_time_seeds() -> Vec<Seed> {
             seeds.push(seed("tiff", &suffix, tiff));
         }
     }
+    seeds.push(seed("video", "version-0", video(0, 3_875_090_709)));
+    seeds.push(seed("video", "version-1", video(1, 3_875_090_709)));
     seeds
 }
 
@@ -330,7 +333,7 @@ mod tests {
     fn every_capture_time_seed_has_its_own_name() {
         let seeds = capture_time_seeds();
         let names: HashSet<&str> = seeds.iter().map(|seed| seed.name.as_str()).collect();
-        assert_eq!(names.len(), 12);
+        assert_eq!(names.len(), 14);
         assert_eq!(names.len(), seeds.len());
     }
 

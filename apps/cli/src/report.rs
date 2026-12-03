@@ -279,7 +279,7 @@ pub(crate) fn file_line(report: &FileReport) -> String {
 }
 
 /// The note for a file dated by its modification time, with its leading space; empty
-/// for a file dated by a capture time (CLI-001.7, CLI-002.16).
+/// for a file dated by a capture time (CLI-001.7, CLI-031.1).
 pub(crate) fn dated_note(reason: Option<&NoCaptureTime>) -> String {
     reason
         .map(|reason| format!(" (dated by modification time: {reason})"))

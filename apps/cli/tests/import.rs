@@ -11,7 +11,7 @@ mod support;
 
 use std::fs;
 
-use metadata::testing::raf;
+use metadata::testing::{raf, video};
 use support::{
     COPIED_LINE, DEFAULT_TARGET, Folders, add_folder_nested_too_deep, has_line,
     has_line_starting_with, photo, stderr, stdout, summary_line,
@@ -19,6 +19,21 @@ use support::{
 
 const STOP: &str =
     "STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.";
+
+/// spec: CLI-031.2
+#[test]
+fn a_video_is_filed_by_its_creation_time() {
+    let folders = Folders::new();
+    folders.add("clip.MOV", &video(0, 3_871_276_200));
+
+    let output = folders.import(&[]);
+
+    assert!(
+        has_line(&output, "copied  clip.MOV -> 2026/2026-09-03/clip.MOV"),
+        "{}",
+        stdout(&output)
+    );
+}
 
 /// spec: CLI-001.1
 #[test]
