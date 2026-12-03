@@ -5,7 +5,7 @@
 
 [package]
 name = "metadata-fuzz"
-description = "Coverage-guided fuzz targets for the EXIF, XMP, YAML configuration and name template parsers"
+description = "Coverage-guided fuzz targets for the EXIF, XMP, YAML configuration, name template, counter file and mountinfo parsers"
 version = "0.1.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
@@ -19,6 +19,8 @@ cargo-fuzz = true
 layer = "tooling"
 
 [dependencies]
+adapter-mounts.workspace = true
+adapter-sequence-counters.workspace = true
 adapter-xmp.workspace = true
 adapter-yaml.workspace = true
 config.workspace = true
@@ -55,11 +57,27 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "counter_file"
+path = "fuzz_targets/counter_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mountinfo"
+path = "fuzz_targets/mountinfo.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 members = ["."]
 
 # Pinned once, as in the main workspace (ADR 0009).
 [workspace.dependencies]
+adapter-mounts = { path = "../crates/adapters/mounts" }
+adapter-sequence-counters = { path = "../crates/adapters/sequence-counters" }
 adapter-xmp = { path = "../crates/adapters/xmp" }
 adapter-yaml = { path = "../crates/adapters/yaml" }
 config = { path = "../crates/services/config" }

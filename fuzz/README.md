@@ -21,6 +21,8 @@ still check it.
 | `xmp` | `metadata::xmp::parse_xmp` with `adapter-xmp`; an accepted packet must read back the same after `serialize_xmp` (CORE-009, ADR 0039) |
 | `configuration` | `config::read` with `adapter-yaml`, for a file type with a key of every kind; an error must point inside the text (CORE-006.22) |
 | `name_template` | `naming::NameTemplate::parse`, and an accepted template rendered in both compatibility modes; a rendered path must stay inside the destination (IMPORT-001.21) |
+| `counter_file` | `adapter_sequence_counters::parse_counter_file`, the counter file of ADR 0029; a refused text must name a line of the input |
+| `mountinfo` | `adapter_mounts::mount_points`, the `/proc/self/mountinfo` reader; a line that is not proc(5) is skipped |
 
 ## Running
 
@@ -50,7 +52,8 @@ every pull request.
 
 ## Dependencies
 
-- `metadata`, `adapter-xmp`, `config`, `adapter-yaml`, `naming` and `domain` (its
+- `adapter-sequence-counters`, `adapter-mounts`, `metadata`,
+  `adapter-xmp`, `config`, `adapter-yaml`, `naming` and `domain` (its
   `ManualClock` and `LocalDateTime`)
 - `libfuzzer-sys` (ADR 0037), which builds libFuzzer's C++ sources and pulls in
   `arbitrary`; the targets take raw bytes and do not use it

@@ -7,7 +7,7 @@ use domain::CaptureTime;
 
 use crate::NoCaptureTime;
 use crate::source::{ByteSource, Failure, Reader, damaged};
-use crate::{jpeg, raf, tiff};
+use crate::{jpeg, raf, tiff, video};
 
 /// Enough bytes to tell the containers apart; the RAF magic is the longest.
 const MAGIC_LENGTH: u64 = 16;
@@ -53,6 +53,8 @@ pub(crate) fn capture_time(source: &mut dyn ByteSource) -> Result<CaptureTime, F
         raf::capture_time(&mut reader, file)
     } else if tiff::is_tiff(&magic) {
         tiff::capture_time(&mut reader, file)
+    } else if video::is_video(&magic) {
+        video::capture_time(&mut reader, file)
     } else {
         Err(NoCaptureTime::FormatNotRead.into())
     }

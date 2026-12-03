@@ -3,7 +3,7 @@
 
 //! The template step and the job code prompt of the guided import (CLI-002).
 
-use crate::shown;
+use crate::{report, shown};
 use devices::Device;
 use import::{FilePlan, JobCode, PlannedRun, SourceScan};
 use naming::{NameTemplate, TemplateError};
@@ -162,9 +162,10 @@ impl Dialog<'_> {
             } else {
                 ""
             };
+            let dated = report::dated_note(file.no_capture_time.as_ref());
             let line = match &file.planned {
                 Ok(FilePlan::Named(planned)) => match &planned.target {
-                    Ok(target) => format!("  {source} -> {target}{mark}"),
+                    Ok(target) => format!("  {source} -> {target}{dated}{mark}"),
                     Err(error) => format!("  {source} -> cannot be named: {error}"),
                 },
                 // A preview names every file, so this is not reached.

@@ -15,6 +15,7 @@ use std::process::Command;
 
 use metadata::testing::{
     ByteOrder, DATE_TIME_ORIGINAL, OFFSET_TIME_ORIGINAL, SUB_SEC_TIME_ORIGINAL, Tiff, jpeg, raf,
+    video,
 };
 
 /// The fuzz crate, a workspace of its own (ADR 0037 §2).
@@ -37,7 +38,7 @@ struct Target {
     seeds: fn(&Path) -> Result<Vec<Seed>, String>,
 }
 
-const TARGETS: [Target; 4] = [
+const TARGETS: [Target; 6] = [
     Target {
         name: "capture_time",
         seeds: |_| Ok(capture_time_seeds()),
@@ -54,6 +55,36 @@ const TARGETS: [Target; 4] = [
         name: "name_template",
         seeds: |_| Ok(text_seeds("template", &NAME_TEMPLATE_SEEDS)),
     },
+    Target {
+        name: "counter_file",
+        seeds: |_| Ok(text_seeds("counters", &COUNTER_FILE_SEEDS)),
+    },
+    Target {
+        name: "mountinfo",
+        seeds: |_| Ok(text_seeds("mountinfo", &MOUNTINFO_SEEDS)),
+    },
+];
+
+/// Counter files of ADR 0029: every key, a comment, and a broken value.
+const COUNTER_FILE_SEEDS: [(&str, &str); 3] = [
+    (
+        "every-key",
+        "format_version=1\nimported_today_date=2026-10-17\nimported_today_last=12\nstored_last=345\n",
+    ),
+    ("comment", "# counters\nformat_version=1\nstored_last=1\n"),
+    ("broken", "format_version=1\nstored_last=1000000\n"),
+];
+
+/// Lines of proc(5): a plain mount, an escaped space and optional fields.
+const MOUNTINFO_SEEDS: [(&str, &str); 2] = [
+    (
+        "plain",
+        "36 35 98:0 /mnt1 /mnt2 rw,noatime master:1 - ext3 /dev/root rw,errors=continue\n",
+    ),
+    (
+        "escaped-space",
+        "40 35 8:17 / /run/media/andy/MY\\040CARD rw shared:2 - vfat /dev/sdb1 rw\n",
+    ),
 ];
 
 /// A file of every key kind of the `configuration` target, and the refused YAML
@@ -190,8 +221,8 @@ fn cargo() -> String {
     std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned())
 }
 
-/// JPEG, TIFF and RAF, in both byte orders, with and without offset and sub-seconds
-/// (ADR 0037 §5).
+/// JPEG, TIFF and RAF, in both byte orders, with and without offset and sub-seconds, and
+/// MOV videos of both `mvhd` versions (ADR 0037 §5).
 fn capture_time_seeds() -> Vec<Seed> {
     let mut seeds = Vec::new();
     for (order_name, order) in [
@@ -207,6 +238,8 @@ fn capture_time_seeds() -> Vec<Seed> {
             seeds.push(seed("tiff", &suffix, tiff));
         }
     }
+    seeds.push(seed("video", "version-0", video(0, 3_875_090_709)));
+    seeds.push(seed("video", "version-1", video(1, 3_875_090_709)));
     seeds
 }
 
@@ -300,7 +333,7 @@ mod tests {
     fn every_capture_time_seed_has_its_own_name() {
         let seeds = capture_time_seeds();
         let names: HashSet<&str> = seeds.iter().map(|seed| seed.name.as_str()).collect();
-        assert_eq!(names.len(), 12);
+        assert_eq!(names.len(), 14);
         assert_eq!(names.len(), seeds.len());
     }
 

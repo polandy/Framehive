@@ -17,10 +17,11 @@ use crate::source::{ByteSource, Failure};
 
 /// The extensions of the formats in the CORE-005 table, in lower case. A file with
 /// any other extension is not opened.
-const READ_EXTENSIONS: [&str; 21] = [
+const READ_EXTENSIONS: [&str; 24] = [
     "jpg", "jpeg", "mpo", // JPEG
     "dng", "cr2", "nef", "nrw", "arw", "sr2", "pef", "orf", "rw2", "3fr", "dcr", "fff", "iiq",
     "mef", "mos", "srw", "tif", "tiff", // TIFF-based
+    "mov", "mp4", "m4v", // video
 ];
 const RAF_EXTENSION: &str = "raf";
 
@@ -173,11 +174,11 @@ mod tests {
     #[test]
     fn extensions_are_compared_in_any_case() {
         for read in [
-            "a.jpg", "a.JPG", "a.Jpeg", "a.RAF", "a.raf", "a.NEF", "a.3FR",
+            "a.jpg", "a.JPG", "a.Jpeg", "a.RAF", "a.raf", "a.NEF", "a.3FR", "a.MOV", "a.mp4",
         ] {
             assert!(is_read(Path::new(read)), "{read}");
         }
-        for not_read in ["a.MOV", "a.CR3", "a.HIF", "a.png", "jpg", "a", "a.jpg.xmp"] {
+        for not_read in ["a.avi", "a.CR3", "a.HIF", "a.png", "jpg", "a", "a.jpg.xmp"] {
             assert!(!is_read(Path::new(not_read)), "{not_read}");
         }
     }

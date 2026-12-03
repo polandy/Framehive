@@ -22,6 +22,7 @@ mod source;
 pub mod testing;
 mod tiff;
 mod values;
+mod video;
 pub mod xmp;
 
 pub use camera_model::camera_model_from_bytes;
