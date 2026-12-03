@@ -31,7 +31,7 @@ fn tiff() -> Vec<u8> {
 #[test]
 fn formats_not_in_the_table_are_not_opened() {
     let file_system = CountingFileSystem::new();
-    for name in ["/card/clip.MOV", "/card/IMG_0001.CR3", "/card/photo.HIF"] {
+    for name in ["/card/photo.PNG", "/card/IMG_0001.CR3", "/card/photo.HIF"] {
         // TIFF content, so only the extension keeps the file from being read.
         file_system.add_file(Path::new(name), &tiff());
 

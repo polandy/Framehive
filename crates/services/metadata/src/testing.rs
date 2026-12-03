@@ -249,3 +249,45 @@ pub fn raf(embedded_jpeg: &[u8]) -> Vec<u8> {
     bytes.extend(embedded_jpeg);
     bytes
 }
+
+/// An ISO base media box of `kind` around `content`.
+///
+/// A box longer than 4 GiB gets the largest size field.
+#[must_use]
+pub fn media_box(kind: &[u8; 4], content: &[u8]) -> Vec<u8> {
+    let size = u32::try_from(content.len() + 8).unwrap_or(u32::MAX);
+    let mut bytes = size.to_be_bytes().to_vec();
+    bytes.extend(kind);
+    bytes.extend(content);
+    bytes
+}
+
+/// A movie with `ftyp`, a little media data and a `moov` box with an `mvhd` of
+/// `version` 0 or 1 whose creation time is `creation_seconds` after 1904-01-01 UTC.
+///
+/// A version 0 time beyond 32 bits is cut to the largest value; any other version
+/// than 0 writes the 64-bit form.
+#[must_use]
+pub fn video(version: u8, creation_seconds: u64) -> Vec<u8> {
+    video_with_media(version, creation_seconds, 64)
+}
+
+/// Like [`video`], with `media_length` bytes of media data before the `moov` box.
+///
+#[must_use]
+pub fn video_with_media(version: u8, creation_seconds: u64, media_length: usize) -> Vec<u8> {
+    let mut mvhd = vec![version, 0, 0, 0];
+    if version == 0 {
+        let seconds = u32::try_from(creation_seconds).unwrap_or(u32::MAX);
+        mvhd.extend(seconds.to_be_bytes());
+        mvhd.extend([0; 4]);
+    } else {
+        mvhd.extend(creation_seconds.to_be_bytes());
+        mvhd.extend([0; 8]);
+    }
+    mvhd.extend([0; 80]);
+    let mut bytes = media_box(b"ftyp", b"qt  \0\0\0\0qt  ");
+    bytes.extend(media_box(b"mdat", &vec![0xA5; media_length]));
+    bytes.extend(media_box(b"moov", &media_box(b"mvhd", &mvhd)));
+    bytes
+}

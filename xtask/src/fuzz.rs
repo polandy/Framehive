@@ -37,7 +37,7 @@ struct Target {
     seeds: fn(&Path) -> Result<Vec<Seed>, String>,
 }
 
-const TARGETS: [Target; 4] = [
+const TARGETS: [Target; 6] = [
     Target {
         name: "capture_time",
         seeds: |_| Ok(capture_time_seeds()),
@@ -54,6 +54,36 @@ const TARGETS: [Target; 4] = [
         name: "name_template",
         seeds: |_| Ok(text_seeds("template", &NAME_TEMPLATE_SEEDS)),
     },
+    Target {
+        name: "counter_file",
+        seeds: |_| Ok(text_seeds("counters", &COUNTER_FILE_SEEDS)),
+    },
+    Target {
+        name: "mountinfo",
+        seeds: |_| Ok(text_seeds("mountinfo", &MOUNTINFO_SEEDS)),
+    },
+];
+
+/// Counter files of ADR 0029: every key, a comment, and a broken value.
+const COUNTER_FILE_SEEDS: [(&str, &str); 3] = [
+    (
+        "every-key",
+        "format_version=1\nimported_today_date=2026-10-17\nimported_today_last=12\nstored_last=345\n",
+    ),
+    ("comment", "# counters\nformat_version=1\nstored_last=1\n"),
+    ("broken", "format_version=1\nstored_last=1000000\n"),
+];
+
+/// Lines of proc(5): a plain mount, an escaped space and optional fields.
+const MOUNTINFO_SEEDS: [(&str, &str); 2] = [
+    (
+        "plain",
+        "36 35 98:0 /mnt1 /mnt2 rw,noatime master:1 - ext3 /dev/root rw,errors=continue\n",
+    ),
+    (
+        "escaped-space",
+        "40 35 8:17 / /run/media/andy/MY\\040CARD rw shared:2 - vfat /dev/sdb1 rw\n",
+    ),
 ];
 
 /// A file of every key kind of the `configuration` target, and the refused YAML

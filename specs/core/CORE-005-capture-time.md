@@ -25,13 +25,20 @@ The EXIF data is found as follows (ADR 0021):
 | JPEG, MPO | The first `APP1` segment with the `Exif` header |
 | TIFF-based files: DNG, CR2, NEF, NRW, ARW, SR2, PEF, ORF, RW2, 3FR, DCR, FFF, IIQ, MEF, MOS, SRW, TIFF | The file's own IFDs, in either byte order |
 | RAF | The embedded JPEG |
+| MOV, MP4, M4V | The creation time in the `mvhd` box of the `moov` box |
+
+A video has no EXIF. Its capture time is the creation time of the movie header (`mvhd`,
+ISO/IEC 14496-12): seconds since 1904-01-01 UTC. It is read as a UTC time, with the
+offset +00:00, so a clip shot late in the evening east of Greenwich is dated by the
+next UTC day. A creation time of zero means "unknown" ("no capture time"). Only the
+box headers on the way to `mvhd` are read, never the media data.
 
 Only `DateTimeOriginal` gives a capture time. The EXIF `DateTime` tag records when the
 file was last changed, and `DateTimeDigitized` when it was digitized; neither is used.
 
 A file has no capture time when:
 
-- its format is not in the table (for example videos, CR3, HEIF, PNG) ("format not
+- its format is not in the table (for example CR3, HEIF, PNG) ("format not
   read"),
 - it has no `DateTimeOriginal` ("no capture time"),
 - the value is blank or all zeros, which EXIF uses for "unknown" ("no capture time"),
@@ -100,7 +107,7 @@ Invalid sub-seconds or offsets are ignored; the date and time are still used.
   without a crash
 
 ### CORE-005.10 – Formats that are not read
-- **Given** `clip.MOV`, `IMG_0001.CR3` and `photo.HIF`
+- **Given** `photo.PNG`, `IMG_0001.CR3` and `photo.HIF`
 - **When** their capture times are read
 - **Then** each has none, with the reason "format not read", and their content is not
   read
@@ -133,11 +140,34 @@ Invalid sub-seconds or offsets are ignored; the date and time are still used.
   shifted it) and its JPEG 2015-08-10 04:41:56.33, both without an offset; the `_MG_` CR2
   and JPEG of `canon/eos-7d-v2/` give 2014-10-16 15:58:05.00, without an offset
 
+### CORE-005.15 – Capture time of a video
+- **Given** `clip.MOV` and `clip.MP4`, one with a version 0 and one with a version 1
+  `mvhd`, both created at 2026-10-17 14:05:09 UTC, and `MVI_0001.mov` in lower case
+- **When** their capture times are read
+- **Then** each is 2026-10-17 14:05:09 with the offset +00:00
+
+### CORE-005.16 – A video without a creation time
+- **Given** a MOV whose `mvhd` creation time is zero, one without a `moov` box, and
+  one without an `mvhd` box
+- **When** their capture times are read
+- **Then** each has none, with the reason "no capture time"
+
+### CORE-005.17 – A damaged video
+- **Given** a MOV whose box size points outside the file, one whose `mvhd` is cut off,
+  and one with a box size smaller than its header
+- **When** their capture times are read
+- **Then** each has none, with a reason starting with "damaged", and reading ends
+  without a crash
+
+### CORE-005.18 – A large video is not read in full
+- **Given** a 50 MB MP4 with its `moov` box after the media data
+- **When** its capture time is read
+- **Then** at most 1 MB of it is read
+
 ## Out of scope
 
 - Other EXIF fields, maker notes and GPS: CORE-001, CORE-003, CORE-004.
-- Capture times from video containers, CR3, HEIF and the other formats not in the
-  table: later specs.
+- Capture times from CR3, HEIF and the other formats not in the table: later specs.
 - Capture times from XMP (sidecar or embedded) and their reconciliation with EXIF per
   MWG: the metadata spec.
 - Camera time correction (N15): its own spec.
@@ -156,3 +186,4 @@ Invalid sub-seconds or offsets are ignored; the date and time are still used.
 | 2026-10-31 | Implemented in the `metadata` service, with `LocalDateTime` and `CaptureTime` in `domain` |
 | 2026-11-09 | CORE-005.13 added and implemented: the owner's Canon EOS 350D DNG and JPEG |
 | 2026-11-09 | CORE-005.14 added and implemented: the owner's X-T2, X-T5 and EOS 7D files |
+| 2026-12-03 | Videos: the `mvhd` creation time (CORE-005.15 to .18) |

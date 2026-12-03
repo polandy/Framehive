@@ -253,6 +253,25 @@ fn the_preview_shows_the_first_five_files() {
     );
 }
 
+/// spec: CLI-002.16
+#[test]
+fn the_preview_marks_a_file_dated_by_modification_time() {
+    let machine = remembering(None, &[]);
+    machine.set_cards(&["EOS_DIGITAL"]);
+    machine.add_to_card("DCIM/100_FUJI/scan.PNG", b"scan");
+
+    let run = successful(machine.run(&["1", "n"]));
+
+    assert!(
+        run.output.contains("scan.PNG -> 2026/")
+            && run
+                .output
+                .contains(".PNG (dated by modification time: format not read)\n"),
+        "{}",
+        run.output
+    );
+}
+
 /// spec: CLI-002.11
 #[test]
 fn a_template_without_job_asks_for_no_job_code() {

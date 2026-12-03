@@ -39,7 +39,7 @@ fn a_preset_is_previewed_and_remembered() {
         transcript.output.contains(&format!(
             "Reading EOS_DIGITAL…\n{PRESETS}3\n\
          Preview with the first 1 files of EOS_DIGITAL:\n\
-         \x20 DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10/20261017_0001.RAF\n\
+         \x20 DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10/20261017_0001.RAF (dated by modification time: format not read)\n\
          Use this template? [Y/n]: y\n"
         )),
         "{}",
@@ -98,12 +98,30 @@ fn the_preview_shows_the_first_five_files() {
     assert!(transcript.output.contains(
         "Preview with the first 5 files of EOS_DIGITAL:\n\
          \x20 DCIM/100_FUJI/ABC.RAF -> cannot be named: {number:4} needs an image number, but \"ABC\" does not end in a digit\n\
-         \x20 DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10/20261017_0001.RAF\n\
-         \x20 DCIM/100_FUJI/DSCF0002.RAF -> 2026/2026-10/20261017_0002.RAF\n\
-         \x20 DCIM/100_FUJI/DSCF0003.RAF -> 2026/2026-10/20261017_0003.RAF\n\
-         \x20 DCIM/100_FUJI/DSCF0004.RAF -> 2026/2026-10/20261017_0004.RAF\n\
+         \x20 DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10/20261017_0001.RAF (dated by modification time: format not read)\n\
+         \x20 DCIM/100_FUJI/DSCF0002.RAF -> 2026/2026-10/20261017_0002.RAF (dated by modification time: format not read)\n\
+         \x20 DCIM/100_FUJI/DSCF0003.RAF -> 2026/2026-10/20261017_0003.RAF (dated by modification time: format not read)\n\
+         \x20 DCIM/100_FUJI/DSCF0004.RAF -> 2026/2026-10/20261017_0004.RAF (dated by modification time: format not read)\n\
          Use this template?"
     ), "{}", transcript.output);
+}
+
+/// spec: CLI-002.16
+#[test]
+fn the_preview_marks_a_file_dated_by_modification_time() {
+    let harness = with_card(None, &[]);
+    harness.add_file("EOS_DIGITAL", "DCIM/100_FUJI/scan.jpg", b"scan", OCTOBER_17);
+
+    let transcript = harness.run(vec![Step::Line("1")]);
+
+    assert!(
+        transcript.output.contains(
+            "  DCIM/100_FUJI/scan.jpg -> 2026/2026-10-17/scan.jpg \
+             (dated by modification time: format not read)\n"
+        ),
+        "{}",
+        transcript.output
+    );
 }
 
 /// spec: CLI-002.11
@@ -183,7 +201,7 @@ fn a_template_with_a_job_code_is_previewed_with_a_placeholder_job_code() {
     assert!(
         transcript
             .output
-            .contains("DSCF0001.RAF -> 2026/2026-10-17_job-code/DSCF0001.RAF\n"),
+            .contains("DSCF0001.RAF -> 2026/2026-10-17_job-code/DSCF0001.RAF (dated by modification time: format not read)\n"),
         "{}",
         transcript.output
     );
