@@ -91,8 +91,8 @@ fn report_not_started(not_started: &NotStarted) {
 fn import(arguments: &ImportArguments) -> Result<SourceResults, NotStarted> {
     let locations = locations(arguments)?;
     let profile = arguments.profile.as_deref().map(load_profile).transpose()?;
-    let configuration = process_configuration()?;
     let state_folder = process_state_folder()?;
+    let configuration = process_configuration()?;
     import_with(
         arguments,
         &locations,
