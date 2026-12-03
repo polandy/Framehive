@@ -12,7 +12,7 @@ use std::thread;
 use std::time::Duration;
 
 use adapter_fs::StdFileSystem;
-use files::{Cameras, FileSystem, FreeSpace};
+use files::{Cameras, FileSystem, FreeSpace, PlainReason};
 use import::{
     CAMERA_FORMAT_READINESS_NOTE, Configuration, DryRunMemory, ImportJob, ImportJobReports,
     ImportJobSettings, ImportPorts, ImportProfile, ImportSettings, ImportSummary, OwnSource,
@@ -360,6 +360,11 @@ pub(super) fn start_error(error: RunError, folders: &Folders) -> NotStarted {
         RunError::DestinationNotCreated(not_created) => {
             NotStarted::from(folders.not_created_message(not_created))
         }
+        RunError::DestinationNotWritable(not_writable) => NotStarted::from(format!(
+            "the destination {} cannot be written to: {}",
+            folders.shown(&not_writable.destination).display(),
+            PlainReason(&not_writable.error)
+        )),
         error => NotStarted::from(error.to_string()),
     }
 }

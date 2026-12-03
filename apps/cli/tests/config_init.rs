@@ -76,12 +76,9 @@ fn config_init_keeps_an_existing_example() {
 
     assert_eq!(fs::read_to_string(&example).unwrap(), "# mine");
     assert_eq!(
-        stderr(&output),
-        format!(
-            "error: {} exists already; nothing was written\n",
-            example.display()
-        )
+        stdout(&output),
+        format!("Already set up: {}\n", example.display())
     );
-    assert!(stdout(&output).is_empty());
-    assert_eq!(output.status.code(), Some(1));
+    assert!(stderr(&output).is_empty());
+    assert_eq!(output.status.code(), Some(0));
 }

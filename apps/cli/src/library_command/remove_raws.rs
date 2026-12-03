@@ -7,7 +7,7 @@
 use std::io::{BufRead, Write};
 use std::path::Path;
 
-use files::Trash;
+use files::{EntryKind, Trash};
 use library::{ChangeReason, LibraryAsset, RemoveRawsPlan, RemoveRawsReport, RemoveRawsTotals};
 use metadata::xmp::SidecarFiles;
 
@@ -55,6 +55,9 @@ pub(crate) fn remove_raws(
     };
     let plan = RemoveRawsPlan::new(&library_folder.assets);
     write_summary(terminal.output, &plan);
+    if library_folder.assets.is_empty() {
+        write_subfolders_note(terminal.output, sidecars, folder);
+    }
     let files = plan.totals().files;
     if dry_run {
         for file in plan.files() {
@@ -94,6 +97,26 @@ pub(crate) fn remove_raws(
         0
     } else {
         FILES_FAILED
+    }
+}
+
+/// Says how many subfolders `folder` has when it holds no asset itself, since Remove RAWs
+/// does not look into them.
+fn write_subfolders_note(output: &mut dyn Write, sidecars: SidecarFiles<'_>, folder: &Path) {
+    // A folder that cannot be listed again has no note; it was read a moment ago.
+    let subfolders = sidecars.files.list_folder(folder).map_or(0, |entries| {
+        entries
+            .iter()
+            .filter(|entry| entry.kind == EntryKind::Folder)
+            .count()
+    });
+    if subfolders > 0 {
+        let verb = if subfolders == 1 { "was" } else { "were" };
+        let line = format!(
+            "No assets in this folder itself; {} {verb} not looked at.",
+            counted(subfolders, "subfolder")
+        );
+        write_line(output, &line);
     }
 }
 

@@ -28,10 +28,11 @@ A diagnostic line has the level, the spans it was written in with their fields, 
 place in the code and the message with its fields, and no time:
 
 ```
- INFO import_job{source=/card}:file{path=DSCF0001.RAF}: import::run: file done outcome=Copied { … }
+ INFO import_job{source=/card}:file{path=DSCF0001.RAF}: import::run: file done outcome=copied
 ```
 
-Diagnostic lines go to standard error only; the report on standard output, the
+A field is written the way a message shows it (`Display`), never as a Rust `Debug`
+structure. Diagnostic lines go to standard error only; the report on standard output, the
 `error:` and `hint:` lines and the exit codes are the same with and without `--verbose`.
 
 ## Acceptance criteria
@@ -57,7 +58,7 @@ Diagnostic lines go to standard error only; the report on standard output, the
 - **When** `framehive import <source> <destination> --verbose` runs
 - **Then** standard error has an information line in the spans
   `import_job{source=<source>}:file{path=DSCF0001.RAF}` with `file done` and
-  `outcome=Copied`, and a line `import job done end=Finished`; standard output has
+  `outcome=copied`, and a line `import job finished`; standard output has
   no diagnostic line, and the exit code is 0
 
 ### CLI-021.5 – --verbose works before the subcommand

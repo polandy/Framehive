@@ -84,6 +84,15 @@ backup:
   # sidecar_naming: original_with_extension
 "#;
 
+/// What `config init` found or did.
+#[derive(Debug, PartialEq, Eq)]
+enum Initialized {
+    /// The example profile was written to this path.
+    Written(PathBuf),
+    /// The example profile exists at this path; nothing was written.
+    AlreadySetUp(PathBuf),
+}
+
 /// The file name of the example profile.
 const EXAMPLE_FILE: &str = "example.yaml";
 
@@ -98,9 +107,13 @@ pub(crate) fn run_config_init() -> ExitCode {
     };
     let profiles = profiles_folder(&folder);
     match write_example(&StdFileSystem::new(), &profiles, process::id()) {
-        Ok(path) => {
+        Ok(initialized) => {
+            let line = match initialized {
+                Initialized::Written(path) => format!("wrote {}", path.display()),
+                Initialized::AlreadySetUp(path) => format!("Already set up: {}", path.display()),
+            };
             // Nothing more can be reported when standard output is gone.
-            let _ = writeln!(io::stdout().lock(), "wrote {}", path.display());
+            let _ = writeln!(io::stdout().lock(), "{line}");
             ExitCode::SUCCESS
         }
         Err(message) => {
@@ -111,22 +124,20 @@ pub(crate) fn run_config_init() -> ExitCode {
 }
 
 /// Writes the example profile into `profiles`, creating missing folders, and returns
-/// its path. An existing file is never replaced: the file is written as
-/// `<file>.<process_id>.part` and renamed without replacing. The process ID keeps
+/// its path, or that it exists already. An existing file is never replaced: the file is
+/// written as `<file>.<process_id>.part` and renamed without replacing. The process ID keeps
 /// overlapping invocations apart: with one shared `.part` name, a second one would
 /// truncate the file that the first one had just linked to the example's name.
 ///
 /// # Errors
 ///
-/// Returns the message of CLI-020 when the file exists or a folder or the file cannot
-/// be written.
+/// Returns the message of CLI-020 when a folder or the file cannot be written.
 fn write_example(
     file_system: &dyn FileSystem,
     profiles: &Path,
     process_id: u32,
-) -> Result<PathBuf, String> {
+) -> Result<Initialized, String> {
     let path = profiles.join(EXAMPLE_FILE);
-    let exists = || format!("{} exists already; nothing was written", path.display());
     create_folders(file_system, profiles).map_err(|error| {
         format!(
             "the folder {} cannot be created: {}",
@@ -142,7 +153,7 @@ fn write_example(
         )
     };
     if file_system.entry(&path).map_err(cannot_write)?.is_some() {
-        return Err(exists());
+        return Ok(Initialized::AlreadySetUp(path));
     }
     let part = part_path(&path, process_id);
     write_part(file_system, &part).map_err(cannot_write)?;
@@ -151,15 +162,14 @@ fn write_example(
         Err(error) => {
             // The `.part` file is ours; nothing more can be done when it stays.
             let _ = file_system.remove_file(&part);
-            return Err(if error.kind() == io::ErrorKind::AlreadyExists {
-                exists()
-            } else {
-                cannot_write(error)
-            });
+            if error.kind() == io::ErrorKind::AlreadyExists {
+                return Ok(Initialized::AlreadySetUp(path));
+            }
+            return Err(cannot_write(error));
         }
     }
     file_system.sync_folder(profiles).map_err(cannot_write)?;
-    Ok(path)
+    Ok(Initialized::Written(path))
 }
 
 fn part_path(path: &Path, process_id: u32) -> PathBuf {
@@ -194,7 +204,7 @@ mod tests {
 
         let path = write_example(&file_system, Path::new(PROFILES), 8);
 
-        assert_eq!(path, Ok(example.clone()));
+        assert_eq!(path, Ok(Initialized::Written(example.clone())));
         assert_eq!(
             file_system.content(&other_part),
             Some(b"# other run".to_vec())

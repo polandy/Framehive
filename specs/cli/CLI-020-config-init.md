@@ -20,8 +20,8 @@ Writes the example profile `<configuration folder>/profiles/example.yaml`, with 
 configuration folder of CLI-010, creating missing folders, prints `wrote <path>` and
 exits with 0. The example has every key of IMPORT-011 and IMPORT-019, each with a
 comment that explains it and names its default, and the `yaml-language-server` line of
-IMPORT-011. When the file exists, nothing is written, standard error gets `error: <path>
-exists already; nothing was written`, and the exit code is 1. A folder or the file that
+IMPORT-011. When the file exists, nothing is written, standard output has `Already set up: <path>`,
+and the exit code is 0, so a script can run `config init` again. A folder or the file that
 cannot be written gives exit code 1 and `error: the folder <path> cannot be created:
 <reason>` or `error: <path> cannot be written: <reason>`, the reason in the words of
 CLI-019.
@@ -38,8 +38,8 @@ CLI-019.
 ### CLI-020.2 – `config init` keeps an existing example
 - **Given** a `profiles/example.yaml` with the text `# mine`
 - **When** `framehive config init` runs
-- **Then** the file still holds `# mine`, standard error has `error: <path> exists
-  already; nothing was written`, and the exit code is 1
+- **Then** the file still holds `# mine`, standard output is `Already set up: <path>`,
+  standard error is empty, and the exit code is 0
 
 ## Out of scope
 
@@ -51,3 +51,4 @@ CLI-019.
 | Date | Change |
 |---|---|
 | 2026-11-19 | Moved from CLI-010.15 and CLI-010.16 without a change in behaviour (review E26) |
+| 2026-12-03 | An existing example is not an error: `Already set up: <path>` and exit code 0 |

@@ -15,7 +15,7 @@ use metadata::xmp::XmlSyntax;
 use naming::SequenceCounters;
 
 use crate::backup::BackupCounts;
-use crate::destinations::{check_destinations, create_destinations};
+use crate::destinations::{check_destinations, check_writable, create_destinations};
 use crate::free_space::{FreeSpaceUnknown, NotEnoughSpace};
 use crate::report::{FileError, ImportSummary, ProgressSink, RunError};
 use crate::scan::{FoundFile, LeftOut, SourceScan, scan_source};
@@ -112,6 +112,9 @@ pub struct RunFile {
     pub found: FoundFile,
     /// Why the file has no capture time, when it is dated by its modification time.
     pub no_capture_time: Option<NoCaptureTime>,
+    /// Whether the import history holds a verified copy of the file at the import
+    /// destination (IMPORT-009).
+    pub imported_before: bool,
     /// The file's entry in the import plan, or that it is imported before, or why the
     /// file could not be dated or looked up.
     pub planned: Result<FilePlan, FileError>,
@@ -199,7 +202,7 @@ impl<'a> ImportRun<'a> {
             settings.destination,
         )?;
         steps.scan_finished(&scan);
-        let plan = self.plan_at(settings, scan.files, scan.left_out, import_time)?;
+        let plan = self.plan_at(settings, scan.files, scan.left_out, import_time, false)?;
         let plan = self.start(settings, plan)?;
         Ok(self.execute_steps(settings, plan, steps))
     }
@@ -243,7 +246,13 @@ impl<'a> ImportRun<'a> {
         settings.check_templates()?;
         let import_time = self.import_time()?;
         let selected = scan.files[..count.min(scan.files.len())].to_vec();
-        self.plan_at(settings, selected, scan.left_out.clone(), import_time)
+        self.plan_at(
+            settings,
+            selected,
+            scan.left_out.clone(),
+            import_time,
+            false,
+        )
     }
 
     /// Starts the import of `plan`: reserves its sequence numbers before the first
@@ -262,6 +271,7 @@ impl<'a> ImportRun<'a> {
     /// [`RunError::VideoBackupDestination`] if a destination is invalid,
     /// [`RunError::NotEnoughSpace`] if a file system is short,
     /// [`RunError::DestinationNotCreated`] if a missing destination cannot be created,
+    /// [`RunError::DestinationNotWritable`] if a destination cannot be written to,
     /// and
     /// [`RunError::Sequence`] if the persisted counters cannot be read or
     /// stored, or the numbers do not fit the template; then nothing is reserved and
@@ -292,6 +302,7 @@ impl<'a> ImportRun<'a> {
             return Ok(plan);
         }
         create_destinations(self.file_system, settings)?;
+        check_writable(self.file_system, settings)?;
         let mut plan = self.reserve(settings, plan)?;
         plan.recorded = Some(self.start_recorded_run(settings)?);
         Ok(plan)
@@ -358,7 +369,7 @@ impl<'a> ImportRun<'a> {
             for counts in &mut backups {
                 counts.count(report.backups.iter());
             }
-            tracing::info!(outcome = ?report.outcome, "file done");
+            tracing::info!(outcome = %report.outcome.name(), "file done");
             steps.file_finished(report);
             if let Err(error) = recorded {
                 history_error = Some(error);

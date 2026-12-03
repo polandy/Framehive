@@ -149,8 +149,46 @@ fn last_is_the_run_with_the_highest_number() {
     let output = folders.import_log(&["last"]);
 
     assert_eq!(lines(&output)[0], "run 2", "{}", stdout(&output));
-    assert!(stdout(&output).ends_with("\nNo copies recorded.\n"));
+    assert!(stdout(&output).contains("\nNo copies recorded.\n"));
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+}
+
+/// spec: CLI-009.18
+#[test]
+fn last_after_an_empty_run_names_the_last_run_with_copies() {
+    let folders = Folders::new();
+    folders.add_raf();
+    folders.import(&[]);
+    folders.import(&[]);
+
+    let output = folders.import_log(&["last"]);
+
+    let last_line = lines(&output).last().cloned().unwrap_or_default();
+    assert!(
+        last_line.starts_with("Last run with copies: "),
+        "{}",
+        stdout(&output)
+    );
+    assert!(
+        last_line.ends_with("(framehive import-log 1)"),
+        "{last_line}"
+    );
+}
+
+/// spec: CLI-009.18
+#[test]
+fn last_with_copies_has_no_last_run_line() {
+    let folders = Folders::new();
+    folders.add_raf();
+    folders.import(&[]);
+
+    let output = folders.import_log(&["last"]);
+
+    assert!(
+        !stdout(&output).contains("Last run with copies"),
+        "{}",
+        stdout(&output)
+    );
 }
 
 /// spec: CLI-009.6

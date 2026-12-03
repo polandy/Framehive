@@ -10,8 +10,8 @@ use crate::shown;
 use devices::Device;
 use domain::LocalDateTime;
 use import::{
-    BackupDestinationProblem, ImportMetadata, ImportRun, ImportSettings, PlannedRun, SpaceShortage,
-    check_backup_destinations,
+    BackupDestinationProblem, FilePlan, ImportMetadata, ImportRun, ImportSettings, PlannedRun,
+    SpaceShortage, check_backup_destinations,
 };
 
 use super::dialog::{Dialog, Stop};
@@ -44,9 +44,9 @@ impl Dialog<'_> {
             .map(|dates| format!(", captured {dates}"))
             .unwrap_or_default();
         self.say(&format!(
-            "{}: {} files, {}{captured}",
+            "{}: {}, {}{captured}",
             card.name(),
-            files.len(),
+            counts_text(plan),
             size_text(bytes)
         ));
         self.say(&format!(
@@ -178,6 +178,36 @@ fn space_blockers(shortages: &[SpaceShortage]) -> Vec<String> {
             )
         })
         .collect()
+}
+
+/// How many files the plan holds: `3 files`, or with files imported before or left out
+/// `12 files (0 new, 12 imported before), 1 left out` (CLI-003).
+fn counts_text(plan: &PlannedRun) -> String {
+    let total = plan.files().len();
+    let imported_before = imported_before(plan);
+    let history = if imported_before > 0 {
+        format!(
+            " ({} new, {imported_before} imported before)",
+            total - imported_before
+        )
+    } else {
+        String::new()
+    };
+    let left_out = plan.left_out().len();
+    let left_out = if left_out > 0 {
+        format!(", {left_out} left out")
+    } else {
+        String::new()
+    };
+    format!("{total} files{history}{left_out}")
+}
+
+/// The files of `plan` that the import history knows.
+pub(super) fn imported_before(plan: &PlannedRun) -> usize {
+    plan.files()
+        .iter()
+        .filter(|file| matches!(file.planned, Ok(FilePlan::ImportedBefore { .. })))
+        .count()
 }
 
 /// `2026-10-17 to 2026-10-19`, or one date, for the planned files with a date.

@@ -18,9 +18,14 @@ use super::dialog::{Dialog, Interrupted, Stop};
 use super::error_lines::{plan_error_line, start_error_line};
 use super::progress::{ImportContext, LazyProgress};
 use super::source::Source;
-use super::summary::Action;
+use super::summary::{Action, imported_before};
 use crate::JOB_ENDED_UNEXPECTEDLY;
 use crate::report::ReportPrinter;
+
+/// Whether every file of `plan` was imported before.
+fn nothing_new(plan: &PlannedRun) -> bool {
+    !plan.files().is_empty() && imported_before(plan) == plan.files().len()
+}
 
 /// What the dialog has chosen for an import, owned so the dialog stays free to ask.
 struct Chosen {
@@ -146,6 +151,9 @@ impl Dialog<'_> {
             for blocker in &blockers {
                 self.say(blocker);
             }
+            if nothing_new(&plan) && !self.ask_check_backups(card, &settings)? {
+                return Ok(false);
+            }
             match self.summary_action(card, chosen.template.uses_job_code(), &blockers)? {
                 Action::Import => match self.import(source, &settings, plan, &warned) {
                     Imported::NotStarted => {}
@@ -167,6 +175,24 @@ impl Dialog<'_> {
                 Action::Backup => self.ask_backups()?,
             }
         }
+    }
+
+    /// With nothing new on the card, asks whether to check the backups anyway; without
+    /// backup destinations there is nothing to check and the answer is no (CLI-003).
+    fn ask_check_backups(
+        &mut self,
+        card: &Device,
+        settings: &ImportSettings<'_>,
+    ) -> Result<bool, Stop> {
+        if settings.backup_destinations.is_empty() {
+            self.say("Nothing new.");
+            return Ok(false);
+        }
+        self.ask_yes_or_no(
+            "Nothing new. Check backups anyway? [y/N]: ",
+            Some(card),
+            false,
+        )
     }
 
     /// Runs the template step, and asks for a job code if the new template needs one.

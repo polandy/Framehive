@@ -142,7 +142,7 @@ impl Dialog<'_> {
         };
         let ports = self.ports;
         let run = source.run(&ports);
-        match run.plan_first(&settings, scan, PREVIEW_FILES) {
+        match run.preview_first(&settings, scan, PREVIEW_FILES) {
             Ok(plan) => self.show_preview(card, &plan),
             Err(error) => self.say(&format!("The template cannot be previewed: {error}")),
         }
@@ -157,14 +157,19 @@ impl Dialog<'_> {
         ));
         for file in plan.files() {
             let source = shown::path(&file.found.path);
+            let mark = if file.imported_before {
+                "  (imported before)"
+            } else {
+                ""
+            };
             let line = match &file.planned {
                 Ok(FilePlan::Named(planned)) => match &planned.target {
-                    Ok(target) => format!("  {source} -> {target}"),
+                    Ok(target) => format!("  {source} -> {target}{mark}"),
                     Err(error) => format!("  {source} -> cannot be named: {error}"),
                 },
-                // The line of the file list and of `framehive import` (CLI-008).
+                // A preview names every file, so this is not reached.
                 Ok(FilePlan::ImportedBefore { target }) => {
-                    format!("  imported before  {source} -> {target}")
+                    format!("  {source} -> {target}  (imported before)")
                 }
                 Err(error) => format!("  {source} -> cannot be named: {error}"),
             };

@@ -12,7 +12,7 @@ use super::rename::{import_plan, rename};
 use super::{ImportRun, ImportSettings, PlannedRun, RunFile};
 use crate::plan::{AssetFile, PlannedFile};
 use crate::report::{FileError, RunError};
-use crate::scan::{FoundFile, LeftOut};
+use crate::scan::{FoundFile, LeftOut, SourceScan};
 use crate::sequence::{Reservation, sequence_range};
 
 /// What the import plan of a [`PlannedRun`] was made from, so that [`ImportRun::start`]
@@ -73,6 +73,25 @@ impl ImportRun<'_> {
         Ok(plan)
     }
 
+    /// Plans the first `count` files like [`ImportRun::plan_first`], but names every
+    /// file, also one imported before, for a preview of a template; such a file has
+    /// [`RunFile::imported_before`] set. The plan is not meant to be executed.
+    ///
+    /// # Errors
+    ///
+    /// As [`ImportRun::plan_first`].
+    pub fn preview_first(
+        &self,
+        settings: &ImportSettings<'_>,
+        scan: &SourceScan,
+        count: usize,
+    ) -> Result<PlannedRun, RunError> {
+        settings.check_templates()?;
+        let import_time = self.import_time()?;
+        let selected = scan.files[..count.min(scan.files.len())].to_vec();
+        self.plan_at(settings, selected, scan.left_out.clone(), import_time, true)
+    }
+
     /// The first sequence number of the import of `naming`, shown or reserved.
     pub(super) fn first_sequence_number(
         &self,
@@ -102,6 +121,7 @@ impl ImportRun<'_> {
         files: Vec<FoundFile>,
         left_out: Vec<LeftOut>,
         import_time: LocalDateTime,
+        names_all: bool,
     ) -> Result<PlannedRun, RunError> {
         let mut checked: Vec<Result<Recognized, FileError>> = Vec::with_capacity(files.len());
         for file in &files {
@@ -114,7 +134,7 @@ impl ImportRun<'_> {
             assets: checked
                 .iter()
                 .flatten()
-                .filter(|file| file.imported_before.is_none())
+                .filter(|file| names_all || file.imported_before.is_none())
                 .map(|file| file.dated.asset_file.clone())
                 .collect(),
             import_time,
@@ -133,9 +153,10 @@ impl ImportRun<'_> {
                 Ok(file) => RunFile {
                     found,
                     no_capture_time: file.dated.no_capture_time,
+                    imported_before: file.imported_before.is_some(),
                     planned: match file.imported_before {
-                        Some(target) => Ok(FilePlan::ImportedBefore { target }),
-                        None => planned
+                        Some(target) if !names_all => Ok(FilePlan::ImportedBefore { target }),
+                        _ => planned
                             .next()
                             .cloned()
                             .map(FilePlan::Named)
@@ -146,6 +167,7 @@ impl ImportRun<'_> {
                 Err(error) => RunFile {
                     found,
                     no_capture_time: None,
+                    imported_before: false,
                     planned: Err(error),
                     recognition: None,
                 },

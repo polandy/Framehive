@@ -16,7 +16,7 @@ use naming::{RenderError, SequenceError};
 
 use crate::backup::{BackupCounts, BackupDestinationError, BackupReport};
 use crate::conflicts::ConflictError;
-use crate::destinations::{DestinationNotCreated, VideoDestinationError};
+use crate::destinations::{DestinationNotCreated, DestinationNotWritable, VideoDestinationError};
 use crate::free_space::{FreeSpaceUnknown, NotEnoughSpace};
 use crate::job_code::MissingJobCode;
 use crate::scan::{LeftOut, LeftOutReason, ScanError, SourceScan};
@@ -133,6 +133,22 @@ pub enum FileOutcome {
     Failed(FileError),
 }
 
+impl FileOutcome {
+    /// The outcome in a word, as the diagnostic output names it.
+    #[must_use]
+    pub fn name(&self) -> &'static str {
+        match self {
+            FileOutcome::Copied { .. } => "copied",
+            FileOutcome::WouldCopy { .. } => "would copy",
+            FileOutcome::AlreadyImported { .. } => "already imported",
+            FileOutcome::ImportedBefore { .. } => "imported before",
+            FileOutcome::DuplicateOf { .. } => "duplicate",
+            FileOutcome::SkippedNameConflict { .. } => "skipped",
+            FileOutcome::Failed(_) => "failed",
+        }
+    }
+}
+
 /// Why one file failed. The run goes on with the next file (IMPORT-004.11).
 #[derive(Debug, thiserror::Error)]
 pub enum FileError {
@@ -210,6 +226,9 @@ pub enum RunError {
     /// A missing destination cannot be created when the run starts (IMPORT-012).
     #[error(transparent)]
     DestinationNotCreated(#[from] DestinationNotCreated),
+    /// A destination cannot be written to (CLI-001).
+    #[error(transparent)]
+    DestinationNotWritable(#[from] DestinationNotWritable),
     /// The import history cannot be used (IMPORT-009).
     #[error(transparent)]
     History(#[from] HistoryError),
