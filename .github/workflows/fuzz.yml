@@ -21,6 +21,9 @@ jobs:
     name: xtask fuzz
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    permissions:
+      contents: read
+      issues: write
     steps:
       # Actions are pinned to a commit, because a tag can be moved (ADR 0018).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,3 +62,20 @@ jobs:
             fuzz/artifacts
             fuzz.log
           if-no-files-found: warn
+
+      - name: Report the finding as an issue
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create fuzz --color B60205 --description "Nightly fuzzing found a crash" --force
+          fence='```'
+          body="$(printf 'The nightly fuzz run failed: %s\n\n%s\n%s\n%s\n' "$RUN_URL" "$fence" "$(tail -n 60 fuzz.log)" "$fence")"
+          open="$(gh issue list --label fuzz --state open --limit 1 --json number --jq '.[0].number')"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "Nightly fuzzing found a crash" --label fuzz --body "$body"
+          fi
