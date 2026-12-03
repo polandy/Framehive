@@ -52,6 +52,9 @@ jobs:
       - name: nix build
         run: nix build --print-build-logs
 
+      - name: nix flake check
+        run: nix flake check --print-build-logs
+
       - name: Smoke test
         # Passed as a variable, never interpolated into the script.
         env:

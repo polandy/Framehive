@@ -46,10 +46,12 @@
             (old.propagatedBuildInputs or [ ])
             ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [ pkgs.llvmPackages.openmp ];
         });
-      # `disk:` reads take the PTP chunked path (ADR 0034 §3); `vusb` is seen only via IOLIBS.
-      libgphoto2 =
+      # The product links nixpkgs' libgphoto2 unpatched (ADR 0034 amendment 2026-12-03).
+      libgphoto2 = pkgs: pkgs.libgphoto2;
+      # Dev shell and tests only: `disk:` reads take the PTP chunked path (ADR 0034 §3); `vusb` is seen only via IOLIBS.
+      libgphoto2Testing =
         pkgs:
-        pkgs.libgphoto2.overrideAttrs (old: {
+        (libgphoto2 pkgs).overrideAttrs (old: {
           patches = (old.patches or [ ]) ++ [
             ./nix/patches/libgphoto2-directory-read-file.patch
             ./nix/patches/libgphoto2-vusb-partial-object.patch
@@ -67,12 +69,14 @@
       # Only manifests, sources and the docs/ and specs/ Markdown the tests read rebuild it.
       framehive =
         pkgs:
+        { testing }:
         let
           inherit (pkgs) lib;
           rustPlatform = pkgs.makeRustPlatform {
             cargo = toolchain pkgs;
             rustc = toolchain pkgs;
           };
+          gphoto2 = if testing then libgphoto2Testing else libgphoto2;
           markdown = lib.fileset.fileFilter (file: file.hasExt "md") ./.;
         in
         rustPlatform.buildRustPackage {
@@ -104,9 +108,10 @@
             "framehive-cli"
           ];
           # `framehive import camera:` reads cameras through adapter-gphoto2 (ADR 0034).
-          buildInputs = [ (libgphoto2 pkgs) ];
-          # The CLI tests load libgphoto2's port drivers from here (apps/cli/tests/import_camera.rs).
-          FRAMEHIVE_TEST_IOLIBS = "${libgphoto2 pkgs}/lib/libgphoto2_port";
+          buildInputs = [ (gphoto2 pkgs) ];
+          # Only the `checks` build runs the tests, against the patched library (apps/cli/tests/import_camera.rs).
+          doCheck = testing;
+          FRAMEHIVE_TEST_IOLIBS = "${gphoto2 pkgs}/lib/libgphoto2_port";
           meta = {
             description = "Modular photo library: imports photos and videos from the command line";
             license = lib.licenses.gpl3Plus;
@@ -119,10 +124,10 @@
         default = pkgs.mkShell {
           # Otherwise binaries get the runpath $PWD/outputs/out/lib, which breaks reproducibility.
           NIX_NO_SELF_RPATH = true;
-          FRAMEHIVE_TEST_IOLIBS = "${libgphoto2 pkgs}/lib/libgphoto2_port";
+          FRAMEHIVE_TEST_IOLIBS = "${libgphoto2Testing pkgs}/lib/libgphoto2_port";
           buildInputs = [
             (libraw pkgs)
-            (libgphoto2 pkgs)
+            (libgphoto2Testing pkgs)
           ];
           packages = [
             (toolchain pkgs)
@@ -151,13 +156,17 @@
       });
 
       packages = forEachSystem (pkgs: {
-        default = framehive pkgs;
+        default = framehive pkgs { testing = false; };
+      });
+
+      checks = forEachSystem (pkgs: {
+        framehive-tests = framehive pkgs { testing = true; };
       });
 
       apps = forEachSystem (pkgs: {
         default = {
           type = "app";
-          program = "${framehive pkgs}/bin/framehive";
+          program = "${framehive pkgs { testing = false; }}/bin/framehive";
         };
       });
 
