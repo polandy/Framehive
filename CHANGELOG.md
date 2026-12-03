@@ -11,6 +11,23 @@ file from the Conventional Commits on `main`; never edit it by hand (ADR 0045). 
 0.1.0 notes were written by hand in the
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.3](https://github.com/polandy/Framehive/compare/v0.1.2...v0.1.3) (2026-12-03)
+
+
+### Features
+
+* **state:** export and import the state folder, and keep macOS state with the configuration ([#218](https://github.com/polandy/Framehive/issues/218)) ([034cf99](https://github.com/polandy/Framehive/commit/034cf99f5152fbfbb68a9dd11701e3990bf6a9d8))
+
+
+### Bug Fixes
+
+* **ci:** turn main green again ([#212](https://github.com/polandy/Framehive/issues/212)) ([ed24e11](https://github.com/polandy/Framehive/commit/ed24e110e606300e1e649fcfb5ad4d88a106ef0c))
+* **cli:** escape control characters in names from a card before printing ([#211](https://github.com/polandy/Framehive/issues/211)) ([fcd1b9d](https://github.com/polandy/Framehive/commit/fcd1b9de6560422dd8cb9144139cd8008e570474))
+* **fs:** rename without overwrite atomically with renameat2 and renamex_np ([#213](https://github.com/polandy/Framehive/issues/213)) ([c704b61](https://github.com/polandy/Framehive/commit/c704b6117d76e78b92bb9f0ef5c9e2a6baa02183))
+* **import:** honest format verdict ([#209](https://github.com/polandy/Framehive/issues/209)) ([6434d44](https://github.com/polandy/Framehive/commit/6434d447b3271e70a36822ecdcc3d7c488ee512f))
+* **import:** keep the copy in the history when its sidecar fails, and recheck the rendered member in remove-raws ([#215](https://github.com/polandy/Framehive/issues/215)) ([6413456](https://github.com/polandy/Framehive/commit/641345617d2198739defe16b3cade31a08cb07fd))
+* **import:** name OS reasons in plain words in the import reports ([#222](https://github.com/polandy/Framehive/issues/222)) ([72baf3e](https://github.com/polandy/Framehive/commit/72baf3ec05c6a28cc2fb5c0336d49e8e4ae596d4))
+
 ## [0.1.2](https://github.com/polandy/Framehive/compare/v0.1.1...v0.1.2) (2026-11-20)
 
 
