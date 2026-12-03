@@ -22,7 +22,10 @@ owner already uses GitHub.
    request and every push to `main`. Both must pass.
 4. **Third-party actions are few and pinned to a commit SHA**, with the version in a
    comment. A tag can be moved by its owner; a commit cannot. Dependabot proposes
-   updates for the actions only. Cargo dependencies stay manual (ADR 0009).
+   grouped updates for the actions and for Cargo (the workspace and `fuzz/`). A patch or
+   minor update merges itself on green CI (`dependabot-auto-merge.yml`); a major update
+   stays open and becomes its own task. A new direct dependency stays a reviewed
+   decision (ADR 0009). Workflows are linted by `actionlint` and `zizmor` in `xtask ci`.
 5. **The workflow has read-only permissions** and does not keep the checkout token.
    The Cargo registry, `target/` and the Nix store are cached, keyed on `flake.lock`,
    `rust-toolchain.toml` and `Cargo.lock` (`flake.nix` for the store). A cache never
