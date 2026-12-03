@@ -334,3 +334,35 @@ fn an_invalid_source_stall_limit_is_an_error_at_the_value() {
         "2:29: source_stall_limit_seconds needs schema_version 3"
     );
 }
+
+/// spec: IMPORT-024.9
+#[test]
+fn a_profile_sets_the_job_gap() {
+    assert_eq!(read("schema_version: 4\n").job_gap_minutes, 240);
+    let profile = read("schema_version: 4\njob_gap_minutes: 90\n");
+    assert_eq!(profile.job_gap_minutes, 90);
+    assert_eq!(
+        read("schema_version: 4\njob_gap_minutes: 0\n").job_gap_minutes,
+        0
+    );
+}
+
+/// spec: IMPORT-024.10
+#[test]
+fn a_job_gap_out_of_range_is_an_error_at_the_value() {
+    for value in ["10081", "-1"] {
+        assert_eq!(
+            located_message(&format!("schema_version: 4\njob_gap_minutes: {value}\n")),
+            "2:18: job_gap_minutes must be a whole number from 0 to 10080"
+        );
+    }
+}
+
+/// spec: IMPORT-024.11
+#[test]
+fn the_job_gap_needs_version_4() {
+    assert_eq!(
+        located_message("schema_version: 3\njob_gap_minutes: 60\n"),
+        "2:18: job_gap_minutes needs schema_version 4"
+    );
+}

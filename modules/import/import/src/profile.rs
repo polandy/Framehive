@@ -22,8 +22,10 @@ use crate::metadata_values::{METADATA_KEY, MetadataKeys};
 use crate::profile_file_type::{
     DEFAULT_NAME_TEMPLATE, FAIL, IMPORT_PROFILE, METADATA_VERSION, SKIP,
 };
+mod job_gap;
 mod stall_limit;
 
+use job_gap::job_gap_minutes;
 use stall_limit::{explain_stall_limit, source_stall_limit};
 
 /// The settings of one import profile, with every default applied.
@@ -50,6 +52,9 @@ pub struct ImportProfile {
     pub metadata: MetadataKeys,
     /// How long the source may take to answer one call (IMPORT-022).
     pub source_stall_limit: Duration,
+    /// Minutes between two assets that start a new job group, `0` for no detection
+    /// (IMPORT-024).
+    pub job_gap_minutes: u32,
 }
 
 impl ImportProfile {
@@ -119,6 +124,7 @@ impl ImportProfile {
         };
         let metadata = profile_metadata(config)?;
         let source_stall_limit = source_stall_limit(config)?;
+        let job_gap_minutes = job_gap_minutes(config)?;
         Ok(ImportProfile {
             template,
             video_template,
@@ -129,6 +135,7 @@ impl ImportProfile {
             video_backup_destinations,
             metadata,
             source_stall_limit,
+            job_gap_minutes,
         })
     }
 }

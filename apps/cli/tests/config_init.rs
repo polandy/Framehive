@@ -16,10 +16,11 @@ use import::{IMPORT_PROFILE_SCHEMA_ID, ImportProfile};
 use support::{Folders, stderr, stdout};
 
 /// Every key of IMPORT-011 and IMPORT-019, as it is written in a file.
-const KEYS: [&str; 15] = [
+const KEYS: [&str; 16] = [
     "schema_version:",
     "video_destination:",
     "source_stall_limit_seconds:",
+    "job_gap_minutes:",
     "naming:",
     "template:",
     "on_conflict:",
