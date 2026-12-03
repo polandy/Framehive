@@ -170,9 +170,13 @@ mod tests {
     #[test]
     fn rejects_a_missing_or_unknown_value() {
         let missing = ADR.replace("- Implemented: no\n", "");
-        assert!(parse("a.md", &missing).unwrap_err().contains("Implemented"));
+        assert!(
+            parse("0013-immich.md", &missing)
+                .unwrap_err()
+                .contains("Implemented")
+        );
         let unknown = ADR.replace("Implemented: no", "Implemented: maybe");
-        assert!(parse("a.md", &unknown).is_err());
+        assert!(parse("0013-immich.md", &unknown).is_err());
     }
 
     fn adr(number: &str, status: &str, supersedes: &str) -> Adr {
@@ -232,7 +236,7 @@ mod tests {
 
     #[test]
     fn prints_one_row_per_adr() {
-        let adr = parse("a.md", ADR).unwrap();
+        let adr = parse("0013-immich.md", ADR).unwrap();
         assert!(table(&[adr]).ends_with("| 0013 | Immich | accepted, not implemented | no |"));
     }
 }
