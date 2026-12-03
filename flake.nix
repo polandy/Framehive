@@ -126,6 +126,7 @@
           ];
           packages = [
             (toolchain pkgs)
+            pkgs.actionlint
             pkgs.b3sum
             pkgs.cargo-deny
             pkgs.cargo-nextest
@@ -136,6 +137,7 @@
             pkgs.gh
             pkgs.gnutar
             pkgs.reuse
+            pkgs.zizmor
             pkgs.zstd
           ];
         };
