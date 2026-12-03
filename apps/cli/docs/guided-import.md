@@ -56,4 +56,4 @@ dropped when it is disconnected or the dialog ends.
 
 The guided import is tested in the crate (`src/guided/tests/`) with golden transcripts:
 the dialog runs against scripted input steps, `MemoryFileSystem`, `MemoryDeviceSource`
-`MemoryCameras` and a `ManualClock`; `tests/guided_import.rs` checks the binary without a terminal.
+`MemoryCameras` and a `ManualClock`; `tests/guided_import/without_terminal.rs` checks the binary without a terminal.

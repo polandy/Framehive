@@ -25,23 +25,16 @@ use std::ffi::{OsStr, OsString};
 use std::io::{self, IsTerminal};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::Arc;
 use std::time::Duration;
 
-use adapter_blake3::Blake3Hasher;
-use adapter_clock::SystemClock;
 use adapter_gphoto2::Gphoto2Cameras;
 use adapter_mounts::MountsDeviceSource;
-use adapter_sequence_counters::FileSequenceCounters;
-use adapter_sqlite::SqliteImportHistory;
-use adapter_timer::StdTimer;
-use adapter_xmp::QuickXml;
 use devices::DeviceSource;
 use files::{Cameras, FileSystem};
-use import::{
-    DEFAULT_MINIMUM_VERIFIED_LOCATIONS, ImportMetadata, ImportPorts, ImportRun,
-    ReservedTargetNames, SessionSequence,
-};
+use import::{DEFAULT_MINIMUM_VERIFIED_LOCATIONS, ImportMetadata, ImportPorts, ImportRun};
+
+use import_wiring::environment::{MEDIA_FOLDERS, MOUNTINFO, NO_COLOR, XDG_STATE_HOME, home_folder};
+use import_wiring::import_ports;
 
 use crate::configuration_file::process_configuration;
 use crate::import_command::{import_file_system, import_free_space};
@@ -106,14 +99,8 @@ pub(crate) struct Environment {
     pub(crate) color: bool,
 }
 
-/// The environment variable that names the mount table to read (ADR 0050).
-const MOUNTINFO_VARIABLE: &str = "FRAMEHIVE_MOUNTINFO";
-
-/// The environment variable that names the folders whose mounts are cards (ADR 0050).
-const MEDIA_FOLDERS_VARIABLE: &str = "FRAMEHIVE_MEDIA_FOLDERS";
-
 /// The memory cards of this system, or on Linux those of the mount table and media
-/// folders named in [`MOUNTINFO_VARIABLE`] and [`MEDIA_FOLDERS_VARIABLE`] (ADR 0050).
+/// folders named in `MOUNTINFO` and `MEDIA_FOLDERS` (ADR 0050).
 ///
 /// # Errors
 ///
@@ -122,10 +109,7 @@ fn memory_cards() -> Result<MountsDeviceSource, String> {
     if cfg!(target_os = "macos") {
         return Ok(MountsDeviceSource::new());
     }
-    memory_cards_from(
-        std::env::var_os(MOUNTINFO_VARIABLE),
-        std::env::var_os(MEDIA_FOLDERS_VARIABLE),
-    )
+    memory_cards_from(std::env::var_os(MOUNTINFO), std::env::var_os(MEDIA_FOLDERS))
 }
 
 /// The memory cards of the mount table `mountinfo` and the media `folders`, or of this
@@ -145,7 +129,7 @@ fn memory_cards_from(
             std::env::split_paths(&folders).collect(),
         )),
         _ => Err(format!(
-            "{MOUNTINFO_VARIABLE} and {MEDIA_FOLDERS_VARIABLE} are set together or not at all"
+            "{MOUNTINFO} and {MEDIA_FOLDERS} are set together or not at all"
         )),
     }
 }
@@ -173,18 +157,11 @@ pub(crate) fn run_guided() -> ExitCode {
         }
     };
     let cameras = Gphoto2Cameras::new();
-    let import = ImportPorts {
-        file_system: import_file_system(),
-        hasher: Arc::new(Blake3Hasher),
-        clock: Arc::new(SystemClock::new()),
-        counters: Arc::new(FileSequenceCounters::new(environment.state_folder.clone())),
-        session: Arc::new(SessionSequence::new()),
-        history: Arc::new(SqliteImportHistory::new(&environment.state_folder)),
-        free_space: import_free_space(),
-        reserved_names: Arc::new(ReservedTargetNames::new()),
-        xml_syntax: Arc::new(QuickXml::new()),
-        timer: Arc::new(StdTimer::new()),
-    };
+    let import = import_ports(
+        import_file_system(),
+        &environment.state_folder,
+        import_free_space(),
+    );
     let ports = Ports {
         import: &import,
         devices: &devices,
@@ -207,14 +184,14 @@ pub(crate) fn run_guided() -> ExitCode {
 /// `config.yaml` cannot be read.
 fn environment() -> Result<Environment, String> {
     let mut environment = environment_from(
-        std::env::home_dir(),
+        home_folder(),
         std::env::current_dir(),
-        std::env::var_os("XDG_STATE_HOME").as_deref(),
+        std::env::var_os(XDG_STATE_HOME).as_deref(),
     )?;
     let configuration = process_configuration()?;
     environment.metadata = configuration.metadata.values();
     environment.minimum_verified_locations = configuration.minimum_verified_locations;
-    environment.color = std::env::var_os("NO_COLOR").is_none();
+    environment.color = std::env::var_os(NO_COLOR).is_none();
     Ok(environment)
 }
 

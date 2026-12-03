@@ -3,14 +3,10 @@
 
 //! `framehive` without a subcommand (CLI-002) when it does not run on a terminal.
 
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 use std::process::Stdio;
 
-use support::{Folders, stderr, stdout};
+use crate::support::{Folders, stderr, stdout};
 
 /// spec: CLI-002.1
 #[test]

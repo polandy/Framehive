@@ -15,7 +15,8 @@ CLI-013), `framehive cameras` (CLI-013), `framehive import-log` (CLI-009),
 `framehive library remove-raws` (CLI-018) and, without a subcommand, the guided import
 (CLI-002, CLI-003, ADR 0024). It parses the arguments
 with `clap` (builder API, ADR 0020 §6) and is one of the two places, with
-`framehive-gui`, that know the concrete adapters and wire them to the ports.
+`framehive-gui`, that know the concrete adapters. The import ports, the environment
+variable names, the exit codes and the home folder come from `import-wiring` (ADR 0052).
 
 ## Usage
 
@@ -41,7 +42,7 @@ framehive --version
 `-v` or `--verbose`, before or after the subcommand, writes diagnostic lines to
 standard error; twice or three times for more detail (CLI-021, ADR 0046).
 - `rustix` with `std`, `pty` and `termios`, a Linux dev-dependency (ADR 0050): the
-  pseudo-terminal of `tests/guided_import_runs.rs` and `tests/guided_import_dialog.rs`.
+  pseudo-terminal of `tests/guided_import/runs.rs` and `tests/guided_import/dialog.rs`.
 `framehive --help` ends with examples, the folders and the exit codes (CLI-023).
 
 Flag conventions for every command (CLI-023):
@@ -101,4 +102,4 @@ Flag conventions for every command (CLI-023):
 - `tracing`, and `tracing-subscriber` with only `fmt` (ADR 0046): the diagnostic
   output of `--verbose`.
 - `rustix` with `std`, `pty` and `termios`, a Linux dev-dependency (ADR 0050): the
-  pseudo-terminal of `tests/guided_import_runs.rs` and `tests/guided_import_dialog.rs`.
+  pseudo-terminal of `tests/guided_import/runs.rs` and `tests/guided_import/dialog.rs`.

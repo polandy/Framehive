@@ -18,6 +18,7 @@ use adapter_clock::SystemClock;
 use adapter_fs::StdFileSystem;
 use adapter_xmp::QuickXml;
 use files::Trash;
+use import_wiring::environment::{HOME, XDG_DATA_HOME};
 use library::{Asset, LibraryFolder, ReadFolderError, read_folder};
 use metadata::xmp::{SidecarFiles, SidecarNaming};
 
@@ -137,8 +138,8 @@ fn system_trash() -> Result<Box<dyn Trash>, String> {
 #[cfg(not(target_os = "macos"))]
 fn system_trash() -> Result<Box<dyn Trash>, String> {
     let home_trash = home_trash(
-        std::env::var_os("XDG_DATA_HOME").as_deref(),
-        std::env::var_os("HOME").as_deref(),
+        std::env::var_os(XDG_DATA_HOME).as_deref(),
+        std::env::var_os(HOME).as_deref(),
     )
     .ok_or_else(|| "the home folder is unknown: set HOME to an absolute path".to_owned())?;
     Ok(Box::new(adapter_freedesktop_trash::FreedesktopTrash::new(

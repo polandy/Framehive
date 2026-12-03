@@ -4,15 +4,10 @@
 //! The plan summary of the guided import (CLI-003) against the binary on a
 //! pseudo-terminal, with a card listed in a mount table file (ADR 0050).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
-use support::guided_card::{Machine, text};
-use support::{photo_taken_at, picture};
+use crate::support::guided_card::{Machine, text};
+use crate::support::{photo_taken_at, picture};
 
 const PRESET_1: &str = "{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}";
 const PRESET_2: &str = "{date:%Y}/{date:%Y-%m-%d}_{job}/{name}.{ext}";

@@ -4,16 +4,11 @@
 //! The dialog of the guided import (CLI-002) against the binary on a pseudo-terminal,
 //! with cards listed in a mount table file (ADR 0050).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
-use support::BINARY;
-use support::guided_card::{Machine, text};
-use support::terminal::{Transcript, run_on_terminal, run_on_terminal_with};
+use crate::support::BINARY;
+use crate::support::guided_card::{Machine, text};
+use crate::support::terminal::{Transcript, run_on_terminal, run_on_terminal_with};
 
 const PRESET_1: &str = "{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}";
 const PRESET_2: &str = "{date:%Y}/{date:%Y-%m-%d}_{job}/{name}.{ext}";

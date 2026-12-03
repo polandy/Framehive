@@ -4,14 +4,9 @@
 //! The format readiness at the end of the guided import (CLI-007) against the binary on
 //! a pseudo-terminal, with a card listed in a mount table file (ADR 0050).
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
-use support::guided_card::{Machine, text};
+use crate::support::guided_card::{Machine, text};
 
 /// A machine with the card `EOS_DIGITAL`, two pictures, a remembered library and one
 /// backup destination.
@@ -46,7 +41,7 @@ fn the_verdict_is_bold_and_green_on_a_terminal_without_no_color() {
     let mut command = machine.command();
     command.env_remove("NO_COLOR");
 
-    let run = support::terminal::run_on_terminal(command, &["", "n"]);
+    let run = crate::support::terminal::run_on_terminal(command, &["", "n"]);
 
     assert!(
         run.output.contains(

@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use config::{Problem, YamlParser};
 use files::{EntryKind, FileSystem};
 use import::ImportProfile;
+use import_wiring::environment::{HOME, XDG_CONFIG_HOME, home_folder};
 
 use crate::CommandError;
 use files::PlainReason;
@@ -75,8 +76,8 @@ pub(crate) fn configuration_folder(
 pub(crate) fn process_configuration_folder() -> Result<PathBuf, String> {
     configuration_folder(
         Platform::current(),
-        std::env::var_os("XDG_CONFIG_HOME").as_deref(),
-        std::env::var_os("HOME").as_deref(),
+        std::env::var_os(XDG_CONFIG_HOME).as_deref(),
+        std::env::var_os(HOME).as_deref(),
     )
 }
 
@@ -86,9 +87,7 @@ pub(crate) fn process_configuration_folder() -> Result<PathBuf, String> {
 ///
 /// Returns a message when `HOME` is not set or not absolute.
 pub(crate) fn process_home_folder() -> Result<PathBuf, String> {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .filter(|home| home.is_absolute())
+    home_folder()
         .ok_or_else(|| "the home folder is unknown: set HOME to an absolute path".to_owned())
 }
 

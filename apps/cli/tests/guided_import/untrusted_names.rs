@@ -4,12 +4,7 @@
 //! A card file name with control characters cannot forge a line of the guided import
 //! (CLI-024.5), against the binary on a pseudo-terminal.
 
-#![cfg(target_os = "linux")]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
-use support::guided_card::{Machine, text};
+use crate::support::guided_card::{Machine, text};
 
 /// spec: CLI-024.5
 #[test]

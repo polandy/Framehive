@@ -14,7 +14,7 @@ use domain::Timestamp;
 use files::{EntryKind, FileSystem, FolderEntry, ReadOnlyFileSystem, ReadSeek, WriteFile};
 
 /// The environment variable that names the fault of a run.
-const VARIABLE: &str = "FRAMEHIVE_FAULT";
+use import_wiring::environment::FAULT as VARIABLE;
 
 /// The fault of this run, read once at start by [`read_fault_from_environment`].
 static FAULT: OnceLock<Option<FileFault>> = OnceLock::new();
@@ -23,7 +23,7 @@ static FAULT: OnceLock<Option<FileFault>> = OnceLock::new();
 static FREE_SPACE: OnceLock<FreeSpaceScript> = OnceLock::new();
 
 /// The environment variable of the mount table the guided import reads (ADR 0050).
-const MOUNT_TABLE_VARIABLE: &str = "FRAMEHIVE_MOUNTINFO";
+use import_wiring::environment::MOUNTINFO as MOUNT_TABLE_VARIABLE;
 
 /// Set when the card was pulled, so the guided import polls the devices at once.
 static POLL_FORCED: AtomicBool = AtomicBool::new(false);

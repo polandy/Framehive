@@ -317,9 +317,7 @@ dependencies = [
  "adapter-gphoto2",
  "adapter-macos-trash",
  "adapter-mounts",
- "adapter-sequence-counters",
  "adapter-sqlite",
- "adapter-timer",
  "adapter-xmp",
  "adapter-yaml",
  "clap",
@@ -329,6 +327,7 @@ dependencies = [
  "files",
  "history",
  "import",
+ "import-wiring",
  "jobs",
  "library",
  "metadata",
@@ -367,6 +366,20 @@ dependencies = [
 name = "import-ui"
 version = "0.1.2"
 dependencies = [
+ "import",
+]
+
+[[package]]
+name = "import-wiring"
+version = "0.1.2"
+dependencies = [
+ "adapter-blake3",
+ "adapter-clock",
+ "adapter-sequence-counters",
+ "adapter-sqlite",
+ "adapter-timer",
+ "adapter-xmp",
+ "files",
  "import",
 ]
 

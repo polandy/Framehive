@@ -5,17 +5,12 @@
 //! pseudo-terminal, against the binary built with the fault-injection point, which
 //! scripts the free space of a folder (ADR 0048).
 
-#![cfg(all(target_os = "linux", feature = "fault-injection"))]
-#![allow(clippy::unwrap_used, reason = "test helpers may panic on bad fixtures")]
-
-mod support;
-
 use std::fs;
 
+use crate::support::guided_card::{Machine, text};
+use crate::support::picture;
+use crate::support::terminal::{Transcript, run_on_terminal};
 use metadata::testing::raf;
-use support::guided_card::{Machine, text};
-use support::picture;
-use support::terminal::{Transcript, run_on_terminal};
 
 const PRESET_1: &str = "{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}";
 const TARGET: &str = "2026/2026-10-17/DSCF0001.RAF";
