@@ -34,7 +34,8 @@ owner already uses GitHub.
    `rust-toolchain.toml` and `Cargo.lock` (`flake.nix` for the store). A cache never
    changes a result, only the time. Every run restores, and a run of `ci.yml` saves
    when its key is new, pull requests included: a pull request that changes `Cargo.lock`
-   would otherwise rebuild everything on each push. The Nix store cache (§6) is still saved only on
+   would otherwise rebuild everything on each push. Pull request caches can push older ones
+   out of the 10 GB limit; that costs only time, and Actions evicts the least recently used first. The Nix store cache (§6) is still saved only on
    `main`. CI builds without incremental data and with line
    tables only (`CARGO_INCREMENTAL=0`, `CARGO_PROFILE_DEV_DEBUG=line-tables-only`),
    because both made `target/` several times larger and slowed the restore on macOS.

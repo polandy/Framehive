@@ -49,7 +49,7 @@ jobs:
             keep-env-derivations = true
             keep-outputs = true
 
-      # cache.nixos.org never has the overridden LibRaw and libgphoto2; saved only on main (ADR 0018 §5).
+      # cache.nixos.org never has the overridden LibRaw and libgphoto2; saved only on main (ADR 0018 §6).
       - if: ${{ env.RUN_LEG == 'true' }}
         uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
