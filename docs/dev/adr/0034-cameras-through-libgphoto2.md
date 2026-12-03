@@ -202,6 +202,14 @@ tested against `testing::MemoryCameras` only (owner decision in issue #176). The
 on Framehive's choice among the listed cameras, which these tests cover; a patch that
 lets `vusb` serve several cameras would test libgphoto2's listing more than Framehive.
 
+**Amendment (2026-12-03): the product links an unpatched libgphoto2 (owner decision E8).**
+The six patches and `--enable-vusb` exist for tests only, yet the package linked that
+library. The flake now has two derivations: nixpkgs' unpatched libgphoto2 is linked into
+the `framehive` package, and the patched one serves the dev shell and the `framehive-tests` flake check (the
+package with tests, run by `nix flake check`) only. A patch the product needs
+must be named and justified in an ADR before it enters the product's library; none does
+today.
+
 ### 4. Only `DCIM` is scanned on a camera
 
 Unlike a card folder (IMPORT-005), a camera source is scanned only below the `DCIM`
