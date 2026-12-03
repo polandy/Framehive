@@ -273,7 +273,6 @@ pub fn video(version: u8, creation_seconds: u64) -> Vec<u8> {
 }
 
 /// Like [`video`], with `media_length` bytes of media data before the `moov` box.
-///
 #[must_use]
 pub fn video_with_media(version: u8, creation_seconds: u64, media_length: usize) -> Vec<u8> {
     let mut mvhd = vec![version, 0, 0, 0];

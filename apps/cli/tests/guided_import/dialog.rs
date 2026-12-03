@@ -253,7 +253,7 @@ fn the_preview_shows_the_first_five_files() {
     );
 }
 
-/// spec: CLI-002.16
+/// spec: CLI-031.1
 #[test]
 fn the_preview_marks_a_file_dated_by_modification_time() {
     let machine = remembering(None, &[]);

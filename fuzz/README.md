@@ -52,7 +52,8 @@ every pull request.
 
 ## Dependencies
 
-- `adapter-sequence-counters`, `adapter-mounts`, `metadata`, `adapter-xmp`, `config`, `adapter-yaml`, `naming` and `domain` (its
+- `adapter-sequence-counters`, `adapter-mounts`, `metadata`,
+  `adapter-xmp`, `config`, `adapter-yaml`, `naming` and `domain` (its
   `ManualClock` and `LocalDateTime`)
 - `libfuzzer-sys` (ADR 0037), which builds libFuzzer's C++ sources and pulls in
   `arbitrary`; the targets take raw bytes and do not use it
