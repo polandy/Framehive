@@ -23,6 +23,7 @@ mod files;
 mod fuzz;
 mod json;
 mod lints;
+mod mutants;
 mod new_adapter;
 mod new_module;
 mod public_api;
@@ -61,6 +62,8 @@ commands:
   testdata fetch       download and verify the pinned test data (ADR 0017)
   ci-failures [<pr>]   only the failures of a red CI run (needs gh)
   fuzz [--seconds <n>] fuzz the parsers, in `nix develop .#fuzz` (ADR 0037)
+  mutants-report [<outcomes.json>]
+                       summarise the surviving mutants of cargo-mutants per module (ADR 0053)
   new-module <id>      generate the two crates of a new module (architecture §4.5)
   new-adapter <port> <name>
                        generate the adapter crate adapter-<name> for a port (architecture §3)";
@@ -72,6 +75,7 @@ fn main() -> ExitCode {
         Some("ci") => ci::run(&root),
         Some("advisories") => ci::run_advisories(&root),
         Some("fuzz") => fuzz::run(&root, &arguments[1..]),
+        Some("mutants-report") => mutants::run(&root, arguments.get(1).map(String::as_str)),
         Some("ci-failures") => ci_failures::run(&root, arguments.get(1).map(String::as_str)),
         Some("check-architecture") => check_architecture(&root),
         Some("check-dependencies") => check_dependencies(&root),
