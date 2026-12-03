@@ -56,8 +56,8 @@ fn a_backup_destination_is_removed_by_its_number_and_remembered() {
     let run = machine.run(&["b", "1"]);
 
     let after = &run.output[run.output.find("Backup folder to add").expect(&run.output)..];
-    assert!(after.contains("\x20 backup    /mnt/b\n"), "{}", run.output);
-    assert!(!after.contains("/mnt/a\n"), "{}", run.output);
+    assert!(after.contains("\x20 backup    /mnt/b"), "{}", run.output);
+    assert!(!after.contains("/mnt/a"), "{}", run.output);
     let state = machine.state_text();
     assert!(state.contains("backup=/mnt/b\n"), "{state}");
     assert!(!state.contains("backup=/mnt/a"), "{state}");

@@ -201,6 +201,11 @@ fn a_dry_run_lists_the_plan_and_reports_the_shortage() {
     assert!(!library.exists());
 }
 
+/// The folder as a warning shows it, whatever the home folder of the test machine is.
+fn as_warned(folder: &Path) -> String {
+    crate::shown::path_in_home(folder, import_wiring::environment::home_folder().as_deref())
+}
+
 /// spec: CLI-011.4
 #[test]
 fn unknown_free_space_warns_and_the_import_goes_on() {
@@ -215,7 +220,7 @@ fn unknown_free_space_warns_and_the_import_goes_on() {
         run.errors,
         format!(
             "warning: cannot tell the free space: the file system does not say\n  {}\n",
-            library.display()
+            as_warned(&library)
         )
     );
     let Ok(summary) = &run.result else {
@@ -247,7 +252,7 @@ fn unknown_free_space_found_when_the_job_starts_warns_after_the_job() {
         format!(
             "warning: cannot tell the free space: {}\n  {}\n",
             UnreadableInTheJob::REASON,
-            library.display()
+            as_warned(&library)
         )
     );
     assert!(
