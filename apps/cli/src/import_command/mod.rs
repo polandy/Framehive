@@ -66,6 +66,7 @@ fn exit_code(result: &Result<ImportSummary, NotStarted>) -> u8 {
     match result {
         Ok(summary) if summary.has_failures() || has_backup_failures(summary) => FILES_FAILED,
         Ok(_) => 0,
+        Err(not_started) if not_started.ended_unexpectedly => FILES_FAILED,
         Err(_) => NOT_STARTED,
     }
 }

@@ -3,6 +3,7 @@
 
 // Calls taking structs by value, so their layout comes from the headers (ADR 0034 §3).
 
+#include <string.h>
 #include <stdlib.h>
 
 #include <gphoto2/gphoto2.h>
@@ -44,13 +45,14 @@ int framehive_gp_file_info(Camera *camera, const char *folder, const char *file,
                            uint64_t *size, int *has_size, int64_t *mtime,
                            int *has_mtime, GPContext *context) {
   CameraFileInfo info;
+  memset(&info, 0, sizeof info);
   int result = gp_camera_file_get_info(camera, folder, file, &info, context);
   if (result < GP_OK)
     return result;
   *has_size = (info.file.fields & GP_FILE_INFO_SIZE) != 0;
-  *size = info.file.size;
+  *size = *has_size ? info.file.size : 0;
   *has_mtime = (info.file.fields & GP_FILE_INFO_MTIME) != 0;
-  *mtime = (int64_t)info.file.mtime;
+  *mtime = *has_mtime ? (int64_t)info.file.mtime : 0;
   return GP_OK;
 }
 

@@ -11,7 +11,7 @@ use std::{fmt, io};
 use domain::AssetFileRole;
 use files::{FileSystem, PlainReason};
 
-use crate::backup::{check_against_video_destination, check_backup_destinations};
+use crate::backup::{BackupCounts, check_against_video_destination, check_backup_destinations};
 use crate::report::RunError;
 use crate::run::ImportSettings;
 
@@ -95,6 +95,20 @@ impl<'a> ImportSettings<'a> {
     pub(crate) fn separate_video_destination(&self) -> Option<&'a Path> {
         self.video_destination
             .filter(|video_destination| *video_destination != self.destination)
+    }
+
+    /// The counts of each backup destination of the run, at zero.
+    pub(crate) fn backup_counts(&self) -> Vec<BackupCounts> {
+        self.all_backup_destinations()
+            .into_iter()
+            .map(|destination| {
+                let receives_photos = self
+                    .backup_destinations
+                    .iter()
+                    .any(|backup| backup == destination);
+                BackupCounts::new(destination, receives_photos)
+            })
+            .collect()
     }
 
     /// Every backup destination of the run, once each: the backup destinations, then

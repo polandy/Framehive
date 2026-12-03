@@ -6,11 +6,15 @@
 
 use std::collections::VecDeque;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use crate::job::{Job, JobControl, JobId, JobState, JobUpdate, ResourceKey};
 use crate::worker::start_ready_jobs;
+
+/// How long a shutdown waits for the running jobs to end after asking them to stop.
+const STOP_GRACE: Duration = Duration::from_secs(10);
 
 /// The job asked for is neither queued nor running: it has ended, or the queue does
 /// not know it. Nothing changed (CORE-007.7).
@@ -33,6 +37,8 @@ pub struct JobQueue {
 /// What the queue and its worker threads share.
 pub(crate) struct Shared {
     lineup: Mutex<Lineup>,
+    /// Notified when a running job has ended.
+    pub(crate) ended: Condvar,
 }
 
 /// A job that waits, with the resources it named when it was enqueued.
@@ -102,6 +108,7 @@ impl JobQueue {
     pub fn start() -> (JobQueue, Receiver<JobUpdate>) {
         let (updates, receiver) = mpsc::channel();
         let shared = Arc::new(Shared {
+            ended: Condvar::new(),
             lineup: Mutex::new(Lineup {
                 waiting: VecDeque::new(),
                 running: Vec::new(),
@@ -154,8 +161,16 @@ impl JobQueue {
 
     /// Asks every running job to stop, removes the queued jobs, and returns once every
     /// running job has ended and its state is reported.
+    ///
+    /// A job that does not end within ten seconds is reported `Failed` and left behind;
+    /// the shutdown does not wait for it any longer (CORE-007.22).
     pub fn shut_down(mut self) {
-        self.close();
+        self.close(STOP_GRACE);
+    }
+
+    /// Like [`JobQueue::shut_down`], waiting `grace` for the running jobs to end.
+    pub fn shut_down_within(mut self, grace: Duration) {
+        self.close(grace);
     }
 
     fn withdraw(&self, id: JobId) -> Result<(), NotQueuedOrRunning> {
@@ -167,31 +182,45 @@ impl JobQueue {
         }
     }
 
-    fn close(&mut self) {
+    fn close(&mut self, grace: Duration) {
         if std::mem::replace(&mut self.closed, true) {
             return;
         }
-        let workers = {
-            let mut lineup = self.shared.lineup();
-            // Running jobs are asked first, so a queued job reported removed implies they were.
-            for running in &lineup.running {
-                running.control.request_stop();
-            }
-            while let Some(waiting) = lineup.waiting.pop_front() {
-                lineup.report(waiting.id, JobState::Removed);
-            }
-            // With nothing waiting, no worker starts another one, so these are all.
-            std::mem::take(&mut lineup.workers)
-        };
+        let mut lineup = self.shared.lineup();
+        // Running jobs are asked first, so a queued job reported removed implies they were.
+        for running in &lineup.running {
+            running.control.request_stop();
+        }
+        while let Some(waiting) = lineup.waiting.pop_front() {
+            lineup.report(waiting.id, JobState::Removed);
+        }
+        // With nothing waiting, no worker starts another one, so these are all.
+        let workers = std::mem::take(&mut lineup.workers);
+        let (mut lineup, _) = self
+            .shared
+            .ended
+            .wait_timeout_while(lineup, grace, |lineup| !lineup.running.is_empty())
+            .unwrap_or_else(PoisonError::into_inner);
+        let hung = std::mem::take(&mut lineup.running);
+        for running in &hung {
+            lineup.report(
+                running.id,
+                JobState::Failed("the job did not stop when asked and was left behind".to_owned()),
+            );
+        }
+        drop(lineup);
         for worker in workers {
-            // A worker catches the panic of its job, so it does not end by one.
-            let _ = worker.join();
+            // A hung worker is left behind; the others end by themselves. A worker
+            // catches the panic of its job, so it does not end by one.
+            if hung.is_empty() || worker.is_finished() {
+                let _ = worker.join();
+            }
         }
     }
 }
 
 impl Drop for JobQueue {
     fn drop(&mut self) {
-        self.close();
+        self.close(STOP_GRACE);
     }
 }

@@ -78,6 +78,17 @@ pub enum RenderError {
         /// The segment as rendered.
         segment: String,
     },
+    /// A rendered segment is longer than a file system accepts for one name, counting
+    /// the room a file name keeps for a conflict suffix and `.part`.
+    #[error("the rendered segment {segment:?} is {bytes} bytes long, but at most {limit} fit")]
+    SegmentTooLong {
+        /// The segment as rendered.
+        segment: String,
+        /// Its length in bytes.
+        bytes: usize,
+        /// The longest length in bytes the segment may have.
+        limit: usize,
+    },
     /// The template has `{job}`, but the import has no job code (IMPORT-006).
     #[error("{{job}} needs a job code, but none was given")]
     NoJobCode,
@@ -135,15 +146,42 @@ impl NameTemplate {
     ) -> Result<String, RenderError> {
         let extension = extension_in_asset(&values.base_name, file_name)?;
         let mut segments = Vec::with_capacity(self.segments().len());
-        for parts in self.segments() {
+        let last_index = self.segments().len().saturating_sub(1);
+        for (index, parts) in self.segments().iter().enumerate() {
             let mut segment = String::new();
             for part in parts {
                 render_part(part, values, extension, &mut segment)?;
             }
-            segments.push(finish_segment(segment, mode)?);
+            let segment = finish_segment(segment, mode)?;
+            let limit = if index == last_index {
+                FILE_NAME_LIMIT
+            } else {
+                SEGMENT_LIMIT
+            };
+            check_length(&segment, limit)?;
+            segments.push(segment);
         }
         Ok(segments.join("/"))
     }
+}
+
+/// The most bytes a file system accepts for one folder or file name.
+const SEGMENT_LIMIT: usize = 255;
+
+/// The room a file name keeps for a conflict suffix such as `-9999` and for `.part`.
+const SUFFIX_AND_PART_ROOM: usize = "-9999".len() + ".part".len();
+
+const FILE_NAME_LIMIT: usize = SEGMENT_LIMIT - SUFFIX_AND_PART_ROOM;
+
+fn check_length(segment: &str, limit: usize) -> Result<(), RenderError> {
+    if segment.len() > limit {
+        return Err(RenderError::SegmentTooLong {
+            segment: segment.to_owned(),
+            bytes: segment.len(),
+            limit,
+        });
+    }
+    Ok(())
 }
 
 fn extension_in_asset<'a>(base_name: &str, file_name: &'a str) -> Result<&'a str, RenderError> {

@@ -22,7 +22,7 @@ use super::live_progress::LiveProgress;
 use super::run::{NotStarted, start_error};
 use crate::guided::{elapsed, terminal_columns};
 use crate::report::ReportPrinter;
-use crate::{JOB_ENDED_UNEXPECTEDLY, write_error, write_warning};
+use crate::{write_error, write_warning};
 
 /// Standard output and standard error, shared by the threads that follow the jobs.
 pub(super) struct Streams<'a> {
@@ -116,7 +116,7 @@ impl<'a> Streams<'a> {
     }
 
     /// Waits for the thread that follows a job and returns its result; a thread that
-    /// panicked is reported as an import that stopped unexpectedly (CLI-015.11).
+    /// panicked is reported as an import that ended unexpectedly (CLI-015.11).
     ///
     /// # Errors
     ///
@@ -127,7 +127,7 @@ impl<'a> Streams<'a> {
         named_source: Option<&Path>,
     ) -> Result<T, NotStarted> {
         thread.join().unwrap_or_else(|_| {
-            let ended = Err(NotStarted::from(JOB_ENDED_UNEXPECTEDLY.to_owned()));
+            let ended = Err(NotStarted::ended_unexpectedly());
             self.reported(ended, named_source)
         })
     }
@@ -173,7 +173,7 @@ impl Enqueued<'_> {
         let end = self
             .reports
             .follow(&mut relay)
-            .ok_or_else(|| JOB_ENDED_UNEXPECTEDLY.to_owned())?;
+            .ok_or_else(NotStarted::ended_unexpectedly)?;
         // An opened camera comes back with the end report; the caller still holds it.
         let summary = end
             .result
@@ -190,6 +190,10 @@ impl Enqueued<'_> {
             .filter(|unknown| !self.warned.contains(&unknown.destination));
         for unknown in unwarned {
             let message = unknown_free_space_message(unknown, self.folders);
+            write_warning(&mut **streams.errors(), &message);
+        }
+        for path in &summary.left_behind {
+            let message = format!("{} is left behind; remove it by hand", path.display());
             write_warning(&mut **streams.errors(), &message);
         }
         if let Some(error) = &summary.history_error {

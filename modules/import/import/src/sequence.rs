@@ -6,8 +6,8 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use naming::{
-    CounterDate, NameTemplate, SequenceCounters, SequenceError, SequenceKind, SequenceRange,
-    preview_range, reserve_range,
+    CounterDate, NameTemplate, SequenceCounters, SequenceError, SequenceKind, SequenceOverflow,
+    SequenceRange, preview_range, reserve_range,
 };
 use thiserror::Error;
 
@@ -33,6 +33,31 @@ impl SessionSequence {
     #[must_use]
     pub fn last(&self) -> u32 {
         self.last.load(Ordering::SeqCst)
+    }
+
+    /// Reserves `count` numbers after the last one, atomically, once `check` accepts
+    /// the range. Nothing is reserved when it refuses.
+    fn reserve(
+        &self,
+        count: u32,
+        check: impl Fn(SequenceRange) -> Result<(), SequenceOverflow>,
+    ) -> Result<Option<SequenceRange>, SequenceOverflow> {
+        let mut previous = self.last();
+        loop {
+            let Some(range) = SequenceRange::after(previous, count) else {
+                return Ok(None);
+            };
+            check(range)?;
+            match self.last.compare_exchange(
+                previous,
+                range.last,
+                Ordering::SeqCst,
+                Ordering::SeqCst,
+            ) {
+                Ok(_) => return Ok(Some(range)),
+                Err(current) => previous = current,
+            }
+        }
     }
 }
 
@@ -97,14 +122,48 @@ pub(crate) fn sequence_range(
             Reservation::Reserve => reserve_range(counters, templates, today, count),
         };
     }
-    let range = SequenceRange::after(session.last(), count);
-    if let Some(range) = range {
-        for template in templates {
-            template.check_sequence_range(range.last)?;
+    let check = |range: SequenceRange| {
+        templates
+            .iter()
+            .try_for_each(|template| template.check_sequence_range(range.last))
+    };
+    match reservation {
+        Reservation::Preview => {
+            let range = SequenceRange::after(session.last(), count);
+            if let Some(range) = range {
+                check(range)?;
+            }
+            Ok(range)
         }
-        if reservation == Reservation::Reserve {
-            session.last.store(range.last, Ordering::SeqCst);
-        }
+        Reservation::Reserve => Ok(session.reserve(count, check)?),
     }
-    Ok(range)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn concurrent_reservations_never_overlap() {
+        let session = SessionSequence::new();
+        let ranges: Vec<SequenceRange> = std::thread::scope(|scope| {
+            let handles: Vec<_> = (0..2)
+                .map(|_| {
+                    scope.spawn(|| {
+                        (0..500)
+                            .filter_map(|_| session.reserve(3, |_| Ok(())).unwrap())
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .flat_map(|handle| handle.join().unwrap())
+                .collect()
+        });
+        let mut numbers: Vec<u32> = ranges.iter().flat_map(|r| r.first..=r.last).collect();
+        numbers.sort_unstable();
+        assert_eq!(numbers, (1..=3000).collect::<Vec<u32>>());
+        assert_eq!(session.last(), 3000);
+    }
 }

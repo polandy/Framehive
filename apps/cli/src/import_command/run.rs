@@ -27,10 +27,10 @@ use super::free_space::{check_free_space, shortage_message};
 use super::locations::Locations;
 use super::sources::{Enqueued, Streams};
 use super::{ChosenSettings, choose_settings};
-use crate::CommandError;
 use crate::arguments::ImportArguments;
 use crate::cameras::{OpenedCamera, camera_choice, open_camera};
 use crate::report::ReportPrinter;
+use crate::{CommandError, JOB_ENDED_UNEXPECTEDLY};
 
 /// What the import takes from the process: the tests give their own.
 pub(super) struct Surroundings<'a> {
@@ -58,14 +58,25 @@ pub(super) struct Surroundings<'a> {
 pub(super) struct NotStarted {
     pub(super) messages: Vec<String>,
     pub(super) hint: Option<String>,
+    /// The job ended without an end report: files may be half copied (CLI-015.11).
+    pub(super) ended_unexpectedly: bool,
 }
 
 impl NotStarted {
+    /// The job of a source ended without an end report.
+    pub(super) fn ended_unexpectedly() -> Self {
+        NotStarted {
+            ended_unexpectedly: true,
+            ..NotStarted::from(JOB_ENDED_UNEXPECTEDLY.to_owned())
+        }
+    }
+
     /// One message and the hint that follows it.
     pub(super) fn with_hint(message: String, hint: String) -> Self {
         NotStarted {
             messages: vec![message],
             hint: Some(hint),
+            ended_unexpectedly: false,
         }
     }
 }
@@ -75,6 +86,7 @@ impl From<CommandError> for NotStarted {
         NotStarted {
             messages: vec![error.message],
             hint: error.hint.map(str::to_owned),
+            ended_unexpectedly: false,
         }
     }
 }
@@ -84,6 +96,7 @@ impl From<String> for NotStarted {
         NotStarted {
             messages: vec![message],
             hint: None,
+            ended_unexpectedly: false,
         }
     }
 }
@@ -364,6 +377,7 @@ pub(super) fn start_error(error: RunError, folders: &Folders) -> NotStarted {
                 .map(|shortage| shortage_message(shortage, folders))
                 .collect(),
             hint: None,
+            ended_unexpectedly: false,
         },
         RunError::DestinationNotCreated(not_created) => {
             NotStarted::from(folders.not_created_message(not_created))

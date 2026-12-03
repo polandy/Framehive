@@ -14,7 +14,6 @@ use metadata::NoCaptureTime;
 use metadata::xmp::XmlSyntax;
 use naming::SequenceCounters;
 
-use crate::backup::BackupCounts;
 use crate::destinations::{check_destinations, check_writable, create_destinations};
 use crate::free_space::{FreeSpaceUnknown, NotEnoughSpace};
 use crate::report::{FileError, ImportSummary, ProgressSink, RunError};
@@ -339,19 +338,10 @@ impl<'a> ImportRun<'a> {
     ) -> ImportSummary {
         let mut resolvers = Resolvers::new(self, settings);
         let sidecars = Sidecars::of_run(self, settings, plan.naming.import_time.year());
-        let mut backups: Vec<BackupCounts> = settings
-            .all_backup_destinations()
-            .into_iter()
-            .map(|destination| {
-                let receives_photos = settings
-                    .backup_destinations
-                    .iter()
-                    .any(|backup| backup == destination);
-                BackupCounts::new(destination, receives_photos)
-            })
-            .collect();
+        let mut backups = settings.backup_counts();
         let mut stopped = false;
         let mut history_error = None;
+        let mut left_behind = Vec::new();
         for file in plan.files {
             if !steps.should_continue() {
                 stopped = true;
@@ -369,6 +359,7 @@ impl<'a> ImportRun<'a> {
             for counts in &mut backups {
                 counts.count(report.backups.iter());
             }
+            left_behind.extend(steps::left_behind(&report));
             tracing::info!(outcome = %report.outcome.name(), "file done");
             steps.file_finished(report);
             if let Err(error) = recorded {
@@ -389,6 +380,7 @@ impl<'a> ImportRun<'a> {
             history_error,
             backups,
             free_space_unknown: plan.free_space_unknown,
+            left_behind,
         }
     }
 

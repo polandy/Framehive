@@ -43,6 +43,21 @@ fn a_state_file_of_another_version_is_ignored_with_a_warning() {
     );
 }
 
+/// spec: CLI-030.1
+#[test]
+fn a_part_file_left_beside_the_state_file_is_removed_at_start() {
+    let machine = Machine::without_card();
+    let file = machine.state_file();
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let orphan = file.with_file_name("guided-import.txt.99.part");
+    fs::write(&orphan, "half").unwrap();
+
+    let run = machine.run(&[""]);
+
+    assert!(!orphan.exists());
+    assert!(!run.errors.contains("warning:"), "{}", run.errors);
+}
+
 /// spec: CLI-003.11
 #[test]
 fn the_state_file_has_the_lines_of_the_adr_and_reads_back() {

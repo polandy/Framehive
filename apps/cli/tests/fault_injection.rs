@@ -334,12 +334,12 @@ fn an_import_that_stops_unexpectedly_is_reported() {
     let output = import_with_fault(&folders, "panic-while-writing DSCF0001.RAF");
 
     assert!(
-        stderr(&output).contains("error: the import stopped unexpectedly\n"),
+        stderr(&output).contains("error: the import ended unexpectedly, do not format the card\n"),
         "{}",
         stderr(&output)
     );
     assert!(!folders.destination().join(target("DSCF0001.RAF")).exists());
-    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(output.status.code(), Some(1));
 }
 
 /// spec: CLI-025.6

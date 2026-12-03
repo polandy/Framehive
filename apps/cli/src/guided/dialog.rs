@@ -14,7 +14,7 @@ use jobs::JobQueue;
 
 use super::events::{Event, EventSource};
 use super::source::Source;
-use super::state::{RememberedState, load_state, save_state};
+use super::state::{RememberedState, load_state, remove_orphaned_parts, save_state};
 use super::{Environment, Ports};
 
 mod input;
@@ -107,7 +107,11 @@ impl<'a> Dialog<'a> {
         output: &'a mut dyn Write,
         warnings: &'a mut dyn Write,
     ) -> Self {
-        let loaded = load_state(ports.file_system(), &environment.state_file);
+        let mut loaded = load_state(ports.file_system(), &environment.state_file);
+        loaded.warnings.extend(remove_orphaned_parts(
+            ports.file_system(),
+            &environment.state_file,
+        ));
         let mut dialog = Dialog {
             ports,
             environment,

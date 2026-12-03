@@ -36,7 +36,7 @@ use import_wiring::environment::{FILES_FAILED, NOT_STARTED};
 
 /// Why an import job ended without an end report (IMPORT-015): only a fault in the
 /// import itself can cause it, as the job queue reports a panicking job.
-const JOB_ENDED_UNEXPECTEDLY: &str = "the import stopped unexpectedly";
+const JOB_ENDED_UNEXPECTEDLY: &str = "the import ended unexpectedly, do not format the card";
 
 fn main() -> ExitCode {
     #[cfg(feature = "fault-injection")]

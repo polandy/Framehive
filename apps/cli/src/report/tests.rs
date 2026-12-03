@@ -117,6 +117,7 @@ fn the_summary_counts_each_outcome_and_what_was_left_out() {
         history_error: None,
         backups: Vec::new(),
         free_space_unknown: Vec::new(),
+        left_behind: Vec::new(),
     };
 
     assert_eq!(

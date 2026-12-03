@@ -67,8 +67,14 @@ fn start_job(shared: &Arc<Shared>, lineup: &mut Lineup, waiting: Waiting) {
 fn run_worker(shared: &Arc<Shared>, id: JobId, job: Box<dyn Job>, control: &JobControl) {
     let state = run_job(job, control);
     let mut lineup = shared.lineup();
+    let was_running = lineup.running.iter().any(|running| running.id == id);
     lineup.running.retain(|running| running.id != id);
+    // A job left behind by a shutdown is already reported.
+    if !was_running {
+        return;
+    }
     lineup.report(id, state);
+    shared.ended.notify_all();
     start_ready_jobs(shared, &mut lineup);
 }
 

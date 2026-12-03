@@ -181,6 +181,12 @@ Ejecting a device makes it safe to pull:
 - **When** it is ejected through a device source
 - **Then** the eject fails with an error that says the device is not present.
 
+### DEVICES-001.22 – A hung eject tool is killed
+- **Given** an eject tool that does not exit
+- **When** it runs longer than the eject deadline
+- **Then** the adapter kills it and the eject fails with an error that says the tool
+  did not finish in time.
+
 ## Out of scope
 
 - Mounting devices that the system did not mount (A1).
@@ -201,3 +207,4 @@ Ejecting a device makes it safe to pull:
 | 2026-11-01 | Created (ADR 0023) |
 | 2026-11-01 | Implemented in `devices` and `adapter-mounts` |
 | 2026-11-06 | A device is a card or a camera; the watch polls both (criteria 15–21; ADR 0023 amendment) |
+| 2026-12-03 | An eject tool has a deadline and is killed after it (criterion 22) |

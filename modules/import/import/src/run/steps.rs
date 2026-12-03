@@ -4,9 +4,9 @@
 //! Where an executing run hands its steps: to a [`ProgressSink`] that only looks at
 //! each file report, or to an import job that sends it on (IMPORT-015).
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use crate::report::{FileReport, ImportSummary, ProgressSink};
+use crate::report::{FileError, FileOutcome, FileReport, ImportSummary, ProgressSink};
 use crate::scan::SourceScan;
 
 /// The steps of a run, with each file report handed over by value. A file report
@@ -61,5 +61,15 @@ impl RunSteps for Keeping<'_> {
 
     fn should_continue(&mut self) -> bool {
         self.progress.should_continue()
+    }
+}
+
+/// The file a failed copy could not remove, if any (IMPORT-004.16).
+pub(super) fn left_behind(report: &FileReport) -> Option<PathBuf> {
+    match &report.outcome {
+        FileOutcome::Failed(FileError::Copy(error)) => {
+            error.cleanup.as_ref().map(|cleanup| cleanup.path.clone())
+        }
+        _ => None,
     }
 }
