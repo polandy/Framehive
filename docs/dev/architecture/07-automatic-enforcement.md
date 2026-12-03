@@ -17,6 +17,5 @@ Part of the [architecture](README.md).
 | Document size | `cargo xtask check-files`: Markdown files at most 10 KiB (ADRs and `CHANGELOG.md` exempt); longer documents become a directory with one file per section and a `README.md` index |
 | Own parsers of untrusted bytes | A deterministic mutation test in every PR; coverage-guided fuzzing every night with `cargo xtask fuzz`, which is not a required check because its result is not deterministic (ADR 0037) |
 | Strength of the tests | A nightly mutation-testing report per module with `cargo mutants` and `cargo xtask mutants-report`; a report, not a gate yet (ADR 0053) |
-| ADR status | `cargo xtask adr-overview`: every ADR header has `Implemented: yes \| partly \| no` (architecture §11) |
 | Specification ↔ tests ↔ code in sync | `cargo xtask check-specs` (ADR 0010) |
 | Configuration schema | JSON Schema generated from the typed config, checked for drift; all example configs validate (ADR 0011) |
