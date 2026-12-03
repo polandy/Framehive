@@ -70,8 +70,8 @@ Reading a profile is pure: it depends only on the text, the file name for messag
 the home folder.
 
 **JSON Schema.** The schema of the file type is published as
-`schemas/import-profile-v3.json` with the `$id`
-`https://polandy.github.io/framehive/schemas/import-profile-v3.json`;
+`schemas/import-profile-v4.json` with the `$id`
+`https://polandy.github.io/framehive/schemas/import-profile-v4.json`;
 the older versions stay published for the files that name them. A file that
 starts with `# yaml-language-server: $schema=<that URL>` gets completion in an editor.
 The schema's descriptions are the "Meaning" columns here and in IMPORT-022.
@@ -154,10 +154,10 @@ The schema's descriptions are the "Meaning" columns here and in IMPORT-022.
 ### IMPORT-011.10 – The published schema is the generated one
 - **Given** the file type `import-profile`
 - **When** its JSON Schema is generated
-- **Then** it is identical to `schemas/import-profile-v3.json`, has the `$id` above, and
+- **Then** it is identical to `schemas/import-profile-v4.json`, has the `$id` above, and
   lists `video_destination`, `naming`, `job_codes`, `backup`, `metadata` and
-  `source_stall_limit_seconds`, and not `destination`; versions 2 and 1 are identical to
-  their files; version 2 leaves out `source_stall_limit_seconds`, version 1 `metadata`
+  `source_stall_limit_seconds`, `job_gap_minutes`, and not `destination`; versions 3 to 1
+  are identical to their files; each leaves out the keys of the later versions
 
 ### IMPORT-011.11 – Examples validate
 - **Given** every import profile shown in `docs/`, `specs/` and the output of
@@ -189,7 +189,7 @@ The schema's descriptions are the "Meaning" columns here and in IMPORT-022.
 | 2026-11-05 | Implemented (reading and schema); conflict policy per CORE-006.20 |
 | 2026-11-06 | `video_destination` and `backup.video_destinations` (IMPORT-013), optional in version 1 |
 | 2026-11-07 | `destination` removed: the folder is given on the command line (ADR 0036, decision 8); IMPORT-011.13 |
-| 2026-11-08 | `naming.video_template` (IMPORT-018), optional in version 1; owner decision #72 |
-| 2026-11-08 | `schema_version` 2 with the `metadata` keys (IMPORT-019); `schemas/import-profile-v2.json` |
+| 2026-11-08 | `naming.video_template` (IMPORT-018), optional in version 1 |
+| 2026-11-08 | `schema_version` 2 with the `metadata` keys (IMPORT-019) |
 | 2026-11-19 | `schema_version` 3 (IMPORT-022) |
-| 2026-12-03 | `schema_version` 4 with `job_gap_minutes` (IMPORT-024); not built yet |
+| 2026-12-03 | `schema_version` 4 with `job_gap_minutes` (IMPORT-024); not built yet. Older rows shortened, for the size limit |

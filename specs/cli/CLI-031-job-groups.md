@@ -125,7 +125,7 @@ Eject (CLI-003) is offered once all groups ended without a failed file.
 ### CLI-031.6 – Split jobs with their own job codes
 - **Given** the source of CLI-031.1 and the template `{job}/{name}.{ext}`
 - **When** `framehive import --split-jobs --group-job-code 1=Wedding --group-job-code
-  2=Portraits <source> --destination <destination>` runs
+  2=Portraits <source> <destination>` runs
 - **Then** `a.jpg` lands in `Wedding/`, `b.jpg` in `Portraits/`, each group has its own
   summary line after `<source>, group 1 of 2 (Wedding):` and `<source>, group 2 of 2
   (Portraits):`, and the import history has one run per group (CLI-008)
@@ -133,13 +133,12 @@ Eject (CLI-003) is offered once all groups ended without a failed file.
 ### CLI-031.7 – The job code of every group
 - **Given** the source and template of CLI-031.6
 - **When** `framehive import --split-jobs --job-code Trip --group-job-code 2=Evening
-  <source> --destination <destination>` runs
+  <source> <destination>` runs
 - **Then** `a.jpg` lands in `Trip/` and `b.jpg` in `Evening/`
 
 ### CLI-031.8 – A group without a job code
 - **Given** the source and template of CLI-031.6, and no `--job-code`
-- **When** `framehive import --split-jobs --group-job-code 1=Wedding <source>
-  --destination <destination>` runs
+- **When** `framehive import --split-jobs --group-job-code 1=Wedding <source> <destination>` runs
 - **Then** the exit code is 2, the error is `group 2 has no job code`, and nothing is
   copied
 

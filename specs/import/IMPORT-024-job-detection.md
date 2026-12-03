@@ -92,10 +92,10 @@ property, and its description is the "Meaning" below:
   the 15:00 asset
 
 ### IMPORT-024.5 – Modification time stands in for a missing capture time
-- **Given** an asset without a capture time, with the modification time 2026-10-17 20:00,
-  between assets captured at 09:00 and 09:10 the same day, and the job gap 240
+- **Given** assets captured at 09:00 and 09:10 and an asset without a capture time, with
+  the modification time 20:00 the same day, and the job gap 240
 - **When** the jobs are detected
-- **Then** the asset is ordered by 20:00 and starts the second job group
+- **Then** the asset is ordered by 20:00, last, and starts the second job group
 
 ### IMPORT-024.6 – A job gap of 0 turns detection off
 - **Given** assets captured days apart and the job gap 0
