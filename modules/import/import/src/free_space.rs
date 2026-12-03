@@ -5,6 +5,7 @@
 //! hold what the run writes to them, and the destinations whose free space is unknown
 //! (IMPORT-012, ADR 0033).
 
+use files::PlainReason;
 use std::fmt;
 use std::io;
 use std::path::PathBuf;
@@ -42,7 +43,7 @@ impl fmt::Display for SpaceShortage {
 /// A destination whose free space cannot be read; the import goes on without
 /// checking it (IMPORT-012, "Free space unknown").
 #[derive(Debug, thiserror::Error)]
-#[error("cannot tell the free space at {}: {error}", destination.display())]
+#[error("cannot tell the free space at {}: {}", destination.display(), PlainReason(.error))]
 pub struct FreeSpaceUnknown {
     /// The destination, as given in the settings.
     pub destination: PathBuf,

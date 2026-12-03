@@ -9,7 +9,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use domain::Checksum;
-use files::{EntryKind, FileSystem, Hasher, ReadOnlyFileSystem, checksum_file};
+use files::{EntryKind, FileSystem, Hasher, PlainReason, ReadOnlyFileSystem, checksum_file};
 use metadata::xmp::SidecarNaming;
 
 mod folders;
@@ -101,7 +101,7 @@ impl fmt::Display for ConflictOutcome {
 
 /// A file or folder that could not be inspected while a target was checked.
 #[derive(Debug, thiserror::Error)]
-#[error("cannot check the target: {} cannot be read: {source}", path.display())]
+#[error("cannot check the target: {} cannot be read: {}", path.display(), PlainReason(.source))]
 pub struct ConflictError {
     /// The file or folder that could not be inspected.
     pub path: PathBuf,

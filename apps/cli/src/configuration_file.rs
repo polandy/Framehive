@@ -13,7 +13,7 @@ use files::FileSystem;
 use import::{CONFIGURATION_FILE_NAME, Configuration};
 
 use crate::profiles::process_configuration_folder;
-use crate::system_reason::PlainReason;
+use files::PlainReason;
 
 /// Reads `config.yaml` in `configuration_folder`; a file that does not exist sets
 /// nothing (IMPORT-019).

@@ -1,16 +1,15 @@
 // SPDX-FileCopyrightText: 2026 Framehive contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A reason from the operating system in plain words (CLI-001, "Reasons from the
-//! operating system").
+//! A reason from the operating system in plain words (CLI-019).
 
 use std::fmt;
 use std::io::{self, ErrorKind};
 
-/// Shows an I/O error as CLI-001 names a reason from the operating system: in plain
+/// Shows an I/O error as CLI-019 names a reason from the operating system: in plain
 /// words and without its error number. An error that does not come from the operating
 /// system shows its own message.
-pub(crate) struct PlainReason<'a>(pub(crate) &'a io::Error);
+pub struct PlainReason<'a>(pub &'a io::Error);
 
 impl fmt::Display for PlainReason<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
