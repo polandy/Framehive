@@ -18,6 +18,7 @@ use adapter_clock::SystemClock;
 use adapter_fs::StdFileSystem;
 use adapter_xmp::QuickXml;
 use files::Trash;
+#[cfg(not(target_os = "macos"))]
 use import_wiring::environment::{HOME, XDG_DATA_HOME};
 use library::{Asset, LibraryFolder, ReadFolderError, read_folder};
 use metadata::xmp::{SidecarFiles, SidecarNaming};
