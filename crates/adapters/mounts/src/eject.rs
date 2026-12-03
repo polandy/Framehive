@@ -4,8 +4,10 @@
 //! The command that ejects a device, and running it (ADR 0023 §4).
 
 use std::ffi::{OsStr, OsString};
+use std::io::Read;
 use std::path::Path;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 /// A program and its arguments that eject one device.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,24 +60,71 @@ impl std::fmt::Display for EjectCommand {
     }
 }
 
-/// Runs `command` as a child process without input and waits for it.
+/// How long an eject tool may run before it is killed.
+const EJECT_DEADLINE: Duration = Duration::from_secs(30);
+
+/// How often a running eject tool is checked for its exit.
+const POLL_INTERVAL: Duration = Duration::from_millis(10);
+
+/// Runs `command` as a child process without input and waits for it, for at most the
+/// eject deadline.
 ///
 /// # Errors
 ///
-/// Returns a message if the program cannot be started, or its exit status and what it
-/// wrote to standard error if it fails.
+/// Returns a message if the program cannot be started or does not finish in time (it
+/// is killed then), or its exit status and what it wrote to standard error if it
+/// fails.
 pub fn run_command(command: &EjectCommand) -> Result<(), String> {
-    let output = Command::new(&command.program)
+    run_command_within(command, EJECT_DEADLINE)
+}
+
+#[expect(
+    clippy::disallowed_methods,
+    reason = "this adapter waits for a child process, which has no event to wait on"
+)]
+fn run_command_within(command: &EjectCommand, deadline: Duration) -> Result<(), String> {
+    let mut child = Command::new(&command.program)
         .args(&command.arguments)
         .stdin(Stdio::null())
-        .output()
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|error| format!("cannot start {}: {error}", command.program))?;
-    if output.status.success() {
+    let stderr = child.stderr.take().map(|mut pipe| {
+        std::thread::spawn(move || {
+            let mut text = Vec::new();
+            // A read error only shortens the message of an error that is reported anyway.
+            let _ = pipe.read_to_end(&mut text);
+            text
+        })
+    });
+    let started = Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if started.elapsed() < deadline => std::thread::sleep(POLL_INTERVAL),
+            Ok(None) => {
+                // Killing a child that just exited fails harmlessly.
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!(
+                    "{} did not finish in {} seconds and was stopped",
+                    command.program,
+                    deadline.as_secs_f32()
+                ));
+            }
+            Err(error) => return Err(format!("cannot wait for {}: {error}", command.program)),
+        }
+    };
+    if status.success() {
         return Ok(());
     }
-    let message = String::from_utf8_lossy(&output.stderr);
+    let written = stderr
+        .and_then(|reader| reader.join().ok())
+        .unwrap_or_default();
+    let message = String::from_utf8_lossy(&written);
     let message = message.trim();
-    let failure = format!("{} failed with {}", command.program, output.status);
+    let failure = format!("{} failed with {status}", command.program);
     if message.is_empty() {
         Err(failure)
     } else {
@@ -109,6 +158,17 @@ mod tests {
     fn macos_ejects_the_mount_point_with_diskutil() {
         let command = EjectCommand::diskutil(Path::new("/Volumes/Untitled"));
         assert_eq!(command.to_string(), "diskutil eject /Volumes/Untitled");
+    }
+
+    /// spec: DEVICES-001.22
+    #[test]
+    fn a_hung_tool_is_killed_after_the_deadline() {
+        let command = EjectCommand {
+            program: "tail".to_owned(),
+            arguments: vec!["-f".into(), "/dev/null".into()],
+        };
+        let message = run_command_within(&command, Duration::from_millis(50)).unwrap_err();
+        assert!(message.contains("did not finish"), "{message}");
     }
 
     /// spec: DEVICES-001.13

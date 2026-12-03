@@ -50,3 +50,43 @@ fn without_compatibility_mode_a_slash_or_nul_in_a_value_cannot_be_named() {
         );
     }
 }
+
+/// spec: IMPORT-023.1
+#[test]
+fn a_name_without_room_for_a_suffix_and_part_cannot_be_named() {
+    let name = |length: usize| {
+        NameTemplate::parse("{job}.{ext}").unwrap().render(
+            &with_job_code(&"a".repeat(length - ".RAF".len())),
+            "DSC_0042.RAF",
+            CompatibilityMode::On,
+        )
+    };
+
+    assert!(name(245).is_ok());
+    assert!(matches!(
+        name(246),
+        Err(RenderError::SegmentTooLong {
+            bytes: 246,
+            limit: 245,
+            ..
+        })
+    ));
+}
+
+/// spec: IMPORT-023.2
+#[test]
+fn a_folder_may_use_all_255_bytes() {
+    let folder = |length: usize| {
+        NameTemplate::parse("{job}/{name}.{ext}").unwrap().render(
+            &with_job_code(&"a".repeat(length)),
+            "DSC_0042.RAF",
+            CompatibilityMode::On,
+        )
+    };
+
+    assert!(folder(255).is_ok());
+    assert!(matches!(
+        folder(256),
+        Err(RenderError::SegmentTooLong { limit: 255, .. })
+    ));
+}

@@ -141,6 +141,13 @@ stopped. Callers that never stop are not affected (ADR 0024).
 - **Then** the target is removed, and the file is reported as failed verification,
   with both checksums
 
+### IMPORT-004.16 – A file that cannot be removed is reported
+- **Given** a copy that fails and a `.part` file or target that cannot be removed
+  afterwards
+- **When** the run ends
+- **Then** the summary lists the file that is left behind, and the command warns with
+  its path
+
 ## Out of scope
 
 - A target name that already exists, or two files with the same target, and files
@@ -169,3 +176,4 @@ stopped. Callers that never stop are not affected (ADR 0024).
 | 2026-11-01 | `ProgressSink::should_continue` and `ImportSummary::stopped` cover IMPORT-004.13; `implemented` |
 | 2026-11-19 | IMPORT-004.14 added and implemented: `create_file` of the `fs` adapter never follows a symbolic link (review E6) |
 | 2026-11-19 | The read-back comes from the storage device, not the page cache (IMPORT-004.15, review E2, ADR 0047) |
+| 2026-12-03 | The summary lists the files a failed copy could not remove (criterion 16) |

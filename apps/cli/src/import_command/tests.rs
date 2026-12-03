@@ -320,11 +320,11 @@ fn an_import_that_stops_unexpectedly_did_not_start() {
         &MemoryCameras::new(),
     );
 
-    let line = "the import stopped unexpectedly";
+    let line = "the import ended unexpectedly, do not format the card";
     assert_eq!(run.not_started(), [line.to_owned()]);
     assert_eq!(run.errors, format!("error: {line}\n"));
     assert!(!run.output.contains("copied"), "{}", run.output);
-    assert_eq!(exit_code(&run.result), 2);
+    assert_eq!(exit_code(&run.result), 1);
 }
 
 /// spec: CLI-015.11
@@ -339,10 +339,13 @@ fn a_follower_that_panics_is_an_import_that_stopped_unexpectedly() {
     });
 
     let not_started = result.unwrap_err();
-    assert_eq!(not_started.messages, ["the import stopped unexpectedly"]);
+    assert_eq!(
+        not_started.messages,
+        ["the import ended unexpectedly, do not format the card"]
+    );
     assert_eq!(
         String::from_utf8(errors).unwrap(),
-        "error: cardA: the import stopped unexpectedly\n"
+        "error: cardA: the import ended unexpectedly, do not format the card\n"
     );
     assert!(output.is_empty());
 }

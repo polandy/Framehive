@@ -42,11 +42,12 @@ across the sources in memory (IMPORT-016), so it shows what a real run would do.
 with one source (CLI-001, CLI-004), it creates no file or folder and stores no number.
 
 **Exit code.** The highest of the sources' exit codes (CLI-001): 2 when a source did not
-start, else 1 when a file failed, else 0.
+start, else 1 when a file failed or a job ended unexpectedly, else 0.
 
-**A job that stops unexpectedly.** An import job that ends without an end report, as
-after a fault in the import itself (CORE-007), counts as a source that did not start:
-its error is `the import stopped unexpectedly`.
+**A job that ends unexpectedly.** An import job that ends without an end report, as
+after a fault in the import itself (CORE-007), may have left files half copied, so it
+does not count as a source that did not start: its error is `the import ended
+unexpectedly, do not format the card`, and its exit code is 1.
 
 ## Acceptance criteria
 
@@ -118,11 +119,11 @@ its error is `the import stopped unexpectedly`.
   to `003.jpg` for `cardB`, the stored counter is still 0, `library` does not exist, and
   the exit code is 0
 
-### CLI-015.11 – An import that stops unexpectedly
+### CLI-015.11 – An import that ends unexpectedly
 - **Given** a source whose import job fails with a fault in the import itself
 - **When** it is imported
-- **Then** standard error has `error: the import stopped unexpectedly`, nothing is
-  copied, and the exit code is 2
+- **Then** standard error has `error: the import ended unexpectedly, do not format the card`, nothing is
+  copied, and the exit code is 1
 
 ## Out of scope
 
@@ -147,3 +148,4 @@ its error is `the import stopped unexpectedly`.
 | 2026-11-07 | CLI-015.9 uses a camera that cannot be opened, which fails for every user, also root |
 | 2026-11-07 | CLI-015.3 uses a camera that cannot be opened, which fails for every user, also root |
 | 2026-11-07 | The `cp` model (CLI-016, ADR 0036, decision 8): the last folder is the destination again, also with a profile; CLI-015.7 and CLI-015.8 changed |
+| 2026-12-03 | A job that ends unexpectedly exits 1 and warns not to format the card: CLI-015.11 |

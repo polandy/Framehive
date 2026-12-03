@@ -173,7 +173,9 @@ fn an_import_that_stops_unexpectedly_shows_the_summary_again() {
 
     let output = &transcript.output;
     let line = output
-        .find("Could not import EOS_DIGITAL: the import stopped unexpectedly\n")
+        .find(
+            "Could not import EOS_DIGITAL: the import ended unexpectedly, do not format the card\n",
+        )
         .unwrap_or_else(|| panic!("{output}"));
     assert!(
         output[line..].contains(&format!("\x20 named     {PRESET_1}\n")),

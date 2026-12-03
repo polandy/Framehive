@@ -12,7 +12,8 @@ use import::RecentJobCodes;
 use naming::NameTemplate;
 
 use crate::guided::state::{
-    RememberedState, format_state, load_state, parse_state, save_state, state_folder_on,
+    RememberedState, format_state, load_state, parse_state, remove_orphaned_parts, save_state,
+    state_folder_on,
 };
 
 /// The state file as on Linux, whatever the platform of the test run.
@@ -186,4 +187,20 @@ fn a_destination_with_a_line_break_is_not_written() {
     };
 
     assert!(!format_state(&state).contains("destination="));
+}
+
+/// Unit-level check of the removal itself.
+#[test]
+fn part_files_left_by_interrupted_writes_are_removed() {
+    let file_system = MemoryFileSystem::new();
+    let path = Path::new("/state/framehive/guided-import.txt");
+    save_state(&file_system, path, &example_state(), PROCESS_ID).unwrap();
+    let orphan = Path::new("/state/framehive/guided-import.txt.99.part");
+    file_system.add_file(orphan, b"half", Timestamp::from_unix_seconds(0));
+
+    let warnings = remove_orphaned_parts(&file_system, path);
+
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(file_system.content(orphan), None);
+    assert_eq!(load_state(&file_system, path).state, example_state());
 }

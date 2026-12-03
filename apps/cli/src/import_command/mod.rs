@@ -66,6 +66,7 @@ fn exit_code(result: &Result<ImportSummary, NotStarted>) -> u8 {
     match result {
         Ok(summary) if summary.has_failures() || has_backup_failures(summary) => FILES_FAILED,
         Ok(_) => 0,
+        Err(not_started) if not_started.ended_unexpectedly => FILES_FAILED,
         Err(_) => NOT_STARTED,
     }
 }
@@ -90,8 +91,8 @@ fn report_not_started(not_started: &NotStarted) {
 fn import(arguments: &ImportArguments) -> Result<SourceResults, NotStarted> {
     let locations = locations(arguments)?;
     let profile = arguments.profile.as_deref().map(load_profile).transpose()?;
-    let configuration = process_configuration()?;
     let state_folder = process_state_folder()?;
+    let configuration = process_configuration()?;
     import_with(
         arguments,
         &locations,

@@ -178,11 +178,11 @@ the dialog goes on.
 - **Then** the dialog prints the reason with the suggestion `{seq_stored:3}.{ext}` and
   runs the template step; with the template chosen there, it shows the summary
 
-### CLI-003.15 – An import that stops unexpectedly
+### CLI-003.15 – An import that ends unexpectedly
 - **Given** a card whose import job fails with a fault in the import itself (CORE-007)
 - **When** the import starts
-- **Then** the dialog prints `Could not import EOS_DIGITAL: the import stopped
-  unexpectedly`, copies nothing, and shows the summary again
+- **Then** the dialog prints `Could not import EOS_DIGITAL: the import ended
+  unexpectedly, do not format the card`, copies nothing, and shows the summary again
 
 ## Out of scope
 

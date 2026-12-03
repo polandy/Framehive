@@ -77,6 +77,10 @@ pub naming::RenderError::NoImageNumber::token: alloc::string::String
 pub naming::RenderError::NoJobCode
 pub naming::RenderError::NoSequenceNumber
 pub naming::RenderError::NoSequenceNumber::token: alloc::string::String
+pub naming::RenderError::SegmentTooLong
+pub naming::RenderError::SegmentTooLong::bytes: usize
+pub naming::RenderError::SegmentTooLong::limit: usize
+pub naming::RenderError::SegmentTooLong::segment: alloc::string::String
 pub naming::RenderError::SequenceNumberOutOfRange
 pub naming::RenderError::SequenceNumberOutOfRange::number: u32
 pub naming::RenderError::SequenceNumberOutOfRange::token: alloc::string::String

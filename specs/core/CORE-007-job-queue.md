@@ -57,7 +57,8 @@ ended, or a job id the queue does not know, changes nothing and says so.
 next job.
 
 **Shutting down.** When the queue is shut down, every running job is asked to stop, the
-queued jobs are removed, and the shutdown returns once every running job has ended.
+queued jobs are removed, and the shutdown returns once every running job has ended, or ten seconds after they were
+asked to stop. A job that is still running then is reported `Failed` and left behind.
 
 What a job reports beyond its state, such as the progress and result of an import, it
 reports itself to whoever enqueued it (IMPORT-015).
@@ -157,6 +158,12 @@ reports itself to whoever enqueued it (IMPORT-015).
 - **Then** it is told, and ends as `Stopped`; a job asked to stop before it asks to be
   told is told at once
 
+### CORE-007.22 – A hung job does not hold up the shutdown
+- **Given** a running job that does not end when asked to stop
+- **When** the queue is shut down and the grace period passes
+- **Then** the job is reported `Failed`, the shutdown returns, and the job's late end
+  is not reported again
+
 ## Out of scope
 
 - What the resources of an import job are, and reserving sequence numbers and names
@@ -175,3 +182,4 @@ reports itself to whoever enqueued it (IMPORT-015).
 | 2026-11-07 | Jobs that name no common resource run in parallel, each on a worker thread of its own; a job can be told when it is asked to stop (J3, ADR 0036); criteria 12–16 |
 | 2026-11-07 | Implemented (J3) |
 | 2026-11-08 | Asking a job to stop succeeds until its end is reported, even when it still ends as `Finished` (owner decision, issue #76); criterion 11 |
+| 2026-12-03 | A shutdown does not wait for a hung job (criterion 22) |

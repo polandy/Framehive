@@ -54,6 +54,7 @@ pub(super) fn check_free_space(
             .map(|shortage| shortage_message(shortage, folders))
             .collect(),
         hint: None,
+        ended_unexpectedly: false,
     })
 }
 

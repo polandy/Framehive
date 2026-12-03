@@ -268,3 +268,22 @@ fn a_job_asked_to_stop_after_its_last_step_finishes() {
         ]
     );
 }
+
+/// spec: CORE-007.22
+#[test]
+fn a_hung_job_does_not_hold_up_the_shutdown() {
+    let (mut queue, updates) = JobQueue::start();
+    let (hung, handles) = steps(1);
+    queue.enqueue(hung);
+    handles.at_step.recv().unwrap();
+
+    queue.shut_down_within(std::time::Duration::from_millis(50));
+    handles.gate.send(()).unwrap();
+
+    let reported: Vec<JobUpdate> = updates.try_iter().collect();
+    let failed = reported
+        .iter()
+        .filter(|update| matches!(update.state, JobState::Failed(_)))
+        .count();
+    assert_eq!(failed, 1, "{reported:?}");
+}

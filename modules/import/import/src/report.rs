@@ -263,6 +263,9 @@ pub struct ImportSummary {
     /// The destinations whose free space could not be read when the run started; the
     /// run went on without checking them (IMPORT-012).
     pub free_space_unknown: Vec<FreeSpaceUnknown>,
+    /// The `.part` files and unverified targets that failed copies could not remove,
+    /// in the order of the files; the user has to remove them.
+    pub left_behind: Vec<PathBuf>,
 }
 
 impl ImportSummary {

@@ -65,6 +65,33 @@ pub(super) fn state_folder_on(macos: bool, xdg_state_home: Option<&OsStr>, home:
     state_home.join("framehive")
 }
 
+/// Removes the `<file>.<process_id>.part` files that interrupted writes left beside
+/// the state file, and returns one warning for each that cannot be removed.
+pub(crate) fn remove_orphaned_parts(file_system: &dyn FileSystem, path: &Path) -> Vec<String> {
+    let (Some(folder), Some(name)) = (path.parent(), path.file_name()) else {
+        return Vec::new();
+    };
+    // A missing folder is the first run; any other failure shows when the state is read.
+    let Ok(entries) = file_system.list_folder(folder) else {
+        return Vec::new();
+    };
+    let prefix = format!("{}.", name.to_string_lossy());
+    entries
+        .into_iter()
+        .filter(|entry| {
+            let entry_name = entry.name.to_string_lossy();
+            entry_name.starts_with(&prefix) && entry_name.ends_with(".part")
+        })
+        .filter_map(|entry| {
+            let part = folder.join(&entry.name);
+            file_system
+                .remove_file(&part)
+                .err()
+                .map(|error| format!("cannot remove the leftover {}: {error}", part.display()))
+        })
+        .collect()
+}
+
 /// Reads the state file. A missing file is the first-run state without a warning; a
 /// file that cannot be read or understood is the first-run state with one warning.
 pub(crate) fn load_state(file_system: &dyn FileSystem, path: &Path) -> LoadedState {

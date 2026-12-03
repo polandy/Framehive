@@ -50,17 +50,15 @@ pub(crate) fn read_configuration(
         .map_err(|error| error.to_string())
 }
 
-/// Reads `config.yaml` of this process. Without a known configuration folder there is
-/// no such file, so it sets nothing.
+/// Reads `config.yaml` of this process. Only a missing file sets nothing; an unknown
+/// configuration folder is an error like any other.
 ///
 /// # Errors
 ///
-/// Returns the message of [`read_configuration`].
+/// Returns the message of CLI-010 or of [`read_configuration`].
 pub(crate) fn process_configuration() -> Result<Configuration, String> {
-    match process_configuration_folder() {
-        Ok(folder) => read_configuration(&StdFileSystem::new(), &SaphyrParser::new(), &folder),
-        Err(_) => Ok(Configuration::default()),
-    }
+    let folder = process_configuration_folder()?;
+    read_configuration(&StdFileSystem::new(), &SaphyrParser::new(), &folder)
 }
 
 #[cfg(test)]

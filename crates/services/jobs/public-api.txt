@@ -98,6 +98,7 @@ impl jobs::JobQueue
 pub fn jobs::JobQueue::enqueue(&mut self, alloc::boxed::Box<dyn jobs::Job>) -> jobs::JobId
 pub fn jobs::JobQueue::remove(&self, jobs::JobId) -> core::result::Result<(), jobs::NotQueuedOrRunning>
 pub fn jobs::JobQueue::shut_down(self)
+pub fn jobs::JobQueue::shut_down_within(self, core::time::Duration)
 pub fn jobs::JobQueue::start() -> (jobs::JobQueue, std::sync::mpsc::Receiver<jobs::JobUpdate>)
 pub fn jobs::JobQueue::stop(&self, jobs::JobId) -> core::result::Result<(), jobs::NotQueuedOrRunning>
 impl core::ops::drop::Drop for jobs::JobQueue

@@ -25,7 +25,9 @@ fn an_import_that_stops_unexpectedly_shows_the_summary_again() {
     assert_eq!(run.status.code(), Some(0), "{}", run.errors);
     let output = &run.output;
     let stopped = output
-        .find("Could not import EOS_DIGITAL: the import stopped unexpectedly\n")
+        .find(
+            "Could not import EOS_DIGITAL: the import ended unexpectedly, do not format the card\n",
+        )
         .unwrap_or_else(|| panic!("{output}"));
     assert!(
         output[stopped..].contains(&format!("\x20 named     {PRESET_1}\n")),
