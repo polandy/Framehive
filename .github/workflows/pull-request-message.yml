@@ -11,11 +11,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  # Its own group, so it never cancels a run of ci.yml; a newer edit makes an older run worthless.
-  group: pull-request-message-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   spec-trailers:
     name: spec trailers

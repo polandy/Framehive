@@ -30,15 +30,19 @@ jobs:
       # Keeps `target/` small, so the cache restores faster (ADR 0018).
       CARGO_INCREMENTAL: "0"
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
+      # macOS runs the steps only on main and release branches; the leg still reports, so the required check names stay (ADR 0018 §3).
+      RUN_LEG: ${{ matrix.os == 'ubuntu-latest' || github.event_name == 'push' || startsWith(github.head_ref, 'release-please--') }}
     steps:
       # Actions are pinned to a commit, because a tag can be moved (ADR 0018).
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: ${{ env.RUN_LEG == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # The spec trailer check compares with the base branch (ADR 0010 §4).
           fetch-depth: 0
 
-      - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+      - if: ${{ env.RUN_LEG == 'true' }}
+        uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
         with:
           # Keep the build inputs of the shell, so garbage collection below spares them.
           extra_nix_config: |
@@ -46,7 +50,8 @@ jobs:
             keep-outputs = true
 
       # cache.nixos.org never has the overridden LibRaw and libgphoto2; saved only on main (ADR 0018 §5).
-      - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
+      - if: ${{ env.RUN_LEG == 'true' }}
+        uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
         with:
           primary-key: nix-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-
@@ -56,10 +61,12 @@ jobs:
 
       # Builds the shell once and roots it, so the cache holds it. Timed on its own.
       - name: Build the Nix shell
+        if: ${{ env.RUN_LEG == 'true' }}
         run: nix develop --profile "$HOME/.nix-ci-shell" --command true
 
-      # Saved only on main, so pull requests do not push main's cache out of the 10 GB limit (ADR 0018 §5).
+      # Pull requests restore main's cache by prefix and save their own when the key is new (ADR 0018 §5).
       - id: cargo-cache
+        if: ${{ env.RUN_LEG == 'true' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -71,20 +78,22 @@ jobs:
           restore-keys: cargo-v2-${{ runner.os }}-${{ runner.arch }}-
 
       # An older test data cache is still a good start: fetching replaces only changed entries (ADR 0017).
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - if: ${{ env.RUN_LEG == 'true' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .testdata
           key: testdata-${{ runner.os }}-${{ hashFiles('testdata.lock') }}
           restore-keys: testdata-${{ runner.os }}-
 
       - name: cargo xtask ci
+        if: ${{ env.RUN_LEG == 'true' }}
         # Passed as variables, never interpolated, so the text cannot inject commands (ADR 0010 §4).
         env:
           PULL_REQUEST_TITLE: ${{ github.event.pull_request.title }}
           PULL_REQUEST_BODY: ${{ github.event.pull_request.body }}
         run: nix develop --command cargo xtask ci
 
-      - if: ${{ github.ref == 'refs/heads/main' && steps.cargo-cache.outputs.cache-hit != 'true' }}
+      - if: ${{ env.RUN_LEG == 'true' && steps.cargo-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -96,7 +105,7 @@ jobs:
 
       # `cargo xtask ci` writes the report, so a local run produces the same file (ADR 0010).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !cancelled() && matrix.os == 'ubuntu-latest' }}
+        if: ${{ !cancelled() && env.RUN_LEG == 'true' && matrix.os == 'ubuntu-latest' }}
         with:
           name: spec-report
           path: target/spec-report.md
