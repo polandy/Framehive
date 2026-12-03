@@ -75,7 +75,7 @@ naming = { path = "crates/services/naming" }
 previews = { path = "crates/services/previews" }
 blake3 = { version = "1", default-features = false, features = ["std"] }
 clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context"] }
-saphyr-parser = { version = "0.3", default-features = false }
+saphyr-parser = { version = "0.4", default-features = false }
 quick-xml = { version = "0.42", default-features = false }
 rusqlite = { version = "0.43", default-features = false, features = ["bundled"] }
 libc = { version = "0.2", default-features = false }
