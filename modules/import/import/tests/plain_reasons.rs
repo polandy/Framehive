@@ -8,9 +8,9 @@ use std::path::PathBuf;
 
 use import::{FileError, FreeSpaceUnknown, LeftOutReason};
 
-/// "File name too long" on Linux and macOS.
-fn name_too_long() -> io::Error {
-    io::Error::from_raw_os_error(36)
+/// EISDIR, which is 21 on Linux and macOS.
+fn is_a_directory() -> io::Error {
+    io::Error::from_raw_os_error(21)
 }
 
 /// spec: CLI-019.4
@@ -18,10 +18,10 @@ fn name_too_long() -> io::Error {
 fn the_errors_of_the_import_have_no_error_number() {
     let unknown = FreeSpaceUnknown {
         destination: PathBuf::from("library"),
-        error: name_too_long(),
+        error: is_a_directory(),
     };
     let unreadable = FileError::CannotBeRead {
-        error: name_too_long(),
+        error: is_a_directory(),
     };
 
     let texts = [unknown.to_string(), unreadable.to_string()];
@@ -29,12 +29,12 @@ fn the_errors_of_the_import_have_no_error_number() {
     assert_eq!(
         texts,
         [
-            "cannot tell the free space at library: file name too long",
-            "cannot be read: file name too long",
+            "cannot tell the free space at library: is a directory",
+            "cannot be read: is a directory",
         ]
     );
     assert_eq!(
-        LeftOutReason::CannotBeRead("file name too long".to_owned()).to_string(),
-        "cannot be read: file name too long"
+        LeftOutReason::CannotBeRead("is a directory".to_owned()).to_string(),
+        "cannot be read: is a directory"
     );
 }

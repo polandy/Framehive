@@ -45,11 +45,11 @@ Any other reason is the system's text with a lower-case first letter and without
 - **Then** it reads `is a directory`
 
 ### CLI-019.4 – The reports of the import have no error number either
-- **Given** the error `File name too long (os error 36)` for a destination whose free
+- **Given** the error `Is a directory (os error 21)` for a destination whose free
   space cannot be read, and for a file that cannot be read
 - **When** the import names them
-- **Then** the lines read `cannot tell the free space at <folder>: file name too long`
-  and `cannot be read: file name too long`
+- **Then** the lines read `cannot tell the free space at <folder>: is a directory`
+  and `cannot be read: is a directory`
 
 ## Out of scope
 
@@ -61,3 +61,4 @@ Any other reason is the system's text with a lower-case first letter and without
 |---|---|
 | 2026-11-19 | Created (review E26) |
 | 2026-12-02 | CLI-019.4: the `import` module words the reasons of its own errors |
+| 2026-12-03 | CLI-019.4 uses error 21, which has the same number on Linux and macOS |
