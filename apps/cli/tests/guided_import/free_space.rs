@@ -39,10 +39,13 @@ fn shortage(machine: &Machine) -> String {
 }
 
 fn warnings(run: &Transcript, folder: &str) -> usize {
-    let start = format!("warning: cannot tell the free space at {folder}: ");
-    run.errors
-        .lines()
-        .filter(|line| line.starts_with(&start))
+    let lines: Vec<&str> = run.errors.lines().collect();
+    lines
+        .windows(2)
+        .filter(|pair| {
+            pair[0].starts_with("warning: cannot tell the free space: ")
+                && pair[1] == format!("  {folder}")
+        })
         .count()
 }
 

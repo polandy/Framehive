@@ -52,13 +52,18 @@ fn short(destinations: &str, needs: &str, free: &str) -> String {
 }
 
 fn unknown_warnings(output: &Output, folder: &Path) -> usize {
-    let start = format!(
-        "warning: cannot tell the free space at {}: ",
-        folder.display()
-    );
-    stderr(output)
-        .lines()
-        .filter(|line| line.starts_with(&start))
+    warnings_naming(&stderr(output), &folder.display().to_string())
+}
+
+/// How many `warning: cannot tell the free space: <reason>` lines name `folder` below.
+fn warnings_naming(text: &str, folder: &str) -> usize {
+    let lines: Vec<&str> = text.lines().collect();
+    lines
+        .windows(2)
+        .filter(|pair| {
+            pair[0].starts_with("warning: cannot tell the free space: ")
+                && pair[1] == format!("  {folder}")
+        })
         .count()
 }
 
@@ -177,10 +182,10 @@ fn unknown_free_space_found_when_the_job_starts_warns_after_the_summary() {
     let output = command.output().unwrap();
 
     let text = stdout(&output);
-    let warning = format!("warning: cannot tell the free space at {destination}: ");
-    assert_eq!(text.matches(&warning).count(), 1, "{text}");
+    assert_eq!(warnings_naming(&text, &destination), 1, "{text}");
     let summary = text.find(" already imported, ").unwrap();
-    assert!(text.find(&warning).unwrap() > summary, "{text}");
+    let warning = text.find("warning: cannot tell the free space: ").unwrap();
+    assert!(warning > summary, "{text}");
     assert!(folders.destination().join(DEFAULT_TARGET).is_file());
     assert_eq!(output.status.code(), Some(0), "{text}");
 }
