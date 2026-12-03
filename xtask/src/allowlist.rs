@@ -3,10 +3,11 @@
 
 //! Reader for `dependencies.yaml`, the allowlist of direct dependencies (ADR 0009).
 //!
-//! It accepts only the small YAML subset that the allowlist uses: top-level scalar
-//! keys, one list of mappings, plain or double-quoted scalars and flow lists of plain
-//! scalars. It is replaced by the YAML adapter once ADR 0011's library evaluation is
-//! done.
+//! The text is parsed by `adapter-yaml`, like every other YAML file of the workspace;
+//! this module only checks the keys and shapes of the allowlist.
+
+use adapter_yaml::SaphyrParser;
+use config::{YamlNode, YamlParser, YamlValue};
 
 /// One allowed direct dependency.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -32,82 +33,96 @@ const OPTIONAL_KEYS: [&str; 2] = ["adr", "allowed_crates"];
 
 /// Parses the allowlist. Errors name the line number.
 pub(crate) fn parse(text: &str) -> Result<Vec<AllowedDependency>, String> {
+    let root = SaphyrParser::new()
+        .parse(text)
+        .map_err(|error| {
+            format!(
+                "dependencies.yaml:{}: {:?}",
+                error.position.line, error.kind
+            )
+        })?
+        .ok_or("dependencies.yaml: the file has no document")?;
     let mut schema_version = None;
-    let mut in_list = false;
-    let mut entries: Vec<Vec<(String, String)>> = Vec::new();
-    for (index, raw) in text.lines().enumerate() {
-        let line_number = index + 1;
-        let line = strip_comment(raw);
-        if line.trim().is_empty() {
-            continue;
-        }
-        let error = |message: &str| format!("dependencies.yaml:{line_number}: {message}");
-        if !line.starts_with(' ') {
-            let (key, value) = split_key_value(line).ok_or_else(|| error("expected key: value"))?;
-            match key {
-                "schema_version" => schema_version = Some(value.to_owned()),
-                "dependencies" if value.is_empty() => in_list = true,
-                "dependencies" if value == "[]" => in_list = false,
-                _ => return Err(error(&format!("unknown top-level key {key:?}"))),
-            }
-        } else if in_list {
-            let entry_line = parse_entry_line(line, &mut entries).map_err(|m| error(&m))?;
-            entries
-                .last_mut()
-                .ok_or_else(|| error("expected '- ' before the first key"))?
-                .push(entry_line);
-        } else {
-            return Err(error("unexpected indentation"));
+    let mut dependencies = None;
+    for (key, value) in mapping(&root, "the file")? {
+        match scalar(key, "a key")? {
+            "schema_version" => schema_version = Some(scalar(value, "schema_version")?),
+            "dependencies" => dependencies = Some(value),
+            other => return Err(at(key, &format!("unknown top-level key {other:?}"))),
         }
     }
-    if schema_version.as_deref() != Some(SUPPORTED_SCHEMA_VERSION) {
+    if schema_version != Some(SUPPORTED_SCHEMA_VERSION) {
         return Err(format!(
             "dependencies.yaml: schema_version must be {SUPPORTED_SCHEMA_VERSION}"
         ));
     }
-    entries
-        .into_iter()
-        .map(|pairs| build_entry(&pairs))
-        .collect()
-}
-
-fn parse_entry_line(
-    line: &str,
-    entries: &mut Vec<Vec<(String, String)>>,
-) -> Result<(String, String), String> {
-    let trimmed = line.trim_start();
-    let body = if let Some(rest) = trimmed.strip_prefix("- ") {
-        entries.push(Vec::new());
-        rest
-    } else {
-        trimmed
+    let Some(dependencies) = dependencies else {
+        return Err("dependencies.yaml: missing key \"dependencies\"".to_owned());
     };
-    let (key, value) = split_key_value(body).ok_or("expected key: value")?;
-    Ok((key.to_owned(), unquote(value)?))
+    let YamlValue::Sequence(entries) = &dependencies.value else {
+        return Err(at(dependencies, "dependencies must be a list"));
+    };
+    entries.iter().map(build_entry).collect()
 }
 
-fn build_entry(pairs: &[(String, String)]) -> Result<AllowedDependency, String> {
+fn at(node: &YamlNode, message: &str) -> String {
+    format!("dependencies.yaml:{}: {message}", node.position.line)
+}
+
+fn scalar<'a>(node: &'a YamlNode, what: &str) -> Result<&'a str, String> {
+    match &node.value {
+        YamlValue::Scalar { text, .. } => Ok(text),
+        _ => Err(at(node, &format!("{what} must be a scalar"))),
+    }
+}
+
+fn mapping<'a>(
+    node: &'a YamlNode,
+    what: &str,
+) -> Result<Vec<(&'a YamlNode, &'a YamlNode)>, String> {
+    match &node.value {
+        YamlValue::Mapping(entries) => Ok(entries.iter().map(|e| (&e.key, &e.value)).collect()),
+        _ => Err(at(node, &format!("{what} must be a mapping"))),
+    }
+}
+
+fn build_entry(node: &YamlNode) -> Result<AllowedDependency, String> {
+    let pairs = mapping(node, "a dependency entry")?;
     let name = pairs
         .iter()
-        .find(|(key, _)| key == "name")
-        .map_or_else(|| "<unnamed>".to_owned(), |(_, value)| value.clone());
+        .find(|(key, _)| scalar(key, "").is_ok_and(|text| text == "name"))
+        .and_then(|(_, value)| scalar(value, "name").ok())
+        .unwrap_or("<unnamed>")
+        .to_owned();
     let context = |message: String| format!("dependencies.yaml: entry {name:?}: {message}");
-    for (key, _) in pairs {
-        if !REQUIRED_KEYS.contains(&key.as_str()) && !OPTIONAL_KEYS.contains(&key.as_str()) {
+    for (key, _) in &pairs {
+        let key = scalar(key, "a key").map_err(context)?;
+        if !REQUIRED_KEYS.contains(&key) && !OPTIONAL_KEYS.contains(&key) {
             return Err(context(format!("unknown key {key:?}")));
         }
     }
+    let find = |wanted: &str| {
+        pairs
+            .iter()
+            .find(|(key, _)| scalar(key, "").is_ok_and(|text| text == wanted))
+            .map(|(_, value)| *value)
+    };
     for key in REQUIRED_KEYS {
-        if !pairs.iter().any(|(present, _)| present == key) {
+        if find(key).is_none() {
             return Err(context(format!("missing key {key:?}")));
         }
     }
     let list = |key: &str| -> Result<Vec<String>, String> {
-        pairs
+        let Some(value) = find(key) else {
+            return Ok(Vec::new());
+        };
+        let YamlValue::Sequence(items) = &value.value else {
+            return Err(context(format!("{key} must be a list like [a, b]")));
+        };
+        items
             .iter()
-            .find(|(present, _)| present == key)
-            .map_or(Ok(Vec::new()), |(_, value)| parse_flow_list(value))
-            .map_err(context)
+            .map(|item| scalar(item, key).map(str::to_owned).map_err(&context))
+            .collect()
     };
     Ok(AllowedDependency {
         name: name.clone(),
@@ -115,54 +130,6 @@ fn build_entry(pairs: &[(String, String)]) -> Result<AllowedDependency, String> 
         allowed_crates: list("allowed_crates")?,
         features: list("features")?,
     })
-}
-
-fn strip_comment(line: &str) -> &str {
-    let mut in_quotes = false;
-    for (index, character) in line.char_indices() {
-        match character {
-            '"' => in_quotes = !in_quotes,
-            '#' if !in_quotes && (index == 0 || line[..index].ends_with(' ')) => {
-                return line[..index].trim_end();
-            }
-            _ => {}
-        }
-    }
-    line.trim_end()
-}
-
-fn split_key_value(text: &str) -> Option<(&str, &str)> {
-    let (key, value) = text.split_once(':')?;
-    let key = key.trim();
-    let valid_key = !key.is_empty()
-        && key
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
-    valid_key.then(|| (key, value.trim()))
-}
-
-fn unquote(value: &str) -> Result<String, String> {
-    match value.strip_prefix('"') {
-        Some(rest) => rest
-            .strip_suffix('"')
-            .filter(|inner| !inner.contains('"') && !inner.contains('\\'))
-            .map(str::to_owned)
-            .ok_or_else(|| format!("unsupported quoted string {value}")),
-        None => Ok(value.to_owned()),
-    }
-}
-
-fn parse_flow_list(value: &str) -> Result<Vec<String>, String> {
-    let inner = value
-        .strip_prefix('[')
-        .and_then(|rest| rest.strip_suffix(']'))
-        .ok_or_else(|| format!("expected a list like [a, b], got {value:?}"))?;
-    Ok(inner
-        .split(',')
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-        .map(str::to_owned)
-        .collect())
 }
 
 #[cfg(test)]
@@ -240,5 +207,11 @@ dependencies:
     fn rejects_unknown_top_level_key() {
         let error = parse("schema_version: 1\nextra: x\n").unwrap_err();
         assert!(error.contains("dependencies.yaml:2"), "{error}");
+    }
+
+    #[test]
+    fn rejects_invalid_yaml() {
+        let error = parse("schema_version: 1\ndependencies: [\n").unwrap_err();
+        assert!(error.starts_with("dependencies.yaml:"), "{error}");
     }
 }

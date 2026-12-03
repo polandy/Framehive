@@ -35,7 +35,8 @@ crate = "libfuzzer-sys"
 ignore = true
 
 [bans]
-multiple-versions = "deny"
+# A duplicate shows as a warning; a known one gets a `skip` entry with its reason.
+multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
 

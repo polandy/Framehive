@@ -775,6 +775,8 @@ dependencies = [
 name = "xtask"
 version = "0.1.4"
 dependencies = [
+ "adapter-yaml",
+ "config",
  "import",
  "kernel",
  "metadata",

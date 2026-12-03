@@ -12,13 +12,13 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 <p align="center">
   <strong>A photo library that keeps your pictures in your files, not in its database.</strong><br>
-  Import, cull, rate and tag photos on Linux and macOS. Written in Rust with a Slint UI.
+  Import, cull, rate and tag photos on Linux; macOS is experimental and cameras are untested there. Written in Rust with a Slint UI.
 </p>
 
 <p align="center">
   <a href="https://github.com/polandy/Framehive/actions/workflows/ci.yml"><img src="https://github.com/polandy/Framehive/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-17150F" alt="License: GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS-17150F" alt="Platform: Linux and macOS">
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20(experimental)-17150F" alt="Platform: Linux; macOS experimental">
   <img src="https://img.shields.io/badge/status-early%20development-F4A51C" alt="Status: early development">
 </p>
 

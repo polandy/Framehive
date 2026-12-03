@@ -208,3 +208,25 @@ fn a_dry_run_prints_no_format_readiness() {
     );
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
 }
+
+/// spec: CLI-029.4
+#[test]
+fn the_blocker_list_is_capped_at_ten_lines() {
+    let folders = Folders::new();
+    folders.add_raf();
+    for number in 0..12 {
+        add_folder_nested_too_deep(&folders.source().join(format!("locked{number:02}")));
+    }
+
+    let output = folders.import(&[]);
+
+    let verdict = last_lines(&output, 12);
+    assert_eq!(
+        verdict[0],
+        "STOP: Do not format the source: not every file is verified in 1 location.",
+        "{}",
+        stdout(&output)
+    );
+    assert_eq!(verdict[11], "  … and 2 more", "{}", stdout(&output));
+    assert!(verdict[1..11].iter().all(|line| line.contains("left out")));
+}

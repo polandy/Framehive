@@ -3,7 +3,7 @@
 - Status: implemented
 - Module: cli (`apps/cli`)
 - Origin: N18, N5
-- E2e-owed: 3–7
+- E2e-owed: 3, 5–7
 - Depends on: CLI-003, CLI-005, CLI-007, CLI-009, CLI-011
 
 ## Purpose
@@ -84,8 +84,7 @@ change.
 
 - System tests of CLI-029.3, .6 and .7: they need a terminal on standard output, and the
   system tests run the binary with pipes. CLI-029.5 needs a device change while a question
-  is open, which the scripted binary cannot time; CLI-029.4 needs more than 10 blocked
-  files in a faulted run. These five are covered by unit tests and listed in `E2e-owed`.
+  is open, which the scripted binary cannot time. These four are covered by unit tests and listed in `E2e-owed`.
 
 - Changing the JSON or CSV import log.
 
