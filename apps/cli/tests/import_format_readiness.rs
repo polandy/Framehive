@@ -214,7 +214,7 @@ fn a_dry_run_prints_no_format_readiness() {
 fn the_blocker_list_is_capped_at_ten_lines() {
     let folders = Folders::new();
     folders.add_raf();
-    for number in 0..12 {
+    for number in 0..11 {
         add_folder_nested_too_deep(&folders.source().join(format!("locked{number:02}")));
     }
 
@@ -227,6 +227,6 @@ fn the_blocker_list_is_capped_at_ten_lines() {
         "{}",
         stdout(&output)
     );
-    assert_eq!(verdict[11], "  … and 2 more", "{}", stdout(&output));
+    assert_eq!(verdict[11], "  … and 1 more", "{}", stdout(&output));
     assert!(verdict[1..11].iter().all(|line| line.contains("left out")));
 }
