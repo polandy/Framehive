@@ -14,8 +14,11 @@ use super::prefixes;
 use super::xml::{XmlAttribute, XmlEvent, XmlName, XmlStart, XmlSyntax};
 
 const INDENT: &str = "  ";
+// U+FEFF in `begin` and this id are the values ISO 16684-1 Part 3 gives the wrapper.
+const PACKET_BEGIN: &str = "<?xpacket begin=\"\u{feff}\" id=\"W5M0MpCehiHzreSzNTczkc9d\"?>\n";
+const PACKET_END: &str = "\n<?xpacket end=\"w\"?>\n";
 
-/// Serializes `packet` in the canonical form, with `xmp:MetadataDate` set to the
+/// Serializes `packet` in the canonical form inside an `<?xpacket?>` wrapper, with `xmp:MetadataDate` set to the
 /// clock's local time (CORE-009, writing).
 ///
 /// `xmp:CreatorTool`, `xmp:ModifyDate` and `xmpMM:History` are never touched.
@@ -36,9 +39,8 @@ pub fn serialize_xmp(
         XmpNode::text(&date),
     );
     let prefixes = prefixes::choose(&properties, &packet.prefixes);
-    let mut text = xml.write(&Writer { prefixes }.packet(&properties));
-    text.push('\n');
-    Ok(text)
+    let body = xml.write(&Writer { prefixes }.packet(&properties, &packet.about));
+    Ok(format!("{PACKET_BEGIN}{body}{PACKET_END}"))
 }
 
 /// An XMP date with seconds and offset, such as `2026-11-08T14:03:12+01:00`.
@@ -65,7 +67,7 @@ struct Writer {
 }
 
 impl Writer {
-    fn packet(&self, properties: &BTreeMap<XmpName, XmpNode>) -> Vec<XmlEvent> {
+    fn packet(&self, properties: &BTreeMap<XmpName, XmpNode>, about: &str) -> Vec<XmlEvent> {
         let mut events = vec![start(
             XmlName::new(ADOBE_META, "x", "xmpmeta"),
             Vec::new(),
@@ -86,7 +88,7 @@ impl Writer {
         declarations.sort();
         events.push(start(
             rdf("Description"),
-            vec![attribute(rdf("about"), "")],
+            vec![attribute(rdf("about"), about)],
             declarations,
         ));
         self.fields(&mut events, properties, 3);

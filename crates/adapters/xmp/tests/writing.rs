@@ -46,7 +46,7 @@ fn the_canonical_form_matches_the_fixture() {
     let written = serialize(&parse("attributes.xmp"));
     let expected = String::from_utf8(fixture("canonical.xmp")).unwrap();
     assert_eq!(written, expected);
-    assert!(!written.contains("xpacket"));
+    assert!(written.starts_with("<?xpacket begin="));
 }
 
 #[test]
@@ -231,4 +231,29 @@ fn a_clock_before_the_year_one_is_refused() {
     );
     let written = serialize_xmp(&parse("subject.xmp"), &clock, &QuickXml::new());
     assert_eq!(written, Err(ClockOutOfRange));
+}
+
+/// spec: CORE-009.27
+#[test]
+fn the_wrapper_is_always_written() {
+    let written = serialize(&parse("elements.xmp"));
+    assert!(
+        written.starts_with("<?xpacket begin=\"\u{feff}\""),
+        "{written}"
+    );
+    assert!(written.ends_with("\n<?xpacket end=\"w\"?>\n"), "{written}");
+    let reread = parse_bytes("written.xmp", written.as_bytes()).unwrap();
+    assert_eq!(reread.properties(), &{
+        let mut expected = parse("elements.xmp").properties().clone();
+        expected.insert(xmp("MetadataDate"), XmpNode::text(WRITE_TIME));
+        expected
+    });
+}
+
+/// spec: CORE-009.28
+#[test]
+fn an_existing_about_is_kept() {
+    let written = serialize(&parse("about.xmp"));
+    assert!(written.contains("rdf:about=\"uuid:1234\""), "{written}");
+    assert!(!written.contains("rdf:about=\"\""), "{written}");
 }

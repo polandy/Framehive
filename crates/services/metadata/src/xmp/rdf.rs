@@ -19,6 +19,12 @@ pub(crate) fn packet(root: &Element) -> Result<XmpPacket, XmpErrorReason> {
     let rdf = rdf_element(root)?;
     let mut reader = Reader::default();
     let mut properties = Fields::new();
+    let about = rdf
+        .children
+        .first()
+        .and_then(|description| description.attribute(RDF, "about"))
+        .unwrap_or_default()
+        .to_owned();
     for description in &rdf.children {
         if !description.is(RDF, "Description") {
             return Err(unexpected(description, "in rdf:RDF"));
@@ -29,6 +35,7 @@ pub(crate) fn packet(root: &Element) -> Result<XmpPacket, XmpErrorReason> {
     Ok(XmpPacket {
         properties,
         prefixes: reader.prefixes,
+        about,
     })
 }
 

@@ -19,7 +19,9 @@ qualifiers, each property identified by its namespace URI and name. Every RDF fo
 standard allows is read (ADR 0039): property attributes, nested `rdf:Description`,
 `rdf:parseType="Resource"`, `rdf:value` qualifiers, several `rdf:Description`
 elements, an `<?xpacket?>` wrapper, and an `x:xmpmeta` or bare `rdf:RDF` root. A UTF-8
-byte order mark is skipped.
+byte order mark is skipped. Comments and processing instructions other than the
+wrapper are dropped on a rewrite (ADR 0039 §3, the one exception to keeping every
+field).
 
 A sidecar is refused, with an error naming the file and the reason, when it is not
 well-formed XML, is not UTF-8, contains a document type declaration, or gives one
@@ -35,8 +37,9 @@ property, qualifier and value text stays exactly as read.
 **Writing.** The packet is serialized in Framehive's canonical form (ADR 0039):
 
 - UTF-8 without a byte order mark, LF line ends, a final newline;
-- an `x:xmpmeta` root with one `rdf:RDF` and one `rdf:Description rdf:about=""`; no
-  `<?xpacket?>` wrapper, no padding;
+- an `<?xpacket?>` wrapper without padding around an `x:xmpmeta` root with one
+  `rdf:RDF` and one `rdf:Description`, whose `rdf:about` is the one the file had (empty
+  for a new packet);
 - simple values as elements, structs with `rdf:parseType="Resource"`, language as
   `xml:lang`, other qualifiers in the `rdf:value` form;
 - namespace declarations and properties ordered by prefix, then by property name;
@@ -76,7 +79,7 @@ seconds and the local UTC offset. It never sets `xmp:CreatorTool`, `xmp:ModifyDa
 ### CORE-009.4 – Canonical form
 - **Given** the model of CORE-009.1 and the clock at `2026-11-08T14:03:12+01:00`
 - **When** it is serialized
-- **Then** the bytes equal the checked-in fixture `canonical.xmp`, with no
+- **Then** the bytes equal the checked-in fixture `canonical.xmp`, with the
   `<?xpacket?>` wrapper, properties ordered by prefix and name, and
   `xmp:MetadataDate` `2026-11-08T14:03:12+01:00`
 
@@ -174,6 +177,17 @@ Moved to CORE-010.10.
 - **When** it is read
 - **Then** an error names the file and says it is larger than 16 MiB
 
+### CORE-009.27 – The wrapper is always written
+- **Given** a sidecar without an `<?xpacket?>` wrapper
+- **When** it is written again
+- **Then** the bytes start with `<?xpacket begin=` and end with `<?xpacket end="w"?>`
+  and a line feed, and reading them gives the same model
+
+### CORE-009.28 – An existing `rdf:about` is kept
+- **Given** a sidecar whose `rdf:Description` has `rdf:about="uuid:1234"`
+- **When** it is written again
+- **Then** the written description has `rdf:about="uuid:1234"`
+
 ## Out of scope
 
 - Which values the import writes, and when: IMPORT-019 and IMPORT-020.
@@ -196,3 +210,4 @@ Moved to CORE-010.10.
 | 2026-11-09 | CORE-009.24 added; .22, .24 implemented with exiftool (D25) |
 | 2026-11-09 | Split below the 10 KB file limit: .15–.24 moved to CORE-010.1–.10, marked removed here |
 | 2026-11-19 | CORE-009.25, .26 added and implemented: limits on nesting depth and size (review E3) |
+| 2026-12-03 | CORE-009.27, .28 added and implemented: the wrapper is always written, `rdf:about` is kept (review E4) |
