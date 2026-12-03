@@ -33,9 +33,10 @@ form. XML tokens come through the `XmlSyntax` port, which `adapter-xmp` implemen
   Seq and sets one language of an Alt; everything else stays as read.
 - **Keep RAW** (LIBRARY-002, ADR 0042) reads and writes `framehive:KeepRaw`: marking
   writes `True`, unmarking removes it, and only `True` in any case reads as marked.
-- **Serializing** writes `x:xmpmeta`, `rdf:RDF` and one `rdf:Description`, with the
+- **Serializing** writes an `<?xpacket?>` wrapper around `x:xmpmeta`, `rdf:RDF` and one
+  `rdf:Description` that keeps the file's `rdf:about`, with the
   namespaces declared on it and sorted by prefix, the properties sorted by prefix and
-  name, two-space indent, LF and a final newline, no `<?xpacket?>`. Simple values are
+  name, two-space indent, LF and a final newline. Comments and other processing instructions are dropped (ADR 0039 §3). Simple values are
   elements, structs use `rdf:parseType="Resource"`, other qualifiers the `rdf:value`
   form. Known namespaces get their preferred prefix (`xmp::namespaces`); an unknown one
   keeps the file's prefix, with a number when it clashes (`dc1`). `xmp:MetadataDate`

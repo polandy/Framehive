@@ -51,11 +51,23 @@ become Framehive's canonical form. ISO 16684-1 gives prefixes and layout no mean
 and sync-record hashes (ADR 0041) stay valid because value text is unchanged. A packet
 that cannot be parsed is never rewritten.
 
+*Amended 2026-12-03 (review E4, owner decision):* the rewrite drops XML comments and
+processing instructions (the old `<?xpacket?>` wrapper is replaced by a new one). This is
+the one explicit exception to "never drop fields": they are no XMP properties, ISO
+16684-1 gives them no meaning, and the model holds properties only.
+
+*UTF-16 (same decision):* a sidecar in UTF-16 or UTF-32 stays refused as not UTF-8. The
+standard allows them, but no program that writes sidecars does, and a refused file is
+never rewritten, so nothing is lost. Reading them would need a second decoder and a
+decision to rewrite them as UTF-8; revisit when a real sidecar turns up.
+
 ### 3. The canonical form (D9)
 
 - UTF-8 without a byte order mark, LF line ends, a final newline.
-- An `x:xmpmeta` root holding one `rdf:RDF` with one `rdf:Description rdf:about=""`;
-  no `<?xpacket?>` wrapper and no padding, which XMP Part 3 makes optional in sidecars.
+- An `<?xpacket?>` wrapper (`begin` with U+FEFF, the standard id, `end="w"`) around an
+  `x:xmpmeta` root holding one `rdf:RDF` with one `rdf:Description`; no padding. The
+  wrapper is always written, so programs that look for it find the packet.
+- The `rdf:about` of the first description in the file is kept; a new packet gets `""`.
 - Simple values as elements, structs as `rdf:parseType="Resource"`, arrays as
   `rdf:Bag`, `rdf:Seq` or `rdf:Alt`, language as `xml:lang`, other qualifiers in the
   `rdf:value` form.
@@ -97,7 +109,7 @@ are never set; no `xmpMM:History` entry is added.
   fragile across the many RDF forms.
 - **A backup file before each rewrite (D8 C).** Safer for early releases, but leaves
   `.xmp.bak` files the library must ignore.
-- **The `<?xpacket?>` wrapper (D9 B) or mimicking the existing form (D9 C).** Not needed
-  in sidecars; mimicking costs code for friendlier diffs only.
+- **No `<?xpacket?>` wrapper (D9 B, the first version) or mimicking the existing form
+  (D9 C).** Optional in sidecars, but the owner chose to always write it (E4).
 - **An `xmpMM:History` entry (D10 B) or no housekeeping (D10 C).** History grows each
   sidecar and is rarely shown; without `xmp:MetadataDate` ADR 0015 has nothing to compare.

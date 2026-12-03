@@ -55,12 +55,15 @@ pub enum ArrayKind {
 /// One XMP packet: top-level properties and the prefixes the file declared.
 ///
 /// Two packets are equal when their properties are: prefixes carry no meaning
-/// (ISO 16684-1), but the serializer keeps the file's prefix for unknown namespaces.
+/// (ISO 16684-1), but the serializer keeps the file's prefix for unknown namespaces
+/// and its `rdf:about`.
 #[derive(Debug, Clone, Default)]
 pub struct XmpPacket {
     pub(crate) properties: BTreeMap<XmpName, XmpNode>,
     /// The prefix the file used for each namespace URI.
     pub(crate) prefixes: BTreeMap<String, String>,
+    /// The `rdf:about` of the first description; empty for "this resource".
+    pub(crate) about: String,
 }
 
 impl XmpName {

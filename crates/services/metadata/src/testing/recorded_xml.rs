@@ -29,8 +29,11 @@ impl RecordedXml {
 
 impl XmlSyntax for RecordedXml {
     fn read(&self, text: &str) -> Result<Vec<XmlEvent>, XmlSyntaxError> {
+        // Like a real reader, skip processing instructions such as the packet wrapper.
+        let start = text.find("<recorded").unwrap_or(0);
+        let end = text.rfind("/>").map_or(text.len(), |at| at + 2);
         self.written()
-            .get(text.trim_end())
+            .get(text.get(start..end).unwrap_or(text))
             .cloned()
             .ok_or_else(|| XmlSyntaxError {
                 offset: 0,

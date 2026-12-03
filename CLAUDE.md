@@ -55,7 +55,8 @@ Every tool result is re-read, and paid for, on each later turn.
 2. **No I/O in domain logic.** Use the ports for time (`Clock`), IDs, randomness,
    files, devices and the database.
 3. **Follow the standards exactly** (XMP, MWG, IPTC, EXIF; architecture §8).
-   Never drop unknown XMP fields. If a mapping is not defined by a standard, write an
+   Never drop unknown XMP fields (comments and processing instructions are the one
+   exception, ADR 0039 §3). If a mapping is not defined by a standard, write an
    ADR before implementing it.
 4. **Tests are deterministic.** No `sleep`, no wall clock, no network, no real home
    directory, fixed seeds. Never add retries. Never skip or ignore a failing test. Fix
