@@ -9,7 +9,7 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 
 use domain::{AssetFileRole, CAMERA_PHOTO_FOLDER, Timestamp};
-use files::{EntryKind, FolderEntry, ReadOnlyFileSystem, SourceStall, source_stall};
+use files::{EntryKind, FolderEntry, PlainReason, ReadOnlyFileSystem, SourceStall, source_stall};
 
 use crate::roles::role_for_extension;
 
@@ -49,7 +49,7 @@ pub enum LeftOutReason {
     SidecarNeedsGrouping,
     /// A `.xmp` sidecar whose file is not in its folder (IMPORT-020.3).
     SidecarWithoutItsFile,
-    /// The file or folder cannot be read; the text is the error of the file system.
+    /// The file or folder cannot be read; the text is the reason in plain words (CLI-019).
     CannotBeRead(String),
 }
 
@@ -396,5 +396,5 @@ fn is_hidden(path: &Path) -> bool {
 }
 
 fn cannot_be_read(error: &io::Error) -> LeftOutReason {
-    LeftOutReason::CannotBeRead(error.to_string())
+    LeftOutReason::CannotBeRead(PlainReason(error).to_string())
 }

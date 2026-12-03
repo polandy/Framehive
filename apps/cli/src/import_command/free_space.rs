@@ -7,6 +7,7 @@
 use std::io::Write;
 use std::path::PathBuf;
 
+use files::PlainReason;
 use import::{
     FreeSpaceUnknown, ImportRun, ImportSettings, PlannedRun, SharedFileSystem, SpaceShortage,
 };
@@ -60,7 +61,7 @@ pub(super) fn unknown_free_space_message(unknown: &FreeSpaceUnknown, folders: &F
     format!(
         "cannot tell the free space at {}: {}",
         folders.shown(&unknown.destination).display(),
-        unknown.error
+        PlainReason(&unknown.error)
     )
 }
 

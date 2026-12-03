@@ -8,7 +8,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use domain::Checksum;
-use files::CopyError;
+use files::{CopyError, PlainReason};
 use history::HistoryError;
 use metadata::NoCaptureTime;
 use metadata::xmp::SidecarError;
@@ -137,7 +137,7 @@ pub enum FileOutcome {
 #[derive(Debug, thiserror::Error)]
 pub enum FileError {
     /// The file could not be read to find its capture time or its checksum.
-    #[error("cannot be read: {error}")]
+    #[error("cannot be read: {}", PlainReason(.error))]
     CannotBeRead {
         /// The error of the file system.
         #[source]

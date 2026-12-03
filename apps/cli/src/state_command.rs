@@ -11,8 +11,8 @@ use std::process::{self, ExitCode};
 
 use crate::arguments::{StateArguments, StateDirection};
 use crate::import_command::process_state_folder;
-use crate::system_reason::PlainReason;
 use crate::{FILES_FAILED, NOT_STARTED, report_error};
+use files::PlainReason;
 
 /// The state files, the only files of the state folder that are copied (CLI-026).
 const STATE_FILES: [&str; 3] = [

@@ -69,6 +69,7 @@ Boundaries:
 | `Trash`, `not_a_file` | Port for moving a file to the trash, and the `InvalidInput` error every implementation returns for a path that is not a file (ADR 0043) |
 | `Timer`, `Deadline`, `WaitOutcome`, `AnswerSignal` | Port for waiting until an answer is signalled or a deadline in monotonic time passes; an answer signalled before the wait wins (ADR 0049 §3) |
 | `StallGuard`, `SourceStall`, `source_stall` | `ReadOnlyFileSystem` that gives every call to a source, including each read and seek of an opened file, a stall limit, and the typed reason inside the `io::Error` of a call that hit it (ADR 0049) |
+| `PlainReason` | Shows an `io::Error` from the operating system in plain words without its error number (CLI-019); the CLI and the `import` module word their errors with it |
 | `Hasher`, `HashState` | Port for a hash function that yields a `domain::Checksum` with its algorithm id |
 | `checksum_file` | Reads a file in full and returns its checksum; used to compare content (IMPORT-003) and to read a copy back |
 | `copy_verified` | Copies one file through a `.part` file and verifies it (IMPORT-004) |

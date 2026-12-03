@@ -608,6 +608,16 @@ impl core::marker::Unpin for files::FolderEntry
 impl core::marker::UnsafeUnpin for files::FolderEntry
 impl core::panic::unwind_safe::RefUnwindSafe for files::FolderEntry
 impl core::panic::unwind_safe::UnwindSafe for files::FolderEntry
+pub struct files::PlainReason<'a>(pub &'a core::io::error::Error)
+impl core::fmt::Display for files::PlainReason<'_>
+pub fn files::PlainReason<'_>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Freeze for files::PlainReason<'a>
+impl<'a> core::marker::Send for files::PlainReason<'a>
+impl<'a> core::marker::Sync for files::PlainReason<'a>
+impl<'a> core::marker::Unpin for files::PlainReason<'a>
+impl<'a> core::marker::UnsafeUnpin for files::PlainReason<'a>
+impl<'a> !core::panic::unwind_safe::RefUnwindSafe for files::PlainReason<'a>
+impl<'a> !core::panic::unwind_safe::UnwindSafe for files::PlainReason<'a>
 pub struct files::SpaceOnFileSystem
 pub files::SpaceOnFileSystem::available_bytes: u64
 pub files::SpaceOnFileSystem::file_system: files::FileSystemId

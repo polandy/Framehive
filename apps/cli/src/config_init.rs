@@ -12,8 +12,8 @@ use files::FileSystem;
 
 use crate::guided::create_folders;
 use crate::profiles::{process_configuration_folder, profiles_folder};
-use crate::system_reason::PlainReason;
 use crate::{FILES_FAILED, NOT_STARTED, report_error};
+use files::PlainReason;
 
 /// The example profile: every key of IMPORT-011 and IMPORT-019 with a comment that
 /// explains it and names its default. `video_destination`, `naming.video_template` and
