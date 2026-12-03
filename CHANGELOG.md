@@ -11,6 +11,14 @@ file from the Conventional Commits on `main`; never edit it by hand (ADR 0045). 
 0.1.0 notes were written by hand in the
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.4](https://github.com/polandy/Framehive/compare/v0.1.3...v0.1.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **cli:** polish the terminal output ([#230](https://github.com/polandy/Framehive/issues/230)) ([d25904b](https://github.com/polandy/Framehive/commit/d25904b067a8facb9f445685a0963dd5e6b0461c))
+* **cli:** small CLI UX fixes from the review ([#228](https://github.com/polandy/Framehive/issues/228)) ([2014eaf](https://github.com/polandy/Framehive/commit/2014eaffd647a2ba9cf76402a863b1e705d50076))
+
 ## [0.1.3](https://github.com/polandy/Framehive/compare/v0.1.2...v0.1.3) (2026-12-03)
 
 
