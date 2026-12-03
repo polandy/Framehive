@@ -5,7 +5,10 @@ Part of the [architecture](README.md).
 ADRs live under [`docs/dev/adr/`](../adr/) in MADR format, numbered, immutable after
 acceptance (a change means a new ADR that supersedes the old one).
 Every header has `Implemented: yes | partly | no`, which says whether code follows the
-decision today. `cargo xtask adr-overview` checks the field and prints this table.
+decision today. `cargo xtask adr-overview` checks the field and prints this table. It also checks that the
+status starts with `accepted`, `proposed`, `superseded by ADR NNNN` or `deprecated`, that the
+title number matches the file name and is unique, that every ADR a status or `- Supersedes:`
+line names exists, and that a fully superseded ADR is named in its successor's `- Supersedes:`.
 Decisions of the deferred kernel, module system and Immich integration (ADR 0004, 0013)
 are accepted but not built; §4 and §5 separate the current state from the target.
 
