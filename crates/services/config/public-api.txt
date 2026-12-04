@@ -254,10 +254,12 @@ pub const fn config::Key::kind(&self) -> config::KeyKind
 pub const fn config::Key::list_of_text(&'static str, &'static str) -> Self
 pub const fn config::Key::mapping(&'static str, &'static str, &'static [config::Key]) -> Self
 pub const fn config::Key::name(&self) -> &'static str
+pub const fn config::Key::range(&self) -> core::option::Option<(i64, i64)>
 pub const fn config::Key::required(self) -> Self
 pub const fn config::Key::text(&'static str, &'static str) -> Self
 pub const fn config::Key::whole_number(&'static str, &'static str) -> Self
 pub const fn config::Key::with_default(self, config::DefaultValue) -> Self
+pub const fn config::Key::with_range(self, i64, i64) -> Self
 impl core::clone::Clone for config::Key
 pub fn config::Key::clone(&self) -> config::Key
 impl core::cmp::Eq for config::Key
