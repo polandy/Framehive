@@ -88,7 +88,7 @@ Flag conventions for every command (CLI-023):
 | `import_log` | `framehive import-log` (CLI-009): reading the history, and the `text`, `json` and `csv` writers |
 | `library_command` | `framehive library keep-raw` and `remove-raws` (CLI-018): the adapters and the trash of the system (`mod.rs`), marking (`keep_raw.rs`) and the summary, question and run (`remove_raws.rs`) |
 | `format_readiness` | The format readiness lines (CLI-007), shared by `framehive import` and the guided import |
-| `guided` | The guided import (CLI-002, CLI-003, CLI-014): `dialog` (prompts, waiting, remembered answers), `source` (a card or an opened camera), `device` (opening and reading, eject or release), `card` (summary, import, report), `summary` (plan summary, blockers), `template` (template step, job code), `progress` (progress line, stop on a pulled card), `format` (sizes, rate, time left), `state` (state file), `events` (input events) |
+| `guided` | The guided import (CLI-002, CLI-003, CLI-014): `dialog` (prompts, waiting, remembered answers), `source` (a card or an opened camera), `device` (opening and reading, eject or release), `card` (summary, import, report), `summary` (plan summary, blockers), `groups` (job groups: summary lines, job code prompts, CLI-031), `template` (template step, job code), `progress` (progress line, stop on a pulled card), `format` (sizes, rate, time left), `state` (state file), `events` (input events) |
 
 ## Dependencies
 
