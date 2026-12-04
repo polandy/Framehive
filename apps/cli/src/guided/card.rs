@@ -10,7 +10,8 @@ use std::path::PathBuf;
 use devices::Device;
 use files::ReadOnlyFileSystem;
 use import::{
-    ConflictPolicy, ImportMetadata, ImportSettings, JobCode, PlannedRun, RunError, SourceScan,
+    ConflictPolicy, ImportMetadata, ImportSettings, JobCode, PlanSummary, PlannedRun, RunError,
+    SourceScan,
 };
 use naming::{CompatibilityMode, NameTemplate, SequenceError};
 
@@ -18,13 +19,13 @@ use super::dialog::{Dialog, Interrupted, Stop};
 use super::error_lines::{plan_error_line, start_error_line};
 use super::progress::{ImportContext, LazyProgress};
 use super::source::Source;
-use super::summary::{Action, imported_before};
+use super::summary::Action;
 use crate::JOB_ENDED_UNEXPECTEDLY;
 use crate::report::ReportPrinter;
 
 /// Whether every file of `plan` was imported before.
 fn nothing_new(plan: &PlannedRun) -> bool {
-    !plan.files().is_empty() && imported_before(plan) == plan.files().len()
+    PlanSummary::of(plan).nothing_new()
 }
 
 /// What the dialog has chosen for an import, owned so the dialog stays free to ask.
