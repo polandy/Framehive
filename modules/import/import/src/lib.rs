@@ -82,11 +82,15 @@ pub use scan::{
     FoundFile, LeftOut, LeftOutReason, ScanError, SourceScan, SourceSidecar, scan_camera,
     scan_folder, scan_source,
 };
+// The field types of `AssetFile`, so a view can build one without its own `domain` dependency.
+pub use domain::{AssetFileRole, LocalDateTime};
 pub use sequence::{MixedSequenceKinds, SessionSequence};
 pub use source_guard::{DEFAULT_SOURCE_STALL_LIMIT, SourceGuard};
 pub use view_model::{
-    BackupAnswer, JobCodeChoice, JobCodeChoiceError, PREVIEW_JOB_CODE, PlanSummary,
-    RejectedTemplate, TEMPLATE_PRESETS, TemplateChoice, preset_text,
+    BackupAnswer, DestinationProgress, GapChoice, GroupView, JobCodeChoice, JobCodeChoiceError,
+    JobProgress, JobRequest, ListedFiles, LogLine, OverviewEntry, OverviewModel, PREVIEW_JOB_CODE,
+    PlanRow, PlanSummary, QueuedJob, RejectedTemplate, SourceRelease, StartError, TEMPLATE_PRESETS,
+    TemplateChoice, WaitReason, pair_assets, preset_text, start_group_jobs,
 };
 
 /// Stable, unique id of this module (architecture §4.2).

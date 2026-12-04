@@ -17,3 +17,7 @@ actions.
 | `JobCodeChoice` | The job code step: recent codes, a number or a new code (CLI-002) |
 | `BackupAnswer` | What an answer at the backup destination prompt asks for (CLI-006) |
 | `PlanSummary` | The counts and capture dates of a planned run (CLI-003) |
+| `OverviewModel`, `GapChoice`, `ListedFiles`, `pair_assets` | The import screen's overview: RAW+JPEG pairs as one entry, job groups by the time gap, selection, `New`/`All`, one job code per group (IMPORT-025) |
+| `JobRequest`, `StartError`, `start_group_jobs` | One job per group with selected files, planned and started in group order so names and sequence numbers do not overlap (IMPORT-025.3 to .5) |
+| `PlanRow` | The files and target names of a plan, the same a dry run reports (IMPORT-025.10) |
+| `JobProgress`, `SourceRelease` | The progress screen's state of one job and the end verdict from the format readiness (IMPORT-025.8, .9) |

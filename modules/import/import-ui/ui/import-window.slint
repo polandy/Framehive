@@ -1,25 +1,113 @@
 // SPDX-FileCopyrightText: 2026 Framehive contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-import { Card, Theme } from "@ui-kit";
+import { Theme } from "@ui-kit";
+import { DestinationData, GroupData, LogData, QueueData } from "data.slint";
+import { ImportMain } from "import-main.slint";
+import { ImportProgress } from "import-progress.slint";
 
+export { DestinationData, EntryData, GroupData, LogData, QueueData } from "data.slint";
+
+// The import screen: the overview (IMPORT-025, Main) or the progress of one job (Progress).
 export component ImportWindow inherits Window {
-    in property <string> heading: "Import";
+    in property <bool> show-progress: false;
 
-    title: "Framehive – " + heading;
+    in property <string> source-name;
+    in property <[string]> gap-labels;
+    in property <int> gap-index;
+    in property <bool> show-new: true;
+    in property <bool> newest-first: false;
+    in property <[GroupData]> groups;
+    in property <string> selected-text;
+    in property <string> error-text;
+    callback gap-chosen(int);
+    callback listed-chosen(bool);
+    callback order-chosen(bool);
+    callback toggle-entry(string);
+    callback select-all();
+    callback select-none();
+    callback job-code-edited(int, string);
+    callback start();
+
+    in property <string> profile-text;
+    in property <string> files-text;
+    in property <int> percent;
+    in property <string> throughput;
+    in property <string> remaining;
+    in property <string> source-text;
+    in property <DestinationData> destination;
+    in property <[DestinationData]> backups;
+    in property <[QueueData]> queue;
+    in property <[LogData]> log;
+    in property <string> warnings-text;
+    in property <string> waiting-text;
+    in property <string> release-text;
+    in property <bool> release-safe;
+    callback pause();
+    callback cancel();
+
+    title: "Framehive – Import";
     background: Theme.background;
-    min-width: 640px;
-    min-height: 400px;
+    min-width: 720px;
+    min-height: 480px;
 
-    Card {
-        x: Theme.spacing;
-        y: Theme.spacing;
-        width: parent.width - 2 * Theme.spacing;
-        height: parent.height - 2 * Theme.spacing;
+    ImportMain {
+        visible: !root.show-progress;
+        source-name: root.source-name;
+        gap-labels: root.gap-labels;
+        gap-index: root.gap-index;
+        show-new: root.show-new;
+        newest-first: root.newest-first;
+        groups: root.groups;
+        selected-text: root.selected-text;
+        error-text: root.error-text;
+        gap-chosen(index) => {
+            root.gap-chosen(index);
+        }
+        listed-chosen(new) => {
+            root.listed-chosen(new);
+        }
+        order-chosen(newest) => {
+            root.order-chosen(newest);
+        }
+        toggle-entry(key) => {
+            root.toggle-entry(key);
+        }
+        select-all => {
+            root.select-all();
+        }
+        select-none => {
+            root.select-none();
+        }
+        job-code-edited(index, text) => {
+            root.job-code-edited(index, text);
+        }
+        start => {
+            root.start();
+        }
+    }
 
-        Text {
-            text: root.heading;
-            color: Theme.text;
+    ImportProgress {
+        visible: root.show-progress;
+        profile-text: root.profile-text;
+        files-text: root.files-text;
+        percent: root.percent;
+        throughput: root.throughput;
+        remaining: root.remaining;
+        source-text: root.source-text;
+        destination: root.destination;
+        backups: root.backups;
+        queue: root.queue;
+        log: root.log;
+        warnings-text: root.warnings-text;
+        waiting-text: root.waiting-text;
+        release-text: root.release-text;
+        release-safe: root.release-safe;
+        pause => {
+            root.pause();
+        }
+        cancel => {
+            root.cancel();
         }
     }
 }
