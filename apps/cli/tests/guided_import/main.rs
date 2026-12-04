@@ -24,6 +24,8 @@ mod format_readiness;
 #[cfg(all(target_os = "linux", feature = "fault-injection"))]
 mod free_space;
 #[cfg(target_os = "linux")]
+mod groups;
+#[cfg(target_os = "linux")]
 mod history;
 #[cfg(target_os = "linux")]
 mod history_summary;

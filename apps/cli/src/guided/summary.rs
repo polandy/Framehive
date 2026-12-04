@@ -17,6 +17,7 @@ use import::{
 
 use super::dialog::{Dialog, Stop};
 use super::format::{size_text, space_text};
+use super::groups::JobGroups;
 
 /// The line under a summary whose destination lies inside the card.
 const ON_CARD: &str = "The destination is on the card; type d to choose another.";
@@ -26,6 +27,7 @@ pub(super) enum Action {
     Import,
     List,
     JobCode,
+    GroupCodes,
     Template,
     Destination,
     Backup,
@@ -37,7 +39,7 @@ impl Dialog<'_> {
         &mut self,
         card: &Device,
         plan: &PlannedRun,
-        settings: &ImportSettings<'_>,
+        (settings, groups): (&ImportSettings<'_>, Option<&JobGroups>),
         same_disk: &[PathBuf],
     ) {
         let files = plan.files();
@@ -51,6 +53,9 @@ impl Dialog<'_> {
             counts_text(plan),
             size_text(bytes)
         ));
+        for line in groups.map(JobGroups::lines).unwrap_or_default() {
+            self.say(&line);
+        }
         self.say(&format!(
             "  to        {}",
             shown::path(settings.destination)
@@ -67,7 +72,9 @@ impl Dialog<'_> {
             self.say(&format!("  backup    {}{mark}", shown::path(backup)));
         }
         self.say(&format!("  named     {}", settings.template.as_str()));
-        if settings.template.uses_job_code()
+        // The group lines carry the job codes of a card with several groups.
+        if groups.is_none()
+            && settings.template.uses_job_code()
             && let Some(job_code) = settings.job_code
         {
             self.say(&format!("  job code  {}", job_code.as_str()));
@@ -131,19 +138,26 @@ impl Dialog<'_> {
     pub(super) fn summary_action(
         &mut self,
         card: &Device,
-        uses_job_code: bool,
+        (uses_job_code, grouped): (bool, bool),
         blockers: &[String],
     ) -> Result<Action, Stop> {
-        let (prompt, hint) = if uses_job_code {
-            (
-                "[Enter] import  [l] list  [j] job code  [t] template  [d] destination  [b] backup  [q] quit: ",
-                "Type l, j, t, d, b or q, or press Enter to import.",
-            )
-        } else {
-            (
+        let (prompt, hint) = match (uses_job_code, grouped) {
+            (false, false) => (
                 "[Enter] import  [l] list  [t] template  [d] destination  [b] backup  [q] quit: ",
                 "Type l, t, d, b or q, or press Enter to import.",
-            )
+            ),
+            (true, false) => (
+                "[Enter] import  [l] list  [j] job code  [t] template  [d] destination  [b] backup  [q] quit: ",
+                "Type l, j, t, d, b or q, or press Enter to import.",
+            ),
+            (false, true) => (
+                "[Enter] import  [l] list  [g] group job codes  [t] template  [d] destination  [b] backup  [q] quit: ",
+                "Type l, g, t, d, b or q, or press Enter to import.",
+            ),
+            (true, true) => (
+                "[Enter] import  [l] list  [j] job code  [g] group job codes  [t] template  [d] destination  [b] backup  [q] quit: ",
+                "Type l, j, g, t, d, b or q, or press Enter to import.",
+            ),
         };
         loop {
             match self.prompt(prompt, Some(card))?.as_str() {
@@ -155,6 +169,7 @@ impl Dialog<'_> {
                 "" => return Ok(Action::Import),
                 "l" => return Ok(Action::List),
                 "j" if uses_job_code => return Ok(Action::JobCode),
+                "g" if grouped => return Ok(Action::GroupCodes),
                 "t" => return Ok(Action::Template),
                 "d" => return Ok(Action::Destination),
                 "b" => return Ok(Action::Backup),

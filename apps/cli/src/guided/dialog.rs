@@ -45,6 +45,8 @@ pub(super) struct Interrupted {
     pub(super) camera: bool,
     /// The job code of the interrupted import.
     pub(super) job_code: Option<JobCode>,
+    /// The job code of each job group when the card has several (CLI-031).
+    pub(super) group_codes: Vec<Option<JobCode>>,
 }
 
 /// The guided import: its ports, its input and output and what it knows.

@@ -40,15 +40,17 @@ fn the_summary_shows_files_size_dates_destination_template_and_job_code() {
     pretend_size(&machine, "DCIM/100_FUJI/DSCF0001.JPG", 1_500_000_000);
     pretend_size(&machine, "DCIM/100_FUJI/DSCF0002.JPG", 1_500_000_000);
 
-    let run = machine.run(&[""]);
+    // The two days are two job groups (CLI-031): each takes the remembered job code.
+    let run = machine.run(&["", ""]);
 
     let expected = format!(
         "EOS_DIGITAL: 2 files, 3.0 GB, captured 2026-10-17 to 2026-10-19\n\
+         \x20 group 1  2026-10-17 14:05 – 14:05   1 files   job code  Smith wedding\n\
+         \x20 group 2  2026-10-19 09:00 – 09:00   1 files   job code  Smith wedding\n\
          \x20 to        {}\n\
          \x20 backup    none (single copy)\n\
          \x20 named     {PRESET_2}\n\
-         \x20 job code  Smith wedding\n\
-         [Enter] import  [l] list  [j] job code  [t] template  [d] destination  [b] backup  [q] quit: ",
+         [Enter] import  [l] list  [j] job code  [g] group job codes  [t] template  [d] destination  [b] backup  [q] quit: ",
         text(&machine.library())
     );
     assert!(run.output.contains(&expected), "{}", run.output);

@@ -25,7 +25,8 @@ framehive
 framehive import <source>... <destination> [--backup <folder>]...
                  [--video-destination <folder>] [--video-backup <folder>]...
                  [--template <template>] [--video-template <template>]
-                 [--job-code <text>]
+                 [--job-code <text>] [--job-gap <minutes>] [--split-jobs]
+                 [--group-job-code <N>=<code>]...
                  [--on-conflict add_suffix|skip|fail] [--dry-run]
 framehive import --destination <folder> <source>... [other options]
 framehive import <source>... <destination> --profile <name> [other options]
@@ -78,7 +79,7 @@ Flag conventions for every command (CLI-023):
 | `fault_injection` | Only with the feature `fault-injection` (ADR 0048): `FaultyFileSystem`, which wraps the file system of the import and the guided import and causes the fault named in `FRAMEHIVE_FAULT` (CLI-025; `FRAMEHIVE_FREE_SPACE` scripts the free space of folders for CLI-011; `pull-card-after` also empties the mount table and forces the guided import's next poll); without one it passes every call through. Its tests are in `tests/fault_injection.rs`, run by the CI step `fault injection` |
 | `diagnostics` | The `tracing` subscriber on standard error, by `--verbose` (CLI-021, ADR 0046) |
 | `paths` | Source and destination resolution, the inside check, creating the destination |
-| `import_command` | Wires the adapters to the import job of each source (`run.rs`, tested in-crate with `MemoryFreeSpace` and `MemoryCameras`), follows the jobs on threads of their own (`sources.rs`) and maps the results to the exit code |
+| `import_command` | Wires the adapters to the import job of each source (`run.rs`, tested in-crate with `MemoryFreeSpace` and `MemoryCameras`), follows the jobs on threads of their own (`sources.rs`), splits a source into job groups, one job each (`groups.rs`, CLI-031) and maps the results to the exit code |
 | `cameras` | `camera:` sources and `framehive cameras` (CLI-013): naming, finding and opening a camera |
 | `report` | The `ProgressSink` that prints the report lines and the summary |
 | `profiles` | The configuration folder, profile names, and reading the profile of `--profile` (CLI-010) |
@@ -87,7 +88,7 @@ Flag conventions for every command (CLI-023):
 | `import_log` | `framehive import-log` (CLI-009): reading the history, and the `text`, `json` and `csv` writers |
 | `library_command` | `framehive library keep-raw` and `remove-raws` (CLI-018): the adapters and the trash of the system (`mod.rs`), marking (`keep_raw.rs`) and the summary, question and run (`remove_raws.rs`) |
 | `format_readiness` | The format readiness lines (CLI-007), shared by `framehive import` and the guided import |
-| `guided` | The guided import (CLI-002, CLI-003, CLI-014): `dialog` (prompts, waiting, remembered answers), `source` (a card or an opened camera), `device` (opening and reading, eject or release), `card` (summary, import, report), `summary` (plan summary, blockers), `template` (template step, job code), `progress` (progress line, stop on a pulled card), `format` (sizes, rate, time left), `state` (state file), `events` (input events) |
+| `guided` | The guided import (CLI-002, CLI-003, CLI-014): `dialog` (prompts, waiting, remembered answers), `source` (a card or an opened camera), `device` (opening and reading, eject or release), `card` (summary, import, report), `summary` (plan summary, blockers), `groups` (job groups: summary lines, job code prompts, CLI-031), `template` (template step, job code), `progress` (progress line, stop on a pulled card), `format` (sizes, rate, time left), `state` (state file), `events` (input events) |
 
 ## Dependencies
 
