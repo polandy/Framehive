@@ -140,6 +140,8 @@
           # Otherwise binaries get the runpath $PWD/outputs/out/lib, which breaks reproducibility.
           NIX_NO_SELF_RPATH = true;
           FRAMEHIVE_TEST_IOLIBS = "${libgphoto2Testing pkgs}/lib/libgphoto2_port";
+          # Finds fontconfig for Slint's renderer (ADR 0055 §1).
+          nativeBuildInputs = [ pkgs.pkg-config ];
           LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (slintLibraries pkgs);
           buildInputs = [
             (libraw pkgs)
