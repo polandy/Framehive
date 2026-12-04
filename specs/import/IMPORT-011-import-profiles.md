@@ -192,4 +192,4 @@ The schema's descriptions are the "Meaning" columns here and in IMPORT-022.
 | 2026-11-08 | `naming.video_template` (IMPORT-018), optional in version 1 |
 | 2026-11-08 | `schema_version` 2 with the `metadata` keys (IMPORT-019) |
 | 2026-11-19 | `schema_version` 3 (IMPORT-022) |
-| 2026-12-03 | `schema_version` 4 with `job_gap_minutes` (IMPORT-024); not built yet. Older rows shortened, for the size limit |
+| 2026-12-03 | `schema_version` 4 with `job_gap_minutes` (IMPORT-024). Older rows shortened, for the size limit |

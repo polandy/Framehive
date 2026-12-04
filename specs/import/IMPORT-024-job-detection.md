@@ -1,6 +1,6 @@
 # IMPORT-024 – Job detection
 
-- Status: accepted
+- Status: implemented
 - Module: import
 - Origin: R9, J3
 - Depends on: IMPORT-001, IMPORT-006, IMPORT-011, LIBRARY-001
