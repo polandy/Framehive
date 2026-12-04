@@ -148,22 +148,20 @@ pub(super) struct Enqueued<'f> {
     pub(super) sizes: Vec<u64>,
     pub(super) folders: &'f Folders,
     pub(super) warned: Vec<PathBuf>,
+    /// The line before the summary: the source when there are several, or the source
+    /// and the job group (CLI-015, CLI-031).
+    pub(super) heading: Option<String>,
 }
 
 impl Enqueued<'_> {
-    /// Prints the job's reports as they come and, when it ends, its summary after the
-    /// line `<named_source>:`, given only when there are several sources (CLI-015),
-    /// then a warning for each destination whose free space only the job could not
+    /// Prints the job's reports as they come and, when it ends, its summary after its
+    /// heading, then a warning for each destination whose free space only the job could not
     /// read (CLI-011.9).
     ///
     /// # Errors
     ///
     /// Returns the message of the run error when the planned run cannot start.
-    pub(super) fn follow(
-        self,
-        named_source: Option<&Path>,
-        streams: &Streams<'_>,
-    ) -> Result<ImportSummary, NotStarted> {
+    pub(super) fn follow(self, streams: &Streams<'_>) -> Result<ImportSummary, NotStarted> {
         let mut relay = Relay {
             printer: self.printer,
             streams,
@@ -178,8 +176,9 @@ impl Enqueued<'_> {
         let summary = end
             .result
             .map_err(|error| start_error(error, self.folders))?;
-        let mut block = named_source
-            .map(|source| format!("{}:\n", source.display()).into_bytes())
+        let mut block = self
+            .heading
+            .map(|heading| format!("{heading}\n").into_bytes())
             .unwrap_or_default();
         relay.printer.print_summary(&summary);
         block.extend(relay.printer.take_written());

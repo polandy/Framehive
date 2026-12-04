@@ -11,9 +11,11 @@ use clap::builder::PossibleValuesParser;
 use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
 use import::DEFAULT_NAME_TEMPLATE;
 
+mod import_log;
 mod library;
 mod state;
 
+use import_log::{import_log_arguments, import_log_command};
 pub(crate) use library::{KeepRawArguments, RemoveRawsArguments};
 use library::{library_command, library_invocation};
 pub(crate) use state::{StateArguments, StateDirection};
@@ -21,9 +23,6 @@ use state::{state_command, state_invocation};
 
 /// The values of `--on-conflict`, as the policies of IMPORT-003 are named.
 const CONFLICT_POLICIES: [&str; 3] = ["add_suffix", "skip", "fail"];
-
-/// The values of `--format` of `framehive import-log` (CLI-009).
-const LOG_FORMATS: [&str; 3] = ["text", "json", "csv"];
 
 /// The parsed command line: what to do, and how much diagnostic output to show.
 #[derive(Debug)]
@@ -40,7 +39,7 @@ pub(crate) enum Invocation {
     /// `framehive` without a subcommand: the guided import (CLI-002).
     Guided,
     /// `framehive import`.
-    Import(ImportArguments),
+    Import(Box<ImportArguments>),
     /// `framehive import-log` (CLI-009).
     ImportLog(ImportLogArguments),
     /// `framehive config init` (CLI-020).
@@ -111,6 +110,12 @@ pub(crate) struct ImportArguments {
     pub(crate) on_conflict: Option<OnConflict>,
     /// The name of the import profile, if given, not yet checked (CLI-010).
     pub(crate) profile: Option<String>,
+    /// The job gap in minutes, if given, not yet checked (CLI-031).
+    pub(crate) job_gap: Option<String>,
+    /// Import each job group as its own import job (CLI-031).
+    pub(crate) split_jobs: bool,
+    /// The `<N>=<CODE>` texts of `--group-job-code`, in the order given, not yet checked.
+    pub(crate) group_job_codes: Vec<String>,
     /// Plan and print, copy nothing.
     pub(crate) dry_run: bool,
 }
@@ -145,7 +150,7 @@ pub(crate) fn parse(
 fn invocation(matches: &ArgMatches) -> Invocation {
     // clap rejects any other subcommand before this point.
     match matches.subcommand() {
-        Some(("import", import)) => Invocation::Import(import_arguments(import)),
+        Some(("import", import)) => Invocation::Import(Box::new(import_arguments(import))),
         Some(("config", _)) => Invocation::ConfigInit,
         Some(("cameras", _)) => Invocation::Cameras,
         Some(("library", library)) => library_invocation(library),
@@ -219,48 +224,26 @@ fn config_command() -> Command {
         )
 }
 
-fn import_log_command() -> Command {
-    Command::new("import-log")
-        .about("Print the import runs, or which file of one run went where, with its checksum")
-        .arg(
-            Arg::new("run")
-                .value_name("run")
-                .value_parser(run_selection)
-                .help("Run number, or last; without it, the runs are listed"),
-        )
-        .arg(
-            Arg::new("format")
-                .long("format")
-                .value_name("format")
-                .value_parser(PossibleValuesParser::new(LOG_FORMATS))
-                // `--format` applies only to the log of one run (CLI-009).
-                .requires("run")
-                .help("How to print the log of one run [default: text]"),
-        )
-}
-
-/// Reads `<run>`: a run number or `last`.
-fn run_selection(value: &str) -> Result<RunSelection, String> {
-    if value == "last" {
-        return Ok(RunSelection::Last);
-    }
-    value
-        .parse::<u64>()
-        .ok()
-        .and_then(|number| i64::try_from(number).ok())
-        .map(RunSelection::Number)
-        .ok_or_else(|| "expected a run number or last".to_owned())
-}
-
-fn import_log_arguments(matches: &ArgMatches) -> ImportLogArguments {
-    ImportLogArguments {
-        run: matches.get_one::<RunSelection>("run").copied(),
-        format: match matches.get_one::<String>("format").map(String::as_str) {
-            Some("json") => LogFormat::Json,
-            Some("csv") => LogFormat::Csv,
-            _ => LogFormat::Text,
-        },
-    }
+/// The options for job groups (CLI-031).
+fn job_group_arguments() -> [Arg; 3] {
+    [
+        Arg::new("job-gap")
+            .long("job-gap")
+            .value_name("minutes")
+            .help(
+                "Pause in minutes that starts a new job group, 0 to 10080, 0 is off \
+                 [default: the profile's job_gap_minutes, else 240]",
+            ),
+        Arg::new("split-jobs")
+            .long("split-jobs")
+            .action(ArgAction::SetTrue)
+            .help("Import each job group as its own import job"),
+        Arg::new("group-job-code")
+            .long("group-job-code")
+            .value_name("N=code")
+            .action(ArgAction::Append)
+            .help("Job code of job group N, counted from 1; repeat once per group"),
+    ]
 }
 
 fn import_command() -> Command {
@@ -271,6 +254,7 @@ fn import_command() -> Command {
              framehive import [OPTIONS] --destination <folder> <source>...",
         )
         .arg(positionals_argument())
+        .args(job_group_arguments())
         .arg(
             Arg::new("destination")
                 .long("destination")
@@ -383,6 +367,12 @@ fn import_arguments(matches: &ArgMatches) -> ImportArguments {
             .get_one::<String>("on-conflict")
             .map(|value| on_conflict(value)),
         profile: matches.get_one::<String>("profile").cloned(),
+        job_gap: matches.get_one::<String>("job-gap").cloned(),
+        split_jobs: matches.get_flag("split-jobs"),
+        group_job_codes: matches
+            .get_many::<String>("group-job-code")
+            .map(|codes| codes.cloned().collect())
+            .unwrap_or_default(),
         dry_run: matches.get_flag("dry-run"),
     }
 }
