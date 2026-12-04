@@ -1,7 +1,7 @@
 # CLI-031 – Job groups in the import
 
 - Status: accepted
-- E2e-owed: 1–11
+- E2e-owed: 1–13
 - Module: cli (`apps/cli`)
 - Origin: R9, J3
 - Depends on: CLI-001, CLI-002, CLI-003, CLI-015, IMPORT-002, IMPORT-003, IMPORT-006, IMPORT-015, IMPORT-016, IMPORT-024
@@ -50,10 +50,10 @@ These errors are found after the scan, before the first copy, and end the comman
 exit code 2. A job code that IMPORT-006 rejects does the same.
 
 **One job per group.** Each group is imported by an import job of its own (IMPORT-015),
-with its job code, the same settings, and the same destinations. The groups are checked, planned and enqueued one by one in capture order, as the
-sources of CLI-015. A group's job takes its sequence numbers after those of the group
+with its job code, the same settings, and the same destinations. The groups are checked, planned
+and enqueued one by one in capture order, as the sources of CLI-015. A group's job takes its sequence numbers after those of the group
 before it (IMPORT-002), and the conflict resolution of IMPORT-003 counts the target
-names reserved by the groups before it. So numbers run on and names never collide. The jobs of one source share its device, so they run in the order of the
+names reserved by the groups before it. So numbers run on and names never collide. The jobs of one source share its source device, so they run in the order of the
 groups (IMPORT-015, "Resources").
 
 **Target.** A group's target is the template (IMPORT-001) rendered with its job code, so
@@ -85,10 +85,10 @@ and prompts of CLI-003 unchanged.
 five files of the source. With several groups it previews the first file of each of the
 first five groups, in the order of the groups, with that group's job code, so `{job}`
 shows what each group would get. A group with no job code yet previews with the
-placeholder `job-code` when the template has `{job}`.
+placeholder `<job>` when the template has `{job}`.
 
-**Guided import: run.** The remembered job codes (ADR 0025) hold the codes given,
-most recent first, as before. Progress and report are shown per group (CLI-003), under the report line above.
+**Guided import: run.** The remembered job codes (ADR 0025) hold the codes the user
+gave, most recent first, as before. Progress and report are shown per group as in CLI-003, with the report line above.
 Eject (CLI-003) is offered once all groups ended without a failed file.
 
 ## Acceptance criteria
@@ -185,4 +185,3 @@ Eject (CLI-003) is offered once all groups ended without a failed file.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Initial version, from the owner's task: groups in the dry run and the guided import; `--job-gap`, `--split-jobs`, `--group-job-code`; one import job per group |
-| 2026-12-04 | Guided import built (.12, .13); preview placeholder is `job-code` |

@@ -14,10 +14,6 @@ name template (with a preview of the first names), the job code, and the backup 
 the end the report and whether the card can be formatted. Then it offers to eject the
 card, or for a camera to release it. Your answers are remembered for the next card.
 
-A card with several shoots (a pause of four hours or more between files) shows one line
-per job group at the summary. `g` asks for the job code of each group, and Enter imports
-each group as its own job.
-
 ## Import from the command line
 
 `framehive import` does the same without questions, for scripts and for folders:
