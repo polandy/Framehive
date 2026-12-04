@@ -21,7 +21,7 @@ use files::PlainReason;
 /// comments, so the file reads as the defaults; so is `metadata`, so the values of
 /// `config.yaml` hold. The folder to import into is given on the command line, never
 /// here (IMPORT-011).
-const EXAMPLE_PROFILE: &str = r#"# yaml-language-server: $schema=https://polandy.github.io/framehive/schemas/import-profile-v3.json
+const EXAMPLE_PROFILE: &str = r#"# yaml-language-server: $schema=https://polandy.github.io/framehive/schemas/import-profile-v4.json
 #
 # An import profile of Framehive. `framehive import --profile <name> <source> <destination>`
 # uses it, where <name> is the file name without .yaml: 1 to 64 of a-z, 0-9, - and _.
@@ -30,7 +30,7 @@ const EXAMPLE_PROFILE: &str = r#"# yaml-language-server: $schema=https://polandy
 # the value here, also for lists.
 
 # Version of the format. Required.
-schema_version: 3
+schema_version: 4
 
 # Folder to import videos into: an absolute path, ~, or a path that starts with ~/.
 # Default: the destination given on the command line.
@@ -40,6 +40,11 @@ schema_version: 3
 # read takes longer fails, and so do the remaining files of that source.
 # Default: 30
 # source_stall_limit_seconds: 30
+
+# Minutes between two assets that start a new job group: 0 to 10080. 0 turns job
+# detection off.
+# Default: 240
+# job_gap_minutes: 240
 
 naming:
   # Name template for the folders and name of each imported file.

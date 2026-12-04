@@ -91,7 +91,9 @@ unchanged (ADR 0006).
 ## 5. Freshness
 
 `git fetch origin && git rev-list --count <head>..origin/main`. When behind, merge
-`origin/main` into the branch and push; never rebase. Then repeat steps 2 to 4, because
+`origin/main` into the branch and push; rebase only where it pays (e.g. restoring a
+test-first commit order) and push with `--force-with-lease`. A rewrite makes every earlier
+review stale: the review must be newer than the new head. Then repeat steps 2 to 4, because
 `main` may have brought a spec or a decision the pull request now contradicts.
 
 ## 6. Verdict

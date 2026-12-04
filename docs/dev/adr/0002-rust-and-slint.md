@@ -17,7 +17,7 @@ plain Rust.
 
 ## Notes
 
-- 2026-12-03: Implementation has started with the GUI milestone. ADR 0053 fixes the
+- 2026-12-03: Implementation has started with the GUI milestone. ADR 0055 fixes the
   dependency, the binary and the tests. Status stays accepted; "Implemented" changes when
   the first Slint view ships.
 

@@ -64,4 +64,5 @@ are accepted but not built; §4 and §5 separate the current state from the targ
 | [0048](../adr/0048-fault-injection-point-in-the-binary.md) | A fault-injection point in the binary | accepted | yes |
 | [0049](../adr/0049-a-thread-for-the-calls-to-a-source.md) | A thread for the calls to a source | accepted | yes |
 | [0050](../adr/0050-mount-table-override-in-the-binary.md) | A mount table override in the binary | accepted | yes |
-| [0053](../adr/0053-gui-with-slint.md) | The GUI with Slint | accepted | no |
+| [0053](../adr/0053-nightly-mutation-testing-report.md) | A nightly mutation-testing report with cargo-mutants | accepted | yes |
+| [0055](../adr/0055-gui-with-slint.md) | The GUI with Slint | accepted | no |

@@ -1,4 +1,4 @@
-# 0053 – The GUI with Slint
+# 0055 – The GUI with Slint
 
 - Status: accepted
 - Implemented: no
