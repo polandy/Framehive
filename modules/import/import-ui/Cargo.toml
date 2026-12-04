@@ -26,7 +26,7 @@ slint-build.workspace = true
 [dev-dependencies]
 i-slint-backend-testing.workspace = true
 
-# Repeats the workspace lints without the `unsafe` forbid: Slint's generated views use `unsafe` (ADR 0055 §5).
+# Repeats the workspace lints without the `unsafe` forbid: Slint's generated views use `unsafe` (architecture §7).
 [lints.rust]
 missing_docs = "warn"
 unreachable_pub = "warn"

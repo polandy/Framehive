@@ -14,7 +14,7 @@ const README_SECTIONS: [&str; 1] = ["## Purpose"];
 const LIBRARY_README_SECTIONS: [&str; 1] = ["## Public API"];
 const UI_KIT: &str = "ui-kit";
 const FORBID_UNSAFE: &str = "#![forbid(unsafe_code)]";
-/// A Slint crate cannot forbid `unsafe`, because the generated views use it (ADR 0055 §5).
+/// A Slint crate cannot forbid `unsafe`, because the generated views use it (architecture §7).
 const DENY_UNSAFE: &str = "#![deny(unsafe_code)]";
 
 /// Returns every violation found in the workspace.

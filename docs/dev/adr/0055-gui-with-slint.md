@@ -1,7 +1,7 @@
 # 0055 – The GUI with Slint
 
 - Status: accepted
-- Implemented: partly
+- Implemented: no
 - Date: 2026-12-03
 
 ## Context
@@ -57,23 +57,6 @@ are deterministic as ADR 0006 asks:
 - ViewModels are tested without Slint at the lowest layer that can express the
   behaviour (CLAUDE.md, workflow 3); a GUI test covers only the binding.
 - Review screenshots are separate from tests (ADR 0019).
-
-### 5. Slint crates deny `unsafe` instead of forbidding it
-
-Slint's code generator emits `unsafe` (the item tree vtable), which a `forbid` in the
-crate cannot admit. A crate that compiles `.slint` files (`import-ui`, `apps/gui`) sets
-`slint = true` in `[package.metadata.framehive]`. `cargo xtask check-architecture` then
-requires `#![deny(unsafe_code)]` in its root and the workspace lints repeated in its
-manifest without the `unsafe_code` forbid, as for an FFI adapter (architecture §7). Only
-the module that includes the generated code carries `#[allow(unsafe_code)]`. `ui-kit`
-holds only `.slint` files and no Rust code, so it keeps the forbid.
-
-### 6. The licenses of the Slint tree
-
-Slint is licensed `GPL-3.0-only OR` two licenses Framehive does not use; Framehive takes
-it under GPL-3.0, which fits ADR 0014. `deny.toml` allows `GPL-3.0-only` and, for
-clipboard crates of the winit backend, `BSL-1.0`. Six unmaintained-crate advisories in
-Slint's tree are ignored in `deny.toml` with their reasons, until Slint drops the crates.
 
 ## Alternatives considered
 

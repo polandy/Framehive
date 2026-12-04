@@ -30,7 +30,7 @@ pub(crate) struct Package {
     pub(crate) port: Option<String>,
     /// Whether the crate is an FFI adapter that may use `unsafe`.
     pub(crate) ffi: bool,
-    /// Whether the crate compiles Slint views, whose generated code uses `unsafe` (ADR 0055 §5).
+    /// Whether the crate compiles Slint views, whose generated code uses `unsafe` (architecture §7).
     pub(crate) slint: bool,
     pub(crate) directory: PathBuf,
     pub(crate) dependencies: Vec<Dependency>,
