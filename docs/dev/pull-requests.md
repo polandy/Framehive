@@ -85,8 +85,11 @@ A new revision of the UI replaces the files and edits the same comment.
 ## 6. Keep it up to date
 
 The ruleset requires the branch to contain the latest `main`. When it is behind, merge
-`origin/main` into it and push. Do not rebase a pushed branch: a merge needs no force push
-and keeps review comments anchored, and the squash merge removes the merge commit anyway.
+`origin/main` into it and push. Merging is the default: it needs no force push and keeps
+review comments anchored, and the squash merge removes the merge commit anyway. A feature
+branch may be rebased where it pays (e.g. restoring a test-first commit order), and is then
+pushed with `git push --force-with-lease`; never force-push `main`. After a rewrite the
+review must be newer than the new head.
 
 ## 7. Merge
 
