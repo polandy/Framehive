@@ -30,6 +30,8 @@ pub(crate) struct Package {
     pub(crate) port: Option<String>,
     /// Whether the crate is an FFI adapter that may use `unsafe`.
     pub(crate) ffi: bool,
+    /// Whether the crate compiles Slint views, whose generated code uses `unsafe` (ADR 0055 §5).
+    pub(crate) slint: bool,
     pub(crate) directory: PathBuf,
     pub(crate) dependencies: Vec<Dependency>,
 }
@@ -103,6 +105,7 @@ fn parse_package(package: &Json) -> Result<Package, String> {
         layer: framehive.get("layer").as_str().map(str::to_owned),
         port: framehive.get("port").as_str().map(str::to_owned),
         ffi: framehive.get("ffi").as_bool().unwrap_or(false),
+        slint: framehive.get("slint").as_bool().unwrap_or(false),
         directory,
         dependencies: package
             .get("dependencies")

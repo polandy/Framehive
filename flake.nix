@@ -66,6 +66,21 @@
             mv $out/lib/libgphoto2_port/*/vusb.* $out/lib/libgphoto2_port/vusb/
           '';
         });
+      # Slint's software renderer links fontconfig; its winit backend loads the windowing libraries at run time (ADR 0055 §1).
+      slintLibraries =
+        pkgs:
+        pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux (
+          with pkgs;
+          [
+            fontconfig
+            libxkbcommon
+            wayland
+            libx11
+            libxcursor
+            libxi
+            libxrandr
+          ]
+        );
       # Only manifests, sources and the docs/ and specs/ Markdown the tests read rebuild it.
       framehive =
         pkgs:
@@ -125,10 +140,12 @@
           # Otherwise binaries get the runpath $PWD/outputs/out/lib, which breaks reproducibility.
           NIX_NO_SELF_RPATH = true;
           FRAMEHIVE_TEST_IOLIBS = "${libgphoto2Testing pkgs}/lib/libgphoto2_port";
+          LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (slintLibraries pkgs);
           buildInputs = [
             (libraw pkgs)
             (libgphoto2Testing pkgs)
-          ];
+          ]
+          ++ slintLibraries pkgs;
           packages = [
             (toolchain pkgs)
             pkgs.actionlint

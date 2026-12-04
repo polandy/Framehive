@@ -9,12 +9,39 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+build = "build.rs"
 
 [package.metadata.framehive]
 layer = "module-ui"
+slint = true
 
 [dependencies]
 import.workspace = true
+slint.workspace = true
+ui-kit.workspace = true
 
-[lints]
-workspace = true
+[build-dependencies]
+slint-build.workspace = true
+
+[dev-dependencies]
+i-slint-backend-testing.workspace = true
+
+# Repeats the workspace lints without the `unsafe` forbid: Slint's generated views use `unsafe` (ADR 0055 §5).
+[lints.rust]
+missing_docs = "warn"
+unreachable_pub = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+too_many_lines = "warn"
+undocumented_unsafe_blocks = "deny"
+multiple_unsafe_ops_per_block = "deny"

@@ -7,6 +7,16 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
+# Unmaintained crates inside Slint's tree (winit backend, i-slint-core, slint-macros) that we
+# cannot replace; no vulnerability. Drop each entry when Slint stops using the crate (ADR 0055 §1).
+ignore = [
+    "RUSTSEC-2026-0543", # chrono, via i-slint-core
+    "RUSTSEC-2026-0441", # pin-utils, via slint-macros
+    "RUSTSEC-2026-0192", # ttf-parser, via winit
+    "RUSTSEC-2026-0371", # zbus_names, via i-slint-backend-winit
+    "RUSTSEC-2026-0370", # zvariant, via i-slint-backend-winit
+    "RUSTSEC-2026-0372", # zvariant_derive, via i-slint-backend-winit
+]
 
 [licenses]
 version = 2
@@ -17,6 +27,9 @@ allow = [
     "Apache-2.0",
     "BSD-2-Clause",
     "BSD-3-Clause",
+    # Slint is `GPL-3.0-only OR` two licenses we do not use; we take it under GPL-3.0 (ADR 0055 §1).
+    "BSL-1.0",
+    "GPL-3.0-only",
     "ISC",
     "MIT",
     "MPL-2.0",

@@ -5,6 +5,7 @@
 resolver = "3"
 members = [
     "apps/cli",
+    "apps/gui",
     "apps/import-wiring",
     "crates/adapters/blake3",
     "crates/adapters/clock",
@@ -30,6 +31,7 @@ members = [
     "crates/services/metadata",
     "crates/services/naming",
     "crates/services/previews",
+    "crates/ui-kit",
     "modules/import/import",
     "modules/import/import-ui",
     "modules/library/library",
@@ -73,6 +75,7 @@ library = { path = "modules/library/library" }
 metadata = { path = "crates/services/metadata" }
 naming = { path = "crates/services/naming" }
 previews = { path = "crates/services/previews" }
+ui-kit = { path = "crates/ui-kit" }
 blake3 = { version = "1", default-features = false, features = ["std"] }
 clap = { version = "4", default-features = false, features = ["std", "help", "usage", "error-context"] }
 saphyr-parser = { version = "0.4", default-features = false }
@@ -84,6 +87,9 @@ jiff = { version = "0.2", default-features = false, features = ["std", "tz-syste
 thiserror = { version = "2", default-features = false, features = ["std"] }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "renderer-software", "backend-winit"] }
+slint-build = { version = "1.19", default-features = false, features = ["compat-1-18"] }
+i-slint-backend-testing = { version = "1.19", default-features = false }
 unicode-normalization = { version = "0.1", default-features = false }
 
 [workspace.lints.rust]

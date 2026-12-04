@@ -1,0 +1,25 @@
+// SPDX-FileCopyrightText: 2026 Framehive contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { Card, Theme } from "@ui-kit";
+
+export component ImportWindow inherits Window {
+    in property <string> heading: "Import";
+
+    title: "Framehive – " + heading;
+    background: Theme.background;
+    min-width: 640px;
+    min-height: 400px;
+
+    Card {
+        x: Theme.spacing;
+        y: Theme.spacing;
+        width: parent.width - 2 * Theme.spacing;
+        height: parent.height - 2 * Theme.spacing;
+
+        Text {
+            text: root.heading;
+            color: Theme.text;
+        }
+    }
+}

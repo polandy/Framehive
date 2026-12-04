@@ -14,6 +14,8 @@ const README_SECTIONS: [&str; 1] = ["## Purpose"];
 const LIBRARY_README_SECTIONS: [&str; 1] = ["## Public API"];
 const UI_KIT: &str = "ui-kit";
 const FORBID_UNSAFE: &str = "#![forbid(unsafe_code)]";
+/// A Slint crate cannot forbid `unsafe`, because the generated views use it (ADR 0055 §5).
+const DENY_UNSAFE: &str = "#![deny(unsafe_code)]";
 
 /// Returns every violation found in the workspace.
 pub(crate) fn check(packages: &[Package]) -> Vec<String> {
@@ -88,14 +90,17 @@ fn is_app_library(package: &Package) -> bool {
 }
 
 fn check_unsafe(package: &Package, layer: &str) -> Vec<String> {
-    let may_use_unsafe = layer == "adapter" && package.ffi;
-    if may_use_unsafe {
+    let required = if matches!(layer, "module-ui" | "app") && package.slint {
+        DENY_UNSAFE
+    } else if layer == "adapter" && package.ffi {
         return Vec::new();
-    }
+    } else {
+        FORBID_UNSAFE
+    };
     crate_roots(package)
         .into_iter()
-        .filter(|(_, source)| !source.contains(FORBID_UNSAFE))
-        .map(|(path, _)| format!("{path}: missing {FORBID_UNSAFE}"))
+        .filter(|(_, source)| !source.contains(required))
+        .map(|(path, _)| format!("{path}: missing {required}"))
         .collect()
 }
 
@@ -137,6 +142,7 @@ mod tests {
             layer: Some(layer.to_owned()),
             port: None,
             ffi: false,
+            slint: false,
             // A directory that does not exist, so README and unsafe checks report it.
             directory: PathBuf::from("/nonexistent").join(name),
             dependencies: dependencies
@@ -273,5 +279,21 @@ mod tests {
         let problems = check(&[unlabeled, package("kernel", "kernel", &[])]);
         assert!(problems.contains(&"loose: missing [package.metadata.framehive] layer".to_owned()));
         assert!(problems.contains(&"kernel: missing README.md".to_owned()));
+    }
+
+    #[test]
+    fn a_slint_crate_denies_instead_of_forbids_unsafe() {
+        let mut gui = app_in("apps/gui", "framehive-gui");
+        gui.slint = true;
+        assert_eq!(check_unsafe(&gui, "app"), Vec::<String>::new());
+        let mut cli = app_in("apps/cli", "framehive-cli");
+        cli.slint = true;
+        assert_eq!(check_unsafe(&cli, "app").len(), 1);
+    }
+
+    #[test]
+    fn a_crate_without_the_slint_key_must_forbid_unsafe() {
+        let gui = app_in("apps/gui", "framehive-gui");
+        assert_eq!(check_unsafe(&gui, "app").len(), 1);
     }
 }
