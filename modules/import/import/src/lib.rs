@@ -58,7 +58,9 @@ pub use job_code::{
     JobCode, JobCodeError, MAX_JOB_CODE_CHARACTERS, MissingJobCode, require_job_code,
     require_video_job_code,
 };
-pub use job_detection::{DEFAULT_JOB_GAP_MINUTES, MAX_JOB_GAP_MINUTES, detect_jobs};
+pub use job_detection::{
+    DEFAULT_JOB_GAP_MINUTES, MAX_JOB_GAP_MINUTES, detect_job_indices, detect_jobs,
+};
 pub use metadata_values::{ImportMetadata, Keyword, KeywordError, MetadataKeys};
 pub use plan::{AssetFile, ImportPlan, PlannedFile};
 pub use profile::ImportProfile;
@@ -75,7 +77,7 @@ pub use report::{
     ImportSummary, NoProgress, ProgressSink, RunError, SidecarField,
 };
 pub use reserved_names::ReservedTargetNames;
-pub use run::{FilePlan, ImportRun, ImportSettings, PlannedRun, RunFile};
+pub use run::{FilePlan, ImportRun, ImportSettings, JobGroup, PlannedRun, RunFile};
 pub use scan::{
     FoundFile, LeftOut, LeftOutReason, ScanError, SourceScan, SourceSidecar, scan_camera,
     scan_folder, scan_source,

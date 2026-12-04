@@ -1,7 +1,7 @@
 # CLI-031 – Job groups in the import
 
 - Status: accepted
-- E2e-owed: 1–13
+- E2e-owed: 12–13
 - Module: cli (`apps/cli`)
 - Origin: R9, J3
 - Depends on: CLI-001, CLI-002, CLI-003, CLI-015, IMPORT-002, IMPORT-003, IMPORT-006, IMPORT-015, IMPORT-016, IMPORT-024
@@ -185,3 +185,4 @@ Eject (CLI-003) is offered once all groups ended without a failed file.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Initial version, from the owner's task: groups in the dry run and the guided import; `--job-gap`, `--split-jobs`, `--group-job-code`; one import job per group |
+| 2026-12-04 | Import command done (1–11) |

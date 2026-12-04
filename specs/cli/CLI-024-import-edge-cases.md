@@ -22,7 +22,8 @@ any other folder.
 - **Given** the binary
 - **When** `framehive --version` runs, and `framehive import --help`
 - **Then** the first prints `framehive <version>` and exits with 0, the second describes
-  `--profile`, `--template`, `--job-code`, `--on-conflict` and `--dry-run` and both forms
+  `--profile`, `--template`, `--job-code`, `--job-gap`, `--split-jobs`,
+  `--group-job-code`, `--on-conflict` and `--dry-run` and both forms
   of the folders
 
 ### CLI-024.2 – A destination that cannot be created
