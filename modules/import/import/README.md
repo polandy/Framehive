@@ -25,12 +25,7 @@ template (IMPORT-018), a file whose role is `Video` is named by it instead; both
 templates share the job code and one numbering, and a run whose templates number by
 different sequence kinds does not start (`MixedSequenceKinds`).
 
-A job code (IMPORT-006) is validated by `JobCode::parse`: trimmed, 1–64 characters,
-no `/`, no control character and not dots only. The plan passes it to the `{job}` token, and
-`require_job_code` and `require_video_job_code` refuse an import whose name template or
-video name template uses `{job}` without one.
-`RecentJobCodes` keeps the job codes used before, the most recently used first, each
-once and at most ten; the caller stores and restores it.
+A job code (IMPORT-006) is validated by `JobCode::parse`; see [`docs/job-codes.md`](docs/job-codes.md).
 
 The source scan (IMPORT-005, IMPORT-014) and conflict resolution (IMPORT-003,
 IMPORT-019) are described in [`docs/scan-and-conflicts.md`](docs/scan-and-conflicts.md).
@@ -42,6 +37,10 @@ source `.xmp` sidecars with their file (IMPORT-020); a run that would write or c
 sidecars without `with_xml_syntax` does not start
 (`RunError::SidecarsWithoutXmlSyntax`). [`docs/import-run.md`](docs/import-run.md)
 describes it.
+
+The application service of the import (ADR 0055) is plain-Rust ViewModels with the
+interaction-independent state of the guided import; `apps/cli` keeps only the terminal
+I/O ([`docs/application-service.md`](docs/application-service.md)).
 
 Boundaries:
 
@@ -98,7 +97,7 @@ Boundaries:
 | `detect_jobs`, `DEFAULT_JOB_GAP_MINUTES`, `MAX_JOB_GAP_MINUTES` | Pure job detection by time gap (IMPORT-024) |
 | `Configuration`, `CONFIGURATION`, `CONFIGURATION_FILE_NAME`, `configuration_json_schema`, `CONFIGURATION_SCHEMA_ID` | `config.yaml` and its JSON Schema (IMPORT-019) |
 | `MetadataKeys`, `ImportMetadata`, `Keyword`, `KeywordError` | The `metadata` keys, layered, and the values the import writes (IMPORT-019) |
-| `ExampleViewModel` | Example ViewModel from the template; replace it |
+| `TemplateChoice`, `JobCodeChoice`, `BackupAnswer`, `PlanSummary` | The ViewModels of the guided import; see [`docs/application-service.md`](docs/application-service.md) |
 
 ## Events
 

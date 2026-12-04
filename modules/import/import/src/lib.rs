@@ -82,7 +82,10 @@ pub use scan::{
 };
 pub use sequence::{MixedSequenceKinds, SessionSequence};
 pub use source_guard::{DEFAULT_SOURCE_STALL_LIMIT, SourceGuard};
-pub use view_model::ExampleViewModel;
+pub use view_model::{
+    BackupAnswer, JobCodeChoice, JobCodeChoiceError, PREVIEW_JOB_CODE, PlanSummary,
+    RejectedTemplate, TEMPLATE_PRESETS, TemplateChoice, preset_text,
+};
 
 /// Stable, unique id of this module (architecture §4.2).
 pub const MODULE_ID: &str = "import";

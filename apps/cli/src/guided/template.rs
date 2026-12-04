@@ -5,38 +5,26 @@
 
 use crate::shown;
 use devices::Device;
-use import::{FilePlan, JobCode, PlannedRun, SourceScan};
-use naming::{NameTemplate, TemplateError};
+use import::{
+    FilePlan, JobCode, JobCodeChoice, JobCodeChoiceError, PREVIEW_JOB_CODE, PlannedRun,
+    RejectedTemplate, SourceScan, TEMPLATE_PRESETS, TemplateChoice,
+};
+use naming::NameTemplate;
 
 use super::dialog::{Dialog, Stop};
 use super::source::Source;
 
-/// The template presets of the template step: label and template (CLI-002).
-pub(super) const PRESETS: [(&str, &str); 3] = [
-    ("By day:", "{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}"),
-    (
-        "By day and job code:",
-        "{date:%Y}/{date:%Y-%m-%d}_{job}/{name}.{ext}",
-    ),
-    (
-        "By month, renamed:",
-        "{date:%Y}/{date:%Y-%m}/{date:%Y%m%d}_{number:4}.{ext}",
-    ),
-];
-
 /// How many files the preview of a template shows.
 const PREVIEW_FILES: usize = 5;
-
-/// The job code a preview uses before one is chosen.
-const PREVIEW_JOB_CODE: &str = "job-code";
 
 impl Dialog<'_> {
     /// Whether the remembered template has `{job}`.
     pub(super) fn uses_job_code(&self) -> bool {
-        self.state
-            .template
-            .as_ref()
-            .is_some_and(NameTemplate::uses_job_code)
+        self.template_choice().uses_job_code()
+    }
+
+    fn template_choice(&self) -> TemplateChoice {
+        TemplateChoice::new(self.state.template.clone())
     }
 
     /// Asks for a template until the person accepts one in the preview, and remembers
@@ -61,48 +49,28 @@ impl Dialog<'_> {
     fn ask_template(&mut self, card: &Device) -> Result<NameTemplate, Stop> {
         loop {
             self.say("How should the photos be named?");
-            for (index, (label, template)) in PRESETS.iter().enumerate() {
+            for (index, (label, template)) in TEMPLATE_PRESETS.iter().enumerate() {
                 self.say(&format!("  {}  {label:<21}{template}", index + 1));
             }
-            let default = self.remembered_preset();
+            let choice = self.template_choice();
+            let default = choice.default_preset();
             let prompt = format!(
                 "Choose 1–{} or type a template [{default}]: ",
-                PRESETS.len()
+                TEMPLATE_PRESETS.len()
             );
             let answer = self.prompt(&prompt, Some(card))?;
-            let text = match answer.as_str() {
-                "" => preset_text(default),
-                number => number
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|number| PRESETS.get(number.wrapping_sub(1)))
-                    .map_or(number, |preset| preset.1),
-            };
-            match NameTemplate::parse(text) {
+            match choice.parse(&answer) {
                 Ok(template) => return Ok(template),
-                Err(error) => self.show_template_error(text, &error),
+                Err(rejected) => self.show_template_error(&rejected),
             }
         }
     }
 
-    /// The number of the preset of the remembered template, or 1.
-    fn remembered_preset(&self) -> usize {
-        self.state
-            .template
-            .as_ref()
-            .and_then(|template| {
-                PRESETS
-                    .iter()
-                    .position(|preset| preset.1 == template.as_str())
-            })
-            .map_or(1, |index| index + 1)
-    }
-
     /// Prints the template with a caret under the column of the error.
-    fn show_template_error(&mut self, text: &str, error: &TemplateError) {
-        self.say(&format!("  {text}"));
-        let indent = " ".repeat(error.column.saturating_sub(1));
-        self.say(&format!("  {indent}^ {}", error.kind));
+    fn show_template_error(&mut self, rejected: &RejectedTemplate) {
+        self.say(&format!("  {}", rejected.text));
+        let indent = " ".repeat(rejected.error.column.saturating_sub(1));
+        self.say(&format!("  {indent}^ {}", rejected.error.kind));
     }
 
     /// Previews `template` with the first files of the card or camera and asks whether
@@ -179,65 +147,33 @@ impl Dialog<'_> {
 
     /// Asks for the job code of a card (CLI-002, "Job code").
     pub(super) fn ask_job_code(&mut self, card: &Device) -> Result<JobCode, Stop> {
-        let recent = self.state.job_codes.job_codes().to_vec();
-        if recent.is_empty() {
-            return self.ask_new_job_code(card);
-        }
-        self.say("Job code:");
-        for (index, job_code) in recent.iter().enumerate() {
-            self.say(&format!("  {}  {}", index + 1, job_code.as_str()));
-        }
-        let choices = if recent.len() == 1 {
-            "1".to_owned()
+        let choice = JobCodeChoice::new(&self.state.job_codes);
+        let recent = choice.recent();
+        let prompt = if recent.is_empty() {
+            "Job code: ".to_owned()
         } else {
-            format!("1–{}", recent.len())
+            self.say("Job code:");
+            for (index, job_code) in recent.iter().enumerate() {
+                self.say(&format!("  {}  {}", index + 1, job_code.as_str()));
+            }
+            let choices = if recent.len() == 1 {
+                "1".to_owned()
+            } else {
+                format!("1–{}", recent.len())
+            };
+            format!("Choose {choices} or type a job code [1]: ")
         };
-        let prompt = format!("Choose {choices} or type a job code [1]: ");
         loop {
             let answer = self.prompt(&prompt, Some(card))?;
-            let chosen = match answer.as_str() {
-                "" => Some(0),
-                number => number
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|number| number.checked_sub(1)),
-            };
-            if let Some(job_code) = chosen.and_then(|index| recent.get(index)) {
-                return Ok(job_code.clone());
-            }
-            if let Some(job_code) = self.checked_job_code(&answer) {
-                return Ok(job_code);
+            match choice.choose(&answer) {
+                Ok(job_code) => return Ok(job_code),
+                Err(JobCodeChoiceError::Missing) => {
+                    self.say("A job code is needed, because the template has {job}.");
+                }
+                Err(JobCodeChoiceError::Invalid(error)) => {
+                    self.say(&format!("Invalid job code: {error}."));
+                }
             }
         }
     }
-
-    /// Asks for a new job code when none is remembered; it has no default.
-    fn ask_new_job_code(&mut self, card: &Device) -> Result<JobCode, Stop> {
-        loop {
-            let answer = self.prompt("Job code: ", Some(card))?;
-            if answer.is_empty() {
-                self.say("A job code is needed, because the template has {job}.");
-            } else if let Some(job_code) = self.checked_job_code(&answer) {
-                return Ok(job_code);
-            }
-        }
-    }
-
-    /// The job code `text`, or `None` after printing why it is invalid (IMPORT-006).
-    fn checked_job_code(&mut self, text: &str) -> Option<JobCode> {
-        match JobCode::parse(text) {
-            Ok(job_code) => Some(job_code),
-            Err(error) => {
-                self.say(&format!("Invalid job code: {error}."));
-                None
-            }
-        }
-    }
-}
-
-/// The template text of the preset with `number`, counted from 1.
-fn preset_text(number: usize) -> &'static str {
-    PRESETS
-        .get(number.saturating_sub(1))
-        .map_or(PRESETS[0].1, |preset| preset.1)
 }
