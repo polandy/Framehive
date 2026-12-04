@@ -23,9 +23,9 @@ The workflow `.github/workflows/release-please.yml` runs
 `googleapis/release-please-action` v5, pinned to a commit (ADR 0018), on every push to
 `main`. It keeps a release pull request open with the next version and the changelog
 entry built from the commits since the last release. Merging that pull request tags
-`v<version>` and creates the GitHub release. The token is the `RELEASE_PLEASE_TOKEN`
-secret, so CI runs on the release pull request. Without the secret the workflow fails
-with a clear error instead of falling back to `GITHUB_TOKEN`, whose pull requests start
+`v<version>` and creates the GitHub release. The token is a GitHub App token
+(`RELEASE_APP_ID`, `RELEASE_APP_PRIVATE_KEY`), so CI runs on the release pull request.
+Without the secrets the workflow fails instead of falling back to `GITHUB_TOKEN`, whose pull requests start
 no CI and leave the required checks pending.
 
 ### 2. One version for the workspace
