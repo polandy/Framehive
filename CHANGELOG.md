@@ -11,6 +11,19 @@ file from the Conventional Commits on `main`; never edit it by hand (ADR 0045). 
 0.1.0 notes were written by hand in the
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.6](https://github.com/polandy/Framehive/compare/v0.1.5...v0.1.6) (2026-12-04)
+
+
+### Features
+
+* **gui:** scaffold the Slint dependency, ui-kit and apps/gui ([#249](https://github.com/polandy/Framehive/issues/249)) ([8ce5213](https://github.com/polandy/Framehive/commit/8ce5213c3cd2c40deda6684382ef91d79cd9145c))
+* **import:** pure job detector and job_gap_minutes profile key ([#245](https://github.com/polandy/Framehive/issues/245)) ([71972d5](https://github.com/polandy/Framehive/commit/71972d532bf953201ecc79aed736ffd447162408))
+
+
+### Bug Fixes
+
+* **ci:** make dependabot auto-merge fail closed ([#242](https://github.com/polandy/Framehive/issues/242)) ([2e922bc](https://github.com/polandy/Framehive/commit/2e922bcf05f6ead40da916fd9cc0f1e9e655a77e))
+
 ## [0.1.5](https://github.com/polandy/Framehive/compare/v0.1.4...v0.1.5) (2026-12-03)
 
 
