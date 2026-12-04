@@ -15,6 +15,12 @@ Implementation in Rust (stable, pinned). UI built with Slint. Slint code lives
 exclusively in `*-ui` crates and in `ui-kit`; application logic lives in ViewModels in
 plain Rust.
 
+## Notes
+
+- 2026-12-03: Implementation has started with the GUI milestone. ADR 0053 fixes the
+  dependency, the binary and the tests. Status stays accepted; "Implemented" changes when
+  the first Slint view ships.
+
 ## Consequences
 
 - The application logic is testable without Slint; a later toolkit switch would only
