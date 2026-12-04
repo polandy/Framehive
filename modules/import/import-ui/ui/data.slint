@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 Framehive contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// The plain rows the views display; the Rust side fills them from the ViewModels.
+
+export struct EntryData {
+    key: string,
+    title: string,
+    time: string,
+    selected: bool,
+    imported: bool,
+}
+
+export struct GroupData {
+    day: string,
+    range: string,
+    summary: string,
+    job-code: string,
+    entries: [EntryData],
+}
+
+export struct DestinationData {
+    name: string,
+    verified: string,
+}
+
+export struct QueueData {
+    description: string,
+    waiting: string,
+}
+
+export struct LogData {
+    time: string,
+    subject: string,
+    state: string,
+    warning: bool,
+}

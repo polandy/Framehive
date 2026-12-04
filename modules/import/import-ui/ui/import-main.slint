@@ -1,0 +1,169 @@
+// SPDX-FileCopyrightText: 2026 Framehive contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { LineEdit } from "std-widgets.slint";
+import { Button, Card, Theme } from "@ui-kit";
+import { EntryData, GroupData } from "data.slint";
+
+// The Main mockup: the files of a source in job groups. It only shows what it is given.
+export component ImportMain inherits Rectangle {
+    in property <string> source-name;
+    in property <[string]> gap-labels;
+    in property <int> gap-index;
+    in property <bool> show-new: true;
+    in property <bool> newest-first: false;
+    in property <[GroupData]> groups;
+    in property <string> selected-text;
+    in property <string> error-text;
+    callback gap-chosen(int);
+    callback listed-chosen(bool);
+    callback order-chosen(bool);
+    callback toggle-entry(string);
+    callback select-all();
+    callback select-none();
+    callback job-code-edited(int, string);
+    callback start();
+
+    VerticalLayout {
+        padding: Theme.spacing;
+        spacing: Theme.spacing;
+
+        HorizontalLayout {
+            spacing: Theme.spacing;
+            Text {
+                text: "Timeline gap";
+                color: Theme.muted;
+                vertical-alignment: center;
+            }
+            for label[index] in root.gap-labels: Button {
+                text: label;
+                pressed-look: index == root.gap-index;
+                clicked => {
+                    root.gap-chosen(index);
+                }
+            }
+            Rectangle { }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.spacing;
+            Button {
+                text: "New";
+                pressed-look: root.show-new;
+                clicked => {
+                    root.listed-chosen(true);
+                }
+            }
+            Button {
+                text: "All";
+                pressed-look: !root.show-new;
+                clicked => {
+                    root.listed-chosen(false);
+                }
+            }
+            Button {
+                text: root.newest-first ? "Sort: newest first" : "Sort: capture time";
+                clicked => {
+                    root.order-chosen(!root.newest-first);
+                }
+            }
+            Rectangle { }
+            Button {
+                text: "Select all";
+                clicked => {
+                    root.select-all();
+                }
+            }
+            Button {
+                text: "None";
+                clicked => {
+                    root.select-none();
+                }
+            }
+        }
+
+        Flickable {
+            VerticalLayout {
+                spacing: Theme.spacing;
+                for group[group-index] in root.groups: Card {
+                    VerticalLayout {
+                        padding: Theme.spacing;
+                        spacing: Theme.spacing;
+                        HorizontalLayout {
+                            spacing: Theme.spacing;
+                            Text {
+                                text: group.day + "  " + group.range + " · " + group.summary + " · " + root.source-name;
+                                color: Theme.text;
+                                vertical-alignment: center;
+                            }
+                            Rectangle { }
+                            Text {
+                                text: "Job Code";
+                                color: Theme.muted;
+                                vertical-alignment: center;
+                            }
+                            LineEdit {
+                                width: 160px;
+                                text: group.job-code;
+                                edited(text) => {
+                                    root.job-code-edited(group-index, text);
+                                }
+                            }
+                        }
+                        for entry in group.entries: Rectangle {
+                            height: 28px;
+                            border-radius: 4px;
+                            background: entry.selected ? Theme.accent-surface : transparent;
+                            opacity: entry.imported ? 0.42 : 1.0;
+                            HorizontalLayout {
+                                padding-left: Theme.spacing;
+                                spacing: Theme.spacing;
+                                Text {
+                                    text: entry.selected ? "[x]" : "[ ]";
+                                    color: Theme.accent;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: entry.title;
+                                    color: Theme.text;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: entry.time;
+                                    color: Theme.muted;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: entry.imported ? "imported" : "";
+                                    color: Theme.muted;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            TouchArea {
+                                clicked => {
+                                    root.toggle-entry(entry.key);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.spacing;
+            Text {
+                text: root.error-text != "" ? root.error-text : root.selected-text;
+                color: root.error-text != "" ? Theme.warning : Theme.muted;
+                vertical-alignment: center;
+            }
+            Rectangle { }
+            Button {
+                text: "Import";
+                clicked => {
+                    root.start();
+                }
+            }
+        }
+    }
+}
