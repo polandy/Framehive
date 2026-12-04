@@ -158,6 +158,7 @@ mod tests {
             layer: layer.map(str::to_owned),
             port: None,
             ffi: false,
+            slint: false,
             directory: PathBuf::from(format!("/w/{name}")),
             dependencies: Vec::new(),
         }
