@@ -11,6 +11,15 @@ file from the Conventional Commits on `main`; never edit it by hand (ADR 0045). 
 0.1.0 notes were written by hand in the
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.7](https://github.com/polandy/Framehive/compare/v0.1.6...v0.1.7) (2026-12-04)
+
+
+### Features
+
+* **cli:** job groups in the guided import ([#255](https://github.com/polandy/Framehive/issues/255)) ([3621422](https://github.com/polandy/Framehive/commit/36214229371199cac9b43b9407d0b959085f59ca))
+* **cli:** show and import job groups in the import command ([#253](https://github.com/polandy/Framehive/issues/253)) ([928c65b](https://github.com/polandy/Framehive/commit/928c65b1e4d81281217dd8181750b3dcd3e89e70))
+* **import:** add the first Slint import screen on the import service ([#252](https://github.com/polandy/Framehive/issues/252)) ([e0bec3e](https://github.com/polandy/Framehive/commit/e0bec3eec46b015a08f39128fcd3286e162ce6b2))
+
 ## [0.1.6](https://github.com/polandy/Framehive/compare/v0.1.5...v0.1.6) (2026-12-04)
 
 
