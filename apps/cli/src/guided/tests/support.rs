@@ -6,7 +6,6 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
-use std::io;
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -17,14 +16,13 @@ use adapter_xmp::QuickXml;
 use devices::testing::MemoryDeviceSource;
 use domain::testing::ManualClock;
 use domain::{Timestamp, UtcOffset};
+use files::FreeSpace;
 use files::testing::{FnvHasher, ManualTimer, MemoryCameras, MemoryFileSystem, MemoryFreeSpace};
-use files::{
-    EntryKind, FileSystem, FolderEntry, FreeSpace, ReadOnlyFileSystem, ReadSeek, WriteFile,
-};
 use history::{ImportHistory, testing::MemoryImportHistory};
 use import::{ImportMetadata, ImportPorts, RecentJobCodes, ReservedTargetNames, SessionSequence};
 use naming::{NameTemplate, testing::MemorySequenceCounters};
 
+use super::hooked::HookedFileSystem;
 use super::shared::{HarnessCameras, Screen, Shared};
 use crate::guided::dialog::Dialog;
 use crate::guided::events::{Event, EventSource};
@@ -95,6 +93,8 @@ pub(super) struct Harness {
     pub(super) metadata: ImportMetadata,
     /// The locations every file must be verified in before the verdict is OK.
     pub(super) minimum_verified_locations: usize,
+    /// The job gap; off unless a test sets it, so a card of several days is one job.
+    pub(super) job_gap_minutes: u32,
     /// The free space of the destinations; unlimited unless a test sets it.
     pub(super) free_space: Arc<dyn FreeSpace + Send + Sync>,
     /// Resolves a folder to its canonical path; the paths of the memory file system are
@@ -120,11 +120,11 @@ pub(super) struct World {
     pub(super) time_per_copy: Shared<Duration>,
     /// After this many copies, the next read of a card pulls it and fails.
     pub(super) pull_after_copies: Shared<Option<usize>>,
-    copies: Shared<usize>,
+    pub(super) copies: Shared<usize>,
     /// The card that was pulled during a read, unreadable until inserted again.
-    pulled: Shared<Option<PathBuf>>,
+    pub(super) pulled: Shared<Option<PathBuf>>,
     /// Sizes that the file system reports instead of the real ones.
-    sizes: Shared<HashMap<PathBuf, u64>>,
+    pub(super) sizes: Shared<HashMap<PathBuf, u64>>,
 }
 
 impl Deref for Harness {
@@ -163,6 +163,7 @@ impl Harness {
             history: Arc::new(MemoryImportHistory::new()),
             metadata: ImportMetadata::default(),
             minimum_verified_locations: 2,
+            job_gap_minutes: 0,
             free_space: Arc::new(MemoryFreeSpace::unlimited()),
             resolve_folder: |folder| Ok(folder.to_path_buf()),
         }
@@ -248,6 +249,7 @@ impl Harness {
             state_folder: Self::state_file().parent().unwrap().to_path_buf(),
             metadata: self.metadata.clone(),
             minimum_verified_locations: self.minimum_verified_locations,
+            job_gap_minutes: self.job_gap_minutes,
             color: false,
         };
         let screen = Rc::new(RefCell::new(Vec::new()));
@@ -298,103 +300,5 @@ impl EventSource for ScriptedEvents<'_> {
             }
         }
         Event::End
-    }
-}
-
-/// The memory file system with the test's hooks: the clock advances per copy, a card
-/// can be pulled during a read, and sizes can be pretended.
-struct HookedFileSystem {
-    harness: Harness,
-}
-
-impl HookedFileSystem {
-    fn card_of(path: &Path) -> Option<PathBuf> {
-        let rest = path.strip_prefix(MEDIA).ok()?;
-        let name = rest.components().next()?;
-        Some(Path::new(MEDIA).join(name))
-    }
-
-    /// Fails reads of a pulled card, and pulls the card at the read after the set number
-    /// of copies.
-    fn check_read(&self, path: &Path) -> io::Result<()> {
-        let Some(card) = Self::card_of(path) else {
-            return Ok(());
-        };
-        let harness = &self.harness;
-        let due = harness.pull_after_copies.get() == Some(harness.copies.get());
-        if due && harness.pulled.borrow().is_none() {
-            harness.pull_after_copies.set(None);
-            harness.devices.remove(&card);
-            *harness.pulled.borrow_mut() = Some(card.clone());
-        }
-        if harness.pulled.borrow().as_deref() == Some(card.as_path()) {
-            harness.clock.advance(harness.time_per_copy.get());
-            return Err(io::Error::other("the card was pulled"));
-        }
-        Ok(())
-    }
-}
-
-impl ReadOnlyFileSystem for HookedFileSystem {
-    fn entry(&self, path: &Path) -> io::Result<Option<EntryKind>> {
-        self.harness.memory.entry(path)
-    }
-
-    fn list_folder(&self, path: &Path) -> io::Result<Vec<FolderEntry>> {
-        self.harness.memory.list_folder(path)
-    }
-
-    fn file_size(&self, path: &Path) -> io::Result<u64> {
-        match self.harness.sizes.borrow().get(path) {
-            Some(size) => Ok(*size),
-            None => self.harness.memory.file_size(path),
-        }
-    }
-
-    fn open_read(&self, path: &Path) -> io::Result<Box<dyn ReadSeek>> {
-        self.check_read(path)?;
-        self.harness.memory.open_read(path)
-    }
-
-    fn modification_time(&self, path: &Path) -> io::Result<Timestamp> {
-        self.harness.memory.modification_time(path)
-    }
-}
-
-impl FileSystem for HookedFileSystem {
-    fn create_folder(&self, path: &Path) -> io::Result<()> {
-        self.harness.memory.create_folder(path)
-    }
-
-    fn create_file(&self, path: &Path) -> io::Result<Box<dyn WriteFile>> {
-        self.harness.memory.create_file(path)
-    }
-
-    fn replace_file(&self, from: &Path, to: &Path) -> io::Result<()> {
-        self.harness.memory.replace_file(from, to)
-    }
-
-    fn rename_no_replace(&self, from: &Path, to: &Path) -> io::Result<()> {
-        self.harness.memory.rename_no_replace(from, to)?;
-        if to.starts_with(PICTURES) || to.starts_with("/home/ada/Archive") {
-            let copies = self.harness.copies.get() + 1;
-            self.harness.copies.set(copies);
-            self.harness.clock.advance(self.harness.time_per_copy.get());
-            if let Some((after, change)) = self.harness.after_copies.get()
-                && after == copies
-            {
-                self.harness.after_copies.set(None);
-                change(&self.harness);
-            }
-        }
-        Ok(())
-    }
-
-    fn remove_file(&self, path: &Path) -> io::Result<()> {
-        self.harness.memory.remove_file(path)
-    }
-
-    fn sync_folder(&self, path: &Path) -> io::Result<()> {
-        self.harness.memory.sync_folder(path)
     }
 }
