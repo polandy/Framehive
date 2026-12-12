@@ -59,22 +59,33 @@ Trigger: the diff touches `**/*.slint`, `crates/ui-kit/`, `modules/*/*-ui/`, `ap
 `mockups/`, or on-screen copy, icons, layout or theme values. Otherwise write
 `UI: not touched` in the verdict and skip this step.
 
-Sources, in order: `mockups/project/*.dc.html` (the approved mockups; `canvas.json` lists
-them), `crates/ui-kit/ui/ui-kit.slint` (`Theme`, shared components) and its README, ADR 0055
-(GUI with Slint) and ADR 0002. There is no standalone design concept yet. Read only the
-mockup or ADR section the change touches (grep the heading, read that range).
+Binding source: `docs/dev/design-concept.md`. Read its entry (principles, §8 checklist)
+and only the sections under `docs/dev/design-concept/` the diff touches (grep the heading,
+read that range). Where another source disagrees with it, the concept wins.
 
-- **Tokens.** Colours, spacing and type come from `Theme`, not one-off literals in a view.
-- **Reuse.** An existing `ui-kit` component or mockup pattern is used, not a look-alike.
-- **Interaction.** Touch targets, no layout shift after an action, keyboard shortcuts, and
-  the loading, empty and error states.
-- **Wording.** Copy and tone match the mockups and the glossary (architecture §10).
-- **Responsive.** Phone and desktop behaviour, judged from the PR's screenshots.
+Secondary sources, in order: `mockups/project/*.dc.html` (the approved mockups;
+`canvas.json` lists them), `crates/ui-kit/ui/ui-kit.slint` (`Theme`, shared components) and
+its README, ADR 0055 (GUI with Slint) and ADR 0002. A deviation listed in the concept's §9
+(follow-ups) is known: it does not block unless the diff adds to it.
 
-A deviation that no ADR or approved mockup covers blocks "ready". A deliberate new pattern
-updates the mockup or `ui-kit` README in the same PR. The verdict names the mockups and
-sections checked. While no design concept exists, say so in the verdict, judge consistency
-against the existing UI and these sources, and do not block on the missing concept.
+Apply the concept's §8 checklist:
+
+- **Tokens** (§3). Colours, spacing, sizes, radius and type come from `Theme`, not one-off
+  literals in a view; a new colour has a dark and a light value.
+- **Reuse** (§4). An existing `ui-kit` component is used, not a look-alike.
+- **Interaction** (§5). Keyboard reach, visible focus, no hover-only action, pointer
+  targets, no layout shift, undo or confirm, feedback for work that takes time.
+- **States** (§4.1). Default, hover, focus, active, disabled, and loading, empty and error
+  where they apply.
+- **Copy** (§6). Sentence case, glossary words (architecture §10), numbers and dates,
+  error messages, `@tr`.
+- **Accessibility** (§7). Accessible role and name, contrast, no meaning by colour alone,
+  reduced motion.
+- **Layout** (§2). The wide and the compact width class, judged from the PR's screenshots.
+
+A deviation the concept does not cover blocks "ready". A deliberate new pattern changes
+the concept section and its reference (`docs/dev/design-concept/index.html`) in the same
+PR. The verdict names the concept sections checked.
 
 ## 3. Tests against the diff (Full)
 
