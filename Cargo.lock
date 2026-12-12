@@ -20,7 +20,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 
 [[package]]
 name = "adapter-blake3"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "blake3",
  "domain",
@@ -29,7 +29,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-clock"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "jiff",
@@ -37,7 +37,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-free-space"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "files",
  "libc",
@@ -45,7 +45,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-freedesktop-trash"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "files",
@@ -53,7 +53,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-fs"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "files",
@@ -63,7 +63,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-gphoto2"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "files",
@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-libraw"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "blake3",
  "previews",
@@ -79,14 +79,14 @@ dependencies = [
 
 [[package]]
 name = "adapter-macos-trash"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "files",
 ]
 
 [[package]]
 name = "adapter-mounts"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "devices",
  "domain",
@@ -95,14 +95,14 @@ dependencies = [
 
 [[package]]
 name = "adapter-sequence-counters"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "naming",
 ]
 
 [[package]]
 name = "adapter-sqlite"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "history",
@@ -111,14 +111,14 @@ dependencies = [
 
 [[package]]
 name = "adapter-timer"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "files",
 ]
 
 [[package]]
 name = "adapter-xmp"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "metadata",
@@ -127,7 +127,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-yaml"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "config",
  "saphyr-parser",
@@ -767,7 +767,7 @@ dependencies = [
 
 [[package]]
 name = "config"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -979,7 +979,7 @@ dependencies = [
 
 [[package]]
 name = "devices"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "files",
  "thiserror 2.0.21",
@@ -1032,7 +1032,7 @@ dependencies = [
 
 [[package]]
 name = "domain"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -1218,7 +1218,7 @@ dependencies = [
 
 [[package]]
 name = "files"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "thiserror 2.0.21",
@@ -1354,7 +1354,7 @@ dependencies = [
 
 [[package]]
 name = "framehive-cli"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "adapter-blake3",
  "adapter-clock",
@@ -1386,7 +1386,7 @@ dependencies = [
 
 [[package]]
 name = "framehive-gui"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "i-slint-backend-testing",
  "import-ui",
@@ -1712,7 +1712,7 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "history"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "thiserror 2.0.21",
@@ -2246,7 +2246,7 @@ checksum = "6e44b0a4eaa4c82f441d50a963f2d5f05a787240aeee097597033e72accfd22f"
 
 [[package]]
 name = "import"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "config",
  "domain",
@@ -2263,7 +2263,7 @@ dependencies = [
 
 [[package]]
 name = "import-ui"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "i-slint-backend-testing",
  "import",
@@ -2274,7 +2274,7 @@ dependencies = [
 
 [[package]]
 name = "import-wiring"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "adapter-blake3",
  "adapter-clock",
@@ -2439,7 +2439,7 @@ dependencies = [
 
 [[package]]
 name = "jobs"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -2467,7 +2467,7 @@ dependencies = [
 
 [[package]]
 name = "kernel"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -2530,7 +2530,7 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "library"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "files",
@@ -2710,7 +2710,7 @@ dependencies = [
 
 [[package]]
 name = "metadata"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "files",
@@ -2811,7 +2811,7 @@ dependencies = [
 
 [[package]]
 name = "naming"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "domain",
  "thiserror 2.0.21",
@@ -3522,7 +3522,7 @@ dependencies = [
 
 [[package]]
 name = "previews"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "thiserror 2.0.21",
 ]
@@ -4690,7 +4690,7 @@ dependencies = [
 
 [[package]]
 name = "ui-kit"
-version = "0.1.7"
+version = "0.1.8"
 
 [[package]]
 name = "unicase"
@@ -5713,7 +5713,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "adapter-yaml",
  "config",

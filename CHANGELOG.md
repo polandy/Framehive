@@ -11,6 +11,13 @@ file from the Conventional Commits on `main`; never edit it by hand (ADR 0045). 
 0.1.0 notes were written by hand in the
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.8](https://github.com/polandy/Framehive/compare/v0.1.7...v0.1.8) (2026-12-12)
+
+
+### Bug Fixes
+
+* **deps:** update crates past RustSec advisories and yanked releases ([#258](https://github.com/polandy/Framehive/issues/258)) ([3b9d599](https://github.com/polandy/Framehive/commit/3b9d599c075ea0d11cd9dcbf5753caa328475a5f))
+
 ## [0.1.7](https://github.com/polandy/Framehive/compare/v0.1.6...v0.1.7) (2026-12-04)
 
 
