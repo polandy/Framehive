@@ -53,6 +53,29 @@ Decide from `gh pr diff <PR> --name-only`, and name the tier in the verdict.
 Follow `.claude/commands/review.md`, steps 2 and 3. `CLAUDE.md` and the architecture
 sections it points to are the standard; a restated list here would go stale.
 
+## 2a. UI design concept (both tiers)
+
+Trigger: the diff touches `**/*.slint`, `crates/ui-kit/`, `modules/*/*-ui/`, `apps/gui/`,
+`mockups/`, or on-screen copy, icons, layout or theme values. Otherwise write
+`UI: not touched` in the verdict and skip this step.
+
+Sources, in order: `mockups/project/*.dc.html` (the approved mockups; `canvas.json` lists
+them), `crates/ui-kit/ui/ui-kit.slint` (`Theme`, shared components) and its README, ADR 0055
+(GUI with Slint) and ADR 0002. There is no standalone design concept yet. Read only the
+mockup or ADR section the change touches (grep the heading, read that range).
+
+- **Tokens.** Colours, spacing and type come from `Theme`, not one-off literals in a view.
+- **Reuse.** An existing `ui-kit` component or mockup pattern is used, not a look-alike.
+- **Interaction.** Touch targets, no layout shift after an action, keyboard shortcuts, and
+  the loading, empty and error states.
+- **Wording.** Copy and tone match the mockups and the glossary (architecture §10).
+- **Responsive.** Phone and desktop behaviour, judged from the PR's screenshots.
+
+A deviation that no ADR or approved mockup covers blocks "ready". A deliberate new pattern
+updates the mockup or `ui-kit` README in the same PR. The verdict names the mockups and
+sections checked. While no design concept exists, say so in the verdict, judge consistency
+against the existing UI and these sources, and do not block on the missing concept.
+
 ## 3. Tests against the diff (Full)
 
 Build a table with one row per changed source file: the test that drives *its changed
@@ -100,7 +123,7 @@ review stale: the review must be newer than the new head. Then repeat steps 2 to
 
 1. **Summary:** what the pull request does, in one paragraph, and the tier.
 2. **Test table** (Full).
-3. **Findings:** per check ✅ ok, ⚠️ issue (`file:line`) or 🔧 fixed by me (commit).
+3. **Findings:** per check (including `UI:` with the sections checked, or `UI: not touched`) ✅ ok, ⚠️ issue (`file:line`) or 🔧 fixed by me (commit).
 4. **Blockers:** what must change before the merge that you could not fix.
 5. **Merge readiness:** ready or not ready. Never merge: the owner decides, every time.
 
