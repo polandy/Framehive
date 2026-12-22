@@ -25,12 +25,7 @@ template (IMPORT-018), a file whose role is `Video` is named by it instead; both
 templates share the job code and one numbering, and a run whose templates number by
 different sequence kinds does not start (`MixedSequenceKinds`).
 
-A job code (IMPORT-006) is validated by `JobCode::parse`: trimmed, 1–64 characters,
-no `/`, no control character and not dots only. The plan passes it to the `{job}` token, and
-`require_job_code` and `require_video_job_code` refuse an import whose name template or
-video name template uses `{job}` without one.
-`RecentJobCodes` keeps the job codes used before, the most recently used first, each
-once and at most ten; the caller stores and restores it.
+A job code (IMPORT-006) is validated by `JobCode::parse`; see [`docs/job-codes.md`](docs/job-codes.md).
 
 The source scan (IMPORT-005, IMPORT-014) and conflict resolution (IMPORT-003,
 IMPORT-019) are described in [`docs/scan-and-conflicts.md`](docs/scan-and-conflicts.md).
@@ -42,6 +37,10 @@ source `.xmp` sidecars with their file (IMPORT-020); a run that would write or c
 sidecars without `with_xml_syntax` does not start
 (`RunError::SidecarsWithoutXmlSyntax`). [`docs/import-run.md`](docs/import-run.md)
 describes it.
+
+The application service of the import (ADR 0055) is plain-Rust ViewModels with the
+interaction-independent state of the guided import; `apps/cli` keeps only the terminal
+I/O ([`docs/application-service.md`](docs/application-service.md)).
 
 Boundaries:
 
@@ -94,10 +93,11 @@ Boundaries:
 | `check_backup_destinations`, `BackupDestinationError`, `BackupDestinationProblem` | Refuses invalid backup destinations before a run starts (IMPORT-007.11) |
 | `check_video_destination`, `VideoDestinationError`, `VideoDestinationProblem`, `check_against_video_destination` | Refuses an invalid video destination, and backup destinations that clash with it, before a run starts (IMPORT-013.8) |
 | `FreeSpaceCheck`, `SpaceShortage`, `FreeSpaceUnknown`, `SharedFileSystem`, `NotEnoughSpace` | What the free-space check before the first copy finds, including a backup on the file system of an earlier destination (IMPORT-012) |
-| `ImportProfile`, `IMPORT_PROFILE`, `IMPORT_PROFILE_V2`, `IMPORT_PROFILE_V1`, `DEFAULT_NAME_TEMPLATE`, `import_profile_json_schema`, `import_profile_v2_json_schema`, `import_profile_v1_json_schema`, `IMPORT_PROFILE_SCHEMA_ID`, `IMPORT_PROFILE_V2_SCHEMA_ID`, `IMPORT_PROFILE_V1_SCHEMA_ID` | An import profile read through `config`, checked, with defaults; its JSON Schemas, versions 3, 2 and 1 (IMPORT-011; tested end to end in `apps/cli`) |
+| `ImportProfile`, `IMPORT_PROFILE`, `IMPORT_PROFILE_V1`–`V3`, `DEFAULT_NAME_TEMPLATE`, `import_profile_json_schema`, `import_profile_v1`–`v3_json_schema`, `IMPORT_PROFILE_SCHEMA_ID`, `IMPORT_PROFILE_V1`–`V3_SCHEMA_ID` | An import profile and its JSON Schemas, versions 4 to 1 (IMPORT-011, IMPORT-024) |
+| `detect_jobs`, `detect_job_indices`, `ImportRun::job_groups`, `DEFAULT_JOB_GAP_MINUTES`, `MAX_JOB_GAP_MINUTES` | Job groups by time gap (IMPORT-024) |
 | `Configuration`, `CONFIGURATION`, `CONFIGURATION_FILE_NAME`, `configuration_json_schema`, `CONFIGURATION_SCHEMA_ID` | `config.yaml` and its JSON Schema (IMPORT-019) |
 | `MetadataKeys`, `ImportMetadata`, `Keyword`, `KeywordError` | The `metadata` keys, layered, and the values the import writes (IMPORT-019) |
-| `ExampleViewModel` | Example ViewModel from the template; replace it |
+| `TemplateChoice`, `JobCodeChoice`, `BackupAnswer`, `PlanSummary` | The ViewModels of the guided import; see [`docs/application-service.md`](docs/application-service.md) |
 
 ## Events
 

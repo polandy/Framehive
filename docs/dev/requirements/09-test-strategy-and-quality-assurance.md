@@ -71,6 +71,7 @@ Large sample files are not stored in the source repository. They live in the sep
 - On every PR: `cargo fmt`, `clippy -D warnings`, all test levels up through
   screenshot comparisons, `cargo deny`.
 - Nightly: accessibility smoke tests, fuzzing the metadata parsers (`cargo-fuzz`),
+  a mutation-testing report (`cargo-mutants`, not a gate),
   performance benchmark against the targets from section 7 (`criterion`).
 
 ## 9.6 Library

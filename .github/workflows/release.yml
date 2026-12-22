@@ -43,7 +43,7 @@ jobs:
 
       # Same key as ci.yml, so the store of main (LibRaw, libgphoto2) is restored.
       - uses: nix-community/cache-nix-action@7df957e333c1e5da7721f60227dbba6d06080569 # v7.0.2
-        with:
+        with: # zizmor: ignore[cache-poisoning]
           primary-key: nix-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flake.nix', 'flake.lock', 'rust-toolchain.toml') }}
           restore-prefixes-first-match: nix-${{ runner.os }}-${{ runner.arch }}-
           # A tag's cache is never restored anywhere else (ADR 0018 §5).

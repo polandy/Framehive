@@ -14,7 +14,7 @@ struct Schema {
     generate: fn() -> String,
 }
 
-const SCHEMAS: [Schema; 4] = [
+const SCHEMAS: [Schema; 5] = [
     Schema {
         path: "schemas/configuration-v1.json",
         generate: import::configuration_json_schema,
@@ -29,6 +29,10 @@ const SCHEMAS: [Schema; 4] = [
     },
     Schema {
         path: "schemas/import-profile-v3.json",
+        generate: import::import_profile_v3_json_schema,
+    },
+    Schema {
+        path: "schemas/import-profile-v4.json",
         generate: import::import_profile_json_schema,
     },
 ];

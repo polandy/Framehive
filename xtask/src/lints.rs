@@ -33,7 +33,7 @@ pub(crate) fn check(root: &Path, packages: &[Package]) -> Result<Vec<String>, St
         let manifest = read(&package.directory.join("Cargo.toml"))?;
         problems.extend(check_manifest(
             &package.name,
-            package.ffi,
+            package.ffi || package.slint,
             &manifest,
             &ffi_lints,
         ));

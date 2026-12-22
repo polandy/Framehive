@@ -9,7 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use devices::{Device, DeviceChanges, DeviceWatch, PollError};
-use import::JobCode;
+use import::{BackupAnswer, JobCode};
 use jobs::JobQueue;
 
 use super::events::{Event, EventSource};
@@ -45,6 +45,8 @@ pub(super) struct Interrupted {
     pub(super) camera: bool,
     /// The job code of the interrupted import.
     pub(super) job_code: Option<JobCode>,
+    /// The job code of each job group when the card has several (CLI-031).
+    pub(super) group_codes: Vec<Option<JobCode>>,
 }
 
 /// The guided import: its ports, its input and output and what it knows.
@@ -263,20 +265,20 @@ impl<'a> Dialog<'a> {
         }
         loop {
             let answer = self.prompt(BACKUP_PROMPT, None)?;
-            if answer.is_empty() {
-                return Ok(());
-            }
-            if !answer.bytes().all(|byte| byte.is_ascii_digit()) {
-                let backup = resolve_answer(&answer, &self.environment);
-                self.state.backups.push(backup);
-                break;
-            }
-            match answer.parse::<usize>() {
-                Ok(number) if (1..=self.state.backups.len()).contains(&number) => {
+            match BackupAnswer::parse(&answer, self.state.backups.len()) {
+                BackupAnswer::Done => return Ok(()),
+                BackupAnswer::Add(text) => {
+                    let backup = resolve_answer(&text, &self.environment);
+                    self.state.backups.push(backup);
+                    break;
+                }
+                BackupAnswer::Remove(number) => {
                     self.state.backups.remove(number - 1);
                     break;
                 }
-                _ => self.say(&format!("There is no backup folder {answer}.")),
+                BackupAnswer::NoSuchBackup => {
+                    self.say(&format!("There is no backup folder {answer}."));
+                }
             }
         }
         self.remember();

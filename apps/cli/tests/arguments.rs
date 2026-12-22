@@ -46,6 +46,9 @@ fn help_describes_the_import_arguments() {
         "--profile <name>",
         "--template",
         "--job-code",
+        "--job-gap",
+        "--split-jobs",
+        "--group-job-code",
         "--on-conflict",
         "--dry-run",
     ] {

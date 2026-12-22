@@ -73,6 +73,7 @@ pub struct Key {
     kind: KeyKind,
     required: bool,
     default: Option<DefaultValue>,
+    range: Option<(i64, i64)>,
     description: &'static str,
 }
 
@@ -111,6 +112,7 @@ impl Key {
             kind,
             required: false,
             default: None,
+            range: None,
             description,
         }
     }
@@ -172,6 +174,21 @@ impl Key {
     pub const fn with_default(mut self, default: DefaultValue) -> Self {
         self.default = Some(default);
         self
+    }
+
+    /// The same key, published in the JSON Schema with the lowest and highest whole
+    /// number it takes, both included. The schema only documents the range; the reader
+    /// of the file type checks the value.
+    #[must_use]
+    pub const fn with_range(mut self, lowest: i64, highest: i64) -> Self {
+        self.range = Some((lowest, highest));
+        self
+    }
+
+    /// The lowest and highest whole number of the key, if it documents a range.
+    #[must_use]
+    pub const fn range(&self) -> Option<(i64, i64)> {
+        self.range
     }
 
     /// The key as written in a file.

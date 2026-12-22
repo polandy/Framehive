@@ -6,8 +6,10 @@
 
 #[cfg(test)]
 mod camera_tests;
+mod enqueue;
 mod folders;
 mod free_space;
+mod groups;
 mod live_progress;
 mod locations;
 #[cfg(test)]
@@ -16,6 +18,7 @@ mod run;
 mod sources;
 #[cfg(test)]
 mod tests;
+mod units;
 
 use std::io::{self, IsTerminal};
 use std::path::PathBuf;
@@ -26,9 +29,9 @@ use adapter_fs::StdFileSystem;
 use adapter_gphoto2::Gphoto2Cameras;
 use adapter_yaml::SaphyrParser;
 use import::{
-    ConflictPolicy, DEFAULT_MINIMUM_VERIFIED_LOCATIONS, DEFAULT_NAME_TEMPLATE,
-    DEFAULT_SOURCE_STALL_LIMIT, ImportMetadata, ImportProfile, ImportSummary, JobCode,
-    MetadataKeys, require_job_code, require_video_job_code,
+    ConflictPolicy, DEFAULT_JOB_GAP_MINUTES, DEFAULT_MINIMUM_VERIFIED_LOCATIONS,
+    DEFAULT_NAME_TEMPLATE, DEFAULT_SOURCE_STALL_LIMIT, ImportMetadata, ImportProfile,
+    ImportSummary, JobCode, MetadataKeys, require_job_code, require_video_job_code,
 };
 use import_wiring::environment::{NO_COLOR, XDG_STATE_HOME, home_folder};
 use naming::NameTemplate;
@@ -43,6 +46,7 @@ use crate::profiles::{
 };
 use crate::report::has_backup_failures;
 use crate::{FILES_FAILED, NOT_STARTED, report_error, report_hint, report_warning};
+use groups::GroupCodes;
 use locations::{Locations, locations};
 use run::{NotStarted, SourceResults, Surroundings, import_with};
 pub(crate) use run::{import_file_system, import_free_space};
@@ -118,6 +122,12 @@ struct ChosenSettings {
     /// The video name template, if the command line or the profile names one (CLI-012).
     video_template: Option<NameTemplate>,
     job_code: Option<JobCode>,
+    /// The pause in minutes that starts a job group; 0 is off (CLI-031).
+    job_gap_minutes: u32,
+    /// Whether each job group is its own import job (CLI-031).
+    split_jobs: bool,
+    /// The job code of each group that has its own (CLI-031).
+    group_codes: GroupCodes,
     policy: ConflictPolicy,
     /// As given on the command line, or the profile's paths with `~` replaced.
     backups: Vec<PathBuf>,
@@ -154,17 +164,9 @@ fn choose_settings(
         Some(profile) => profile.metadata.over(base_metadata).values(),
         None => base_metadata.values(),
     };
-    let video_destination = arguments.video_destination.clone().or_else(|| {
-        profile
-            .as_ref()
-            .and_then(|profile| profile.video_destination.clone())
-    });
-    let video_backups = match &profile {
-        _ if !arguments.video_backups.is_empty() => arguments.video_backups.clone(),
-        Some(profile) => profile.video_backup_destinations.clone(),
-        None => Vec::new(),
-    };
+    let (video_destination, video_backups) = video_places(arguments, profile.as_ref());
     let video_template = video_template(arguments, profile.as_ref())?;
+    let (job_gap_minutes, group_codes) = group_settings(arguments, profile.as_ref())?;
     let source_stall_limit = profile
         .as_ref()
         .map_or(DEFAULT_SOURCE_STALL_LIMIT, |profile| {
@@ -185,6 +187,8 @@ fn choose_settings(
         profile_job_code,
         &template,
         video_template.as_ref(),
+        // With split jobs each group is checked on its own, after the scan (CLI-031).
+        !arguments.split_jobs,
     )?;
     let policy = arguments
         .on_conflict
@@ -201,6 +205,9 @@ fn choose_settings(
         template,
         video_template,
         job_code,
+        job_gap_minutes,
+        split_jobs: arguments.split_jobs,
+        group_codes,
         policy,
         backups,
         video_destination,
@@ -210,6 +217,38 @@ fn choose_settings(
         minimum_verified_locations: DEFAULT_MINIMUM_VERIFIED_LOCATIONS,
         color: false,
     })
+}
+
+/// The video destination and its backups: the command line over the profile.
+fn video_places(
+    arguments: &ImportArguments,
+    profile: Option<&ImportProfile>,
+) -> (Option<PathBuf>, Vec<PathBuf>) {
+    let destination = arguments
+        .video_destination
+        .clone()
+        .or_else(|| profile.and_then(|profile| profile.video_destination.clone()));
+    let backups = match profile {
+        _ if !arguments.video_backups.is_empty() => arguments.video_backups.clone(),
+        Some(profile) => profile.video_backup_destinations.clone(),
+        None => Vec::new(),
+    };
+    (destination, backups)
+}
+
+/// The job gap and the group job codes of the command line, over the profile (CLI-031).
+///
+/// # Errors
+///
+/// Returns the message for an invalid `--job-gap` or `--group-job-code`.
+fn group_settings(
+    arguments: &ImportArguments,
+    profile: Option<&ImportProfile>,
+) -> Result<(u32, GroupCodes), String> {
+    let profile_gap = profile.map_or(DEFAULT_JOB_GAP_MINUTES, |profile| profile.job_gap_minutes);
+    let job_gap_minutes = groups::job_gap(arguments.job_gap.as_deref(), profile_gap)?;
+    let group_codes = GroupCodes::parse(&arguments.group_job_codes, arguments.split_jobs)?;
+    Ok((job_gap_minutes, group_codes))
 }
 
 /// The name template from `--template`, else from the profile, else the default.
@@ -297,6 +336,7 @@ fn job_code(
     profile_job_code: Option<JobCode>,
     template: &NameTemplate,
     video_template: Option<&NameTemplate>,
+    required: bool,
 ) -> Result<Option<JobCode>, String> {
     let given = text
         .map(|text| {
@@ -308,14 +348,30 @@ fn job_code(
         report_warning("--job-code is not used, because the name template has no {job}");
     }
     let job_code = given.or(profile_job_code);
-    require_job_code(template, job_code.as_ref())
+    if required {
+        check_job_code(template, video_template, job_code.as_ref())
+            .map_err(|error| format!("{error}; give one with --job-code <text>"))?;
+    }
+    Ok(job_code)
+}
+
+/// Checks that `job_code` serves the templates that use `{job}`.
+///
+/// # Errors
+///
+/// Returns the message for a template with `{job}` and no job code.
+fn check_job_code(
+    template: &NameTemplate,
+    video_template: Option<&NameTemplate>,
+    job_code: Option<&JobCode>,
+) -> Result<(), String> {
+    require_job_code(template, job_code)
         .and_then(|()| {
             video_template.map_or(Ok(()), |video_template| {
-                require_video_job_code(video_template, job_code.as_ref())
+                require_video_job_code(video_template, job_code)
             })
         })
-        .map_err(|error| format!("{error}; give one with --job-code <text>"))?;
-    Ok(job_code)
+        .map_err(|error| error.to_string())
 }
 
 fn conflict_policy(on_conflict: OnConflict) -> ConflictPolicy {

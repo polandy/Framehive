@@ -10,21 +10,24 @@ use std::path::PathBuf;
 use devices::Device;
 use files::ReadOnlyFileSystem;
 use import::{
-    ConflictPolicy, ImportMetadata, ImportSettings, JobCode, PlannedRun, RunError, SourceScan,
+    ConflictPolicy, ImportMetadata, ImportSettings, JobCode, PlanSummary, PlannedRun, RunError,
+    SourceScan,
 };
 use naming::{CompatibilityMode, NameTemplate, SequenceError};
 
 use super::dialog::{Dialog, Interrupted, Stop};
 use super::error_lines::{plan_error_line, start_error_line};
+use super::groups::JobGroups;
 use super::progress::{ImportContext, LazyProgress};
 use super::source::Source;
-use super::summary::{Action, imported_before};
+use super::summary::Action;
 use crate::JOB_ENDED_UNEXPECTEDLY;
-use crate::report::ReportPrinter;
+
+mod steps;
 
 /// Whether every file of `plan` was imported before.
 fn nothing_new(plan: &PlannedRun) -> bool {
-    !plan.files().is_empty() && imported_before(plan) == plan.files().len()
+    PlanSummary::of(plan).nothing_new()
 }
 
 /// What the dialog has chosen for an import, owned so the dialog stays free to ask.
@@ -79,17 +82,31 @@ impl Dialog<'_> {
             return Ok(());
         }
         let resuming = resumed.is_some();
-        let mut job_code = resumed.and_then(|interrupted| interrupted.job_code);
+        let (mut job_code, group_codes) = resumed.map_or((None, Vec::new()), |interrupted| {
+            (interrupted.job_code, interrupted.group_codes)
+        });
+        let ports = self.ports;
+        let mut groups = JobGroups::detect(
+            &source.run(&ports),
+            &source,
+            &scan,
+            self.environment.job_gap_minutes,
+            job_code.as_ref(),
+        )
+        .map(|groups| groups.with_codes(&group_codes));
         if self.state.template.is_none() {
-            self.template_step(&source, &scan, job_code.as_ref())?;
+            self.template_step(&source, &scan, (job_code.as_ref(), groups.as_ref()))?;
         }
         if !resuming && self.uses_job_code() {
-            job_code = Some(self.ask_job_code(device)?);
+            match groups.as_mut() {
+                Some(groups) => self.ask_group_codes(device, groups, true)?,
+                None => job_code = Some(self.ask_job_code(device)?),
+            }
         }
         let reported = if resuming {
-            self.import_at_once(&source, &scan, job_code.as_ref())
+            self.import_at_once(&source, &scan, (job_code.as_ref(), groups))
         } else {
-            self.summarise(&source, &scan, job_code)?
+            self.summarise(&source, &scan, (job_code, groups))?
         };
         if reported {
             self.finish_device(source)?;
@@ -103,11 +120,14 @@ impl Dialog<'_> {
         &mut self,
         source: &Source,
         scan: &SourceScan,
-        job_code: Option<&JobCode>,
+        (job_code, groups): (Option<&JobCode>, Option<JobGroups>),
     ) -> bool {
         let Some(chosen) = self.chosen() else {
             return false;
         };
+        if let Some(groups) = groups {
+            return self.import_groups(source, &chosen, &groups, &[]) == Imported::Reported;
+        }
         let settings = chosen.settings(source, job_code);
         let Some(plan) = self.plan(source, &settings, scan) else {
             return false;
@@ -121,7 +141,7 @@ impl Dialog<'_> {
         &mut self,
         source: &Source,
         scan: &SourceScan,
-        mut job_code: Option<JobCode>,
+        (mut job_code, mut groups): (Option<JobCode>, Option<JobGroups>),
     ) -> Result<bool, Stop> {
         let ports = self.ports;
         let run = source.run(&ports);
@@ -130,7 +150,12 @@ impl Dialog<'_> {
             let Some(chosen) = self.chosen() else {
                 return Ok(false);
             };
-            let settings = chosen.settings(source, job_code.as_ref());
+            // The whole card is planned for the summary; each group is planned again when
+            // it is imported.
+            let plan_code = groups
+                .as_ref()
+                .map_or_else(|| job_code.clone(), |groups| groups.codes[0].clone());
+            let settings = chosen.settings(source, plan_code.as_ref());
             let plan = match run.plan(&settings, scan) {
                 Ok(plan) => plan,
                 Err(RunError::Sequence(SequenceError::Overflow(overflow))) => {
@@ -138,7 +163,7 @@ impl Dialog<'_> {
                         "The template cannot number {}: {overflow}",
                         card.name()
                     ));
-                    self.retemplate(source, scan, &mut job_code)?;
+                    self.retemplate(source, scan, (&mut job_code, groups.as_mut()))?;
                     continue;
                 }
                 Err(error) => {
@@ -146,37 +171,33 @@ impl Dialog<'_> {
                     return Ok(false);
                 }
             };
-            let space = self.check_space(&run, &settings, &plan);
-            let same_disk: Vec<_> = space
-                .shared
-                .iter()
-                .map(|shared| shared.backup_destination.clone())
-                .collect();
-            self.show_summary(card, &plan, &settings, &same_disk);
-            let (blockers, warned) = self.blockers(&settings, space, source.is_camera());
-            for blocker in &blockers {
-                self.say(blocker);
-            }
+            let (blockers, warned) =
+                self.present_plan(source, &run, (&settings, &plan), groups.as_ref());
             if nothing_new(&plan) && !self.ask_check_backups(card, &settings)? {
                 return Ok(false);
             }
-            match self.summary_action(card, chosen.template.uses_job_code(), &blockers)? {
-                Action::Import => match self.import(source, &settings, plan, &warned) {
-                    Imported::NotStarted => {}
-                    imported => return Ok(imported == Imported::Reported),
-                },
-                Action::List => {
-                    let listing = ImportSettings {
-                        dry_run: true,
-                        ..settings
+            let keys = (chosen.template.uses_job_code(), groups.is_some());
+            match self.summary_action(card, keys, &blockers)? {
+                Action::Import => {
+                    let imported = match &groups {
+                        Some(groups) => self.import_groups(source, &chosen, groups, &warned),
+                        None => self.import(source, &settings, plan, &warned),
                     };
-                    let mut printer = ReportPrinter::new(&mut *self.output, true);
-                    import::ProgressSink::scan_finished(&mut printer, scan);
-                    let summary = run.execute(&listing, plan, &mut printer);
-                    printer.print_summary(&summary);
+                    if imported != Imported::NotStarted {
+                        return Ok(imported == Imported::Reported);
+                    }
                 }
-                Action::JobCode => job_code = Some(self.ask_job_code(card)?),
-                Action::Template => self.retemplate(source, scan, &mut job_code)?,
+                Action::List => self.list_plan(&run, settings, plan, scan),
+                Action::JobCode => self.set_job_code(card, (&mut job_code, groups.as_mut()))?,
+                Action::GroupCodes => {
+                    if let Some(groups) = groups.as_mut() {
+                        let required = chosen.template.uses_job_code();
+                        self.ask_group_codes(card, groups, required)?;
+                    }
+                }
+                Action::Template => {
+                    self.retemplate(source, scan, (&mut job_code, groups.as_mut()))?;
+                }
                 Action::Destination => self.ask_destination(&chosen.destination)?,
                 Action::Backup => self.ask_backups()?,
             }
@@ -199,20 +220,6 @@ impl Dialog<'_> {
             Some(card),
             false,
         )
-    }
-
-    /// Runs the template step, and asks for a job code if the new template needs one.
-    fn retemplate(
-        &mut self,
-        source: &Source,
-        scan: &SourceScan,
-        job_code: &mut Option<JobCode>,
-    ) -> Result<(), Stop> {
-        self.template_step(source, scan, job_code.as_ref())?;
-        if job_code.is_none() && self.uses_job_code() {
-            *job_code = Some(self.ask_job_code(source.device())?);
-        }
-        Ok(())
     }
 
     /// Plans every file of `scan`, or prints why it cannot be planned.
@@ -329,6 +336,7 @@ impl Dialog<'_> {
             name: card.name().to_owned(),
             camera: source.is_camera(),
             job_code: job_code.cloned(),
+            group_codes: Vec::new(),
         });
     }
 

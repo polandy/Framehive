@@ -11,12 +11,13 @@ use crate::warning_text::{same_disk, unknown_free_space};
 use devices::Device;
 use domain::LocalDateTime;
 use import::{
-    BackupDestinationProblem, FilePlan, FreeSpaceCheck, ImportMetadata, ImportRun, ImportSettings,
-    PlannedRun, SpaceShortage, check_backup_destinations,
+    BackupDestinationProblem, FreeSpaceCheck, ImportMetadata, ImportRun, ImportSettings,
+    PlanSummary, PlannedRun, SpaceShortage, check_backup_destinations,
 };
 
 use super::dialog::{Dialog, Stop};
 use super::format::{size_text, space_text};
+use super::groups::JobGroups;
 
 /// The line under a summary whose destination lies inside the card.
 const ON_CARD: &str = "The destination is on the card; type d to choose another.";
@@ -26,6 +27,7 @@ pub(super) enum Action {
     Import,
     List,
     JobCode,
+    GroupCodes,
     Template,
     Destination,
     Backup,
@@ -37,7 +39,7 @@ impl Dialog<'_> {
         &mut self,
         card: &Device,
         plan: &PlannedRun,
-        settings: &ImportSettings<'_>,
+        (settings, groups): (&ImportSettings<'_>, Option<&JobGroups>),
         same_disk: &[PathBuf],
     ) {
         let files = plan.files();
@@ -51,6 +53,9 @@ impl Dialog<'_> {
             counts_text(plan),
             size_text(bytes)
         ));
+        for line in groups.map(JobGroups::lines).unwrap_or_default() {
+            self.say(&line);
+        }
         self.say(&format!(
             "  to        {}",
             shown::path(settings.destination)
@@ -67,7 +72,9 @@ impl Dialog<'_> {
             self.say(&format!("  backup    {}{mark}", shown::path(backup)));
         }
         self.say(&format!("  named     {}", settings.template.as_str()));
-        if settings.template.uses_job_code()
+        // The group lines carry the job codes of a card with several groups.
+        if groups.is_none()
+            && settings.template.uses_job_code()
             && let Some(job_code) = settings.job_code
         {
             self.say(&format!("  job code  {}", job_code.as_str()));
@@ -131,19 +138,26 @@ impl Dialog<'_> {
     pub(super) fn summary_action(
         &mut self,
         card: &Device,
-        uses_job_code: bool,
+        (uses_job_code, grouped): (bool, bool),
         blockers: &[String],
     ) -> Result<Action, Stop> {
-        let (prompt, hint) = if uses_job_code {
-            (
-                "[Enter] import  [l] list  [j] job code  [t] template  [d] destination  [b] backup  [q] quit: ",
-                "Type l, j, t, d, b or q, or press Enter to import.",
-            )
-        } else {
-            (
+        let (prompt, hint) = match (uses_job_code, grouped) {
+            (false, false) => (
                 "[Enter] import  [l] list  [t] template  [d] destination  [b] backup  [q] quit: ",
                 "Type l, t, d, b or q, or press Enter to import.",
-            )
+            ),
+            (true, false) => (
+                "[Enter] import  [l] list  [j] job code  [t] template  [d] destination  [b] backup  [q] quit: ",
+                "Type l, j, t, d, b or q, or press Enter to import.",
+            ),
+            (false, true) => (
+                "[Enter] import  [l] list  [g] group job codes  [t] template  [d] destination  [b] backup  [q] quit: ",
+                "Type l, g, t, d, b or q, or press Enter to import.",
+            ),
+            (true, true) => (
+                "[Enter] import  [l] list  [j] job code  [g] group job codes  [t] template  [d] destination  [b] backup  [q] quit: ",
+                "Type l, j, g, t, d, b or q, or press Enter to import.",
+            ),
         };
         loop {
             match self.prompt(prompt, Some(card))?.as_str() {
@@ -155,6 +169,7 @@ impl Dialog<'_> {
                 "" => return Ok(Action::Import),
                 "l" => return Ok(Action::List),
                 "j" if uses_job_code => return Ok(Action::JobCode),
+                "g" if grouped => return Ok(Action::GroupCodes),
                 "t" => return Ok(Action::Template),
                 "d" => return Ok(Action::Destination),
                 "b" => return Ok(Action::Backup),
@@ -211,42 +226,27 @@ fn space_blockers(shortages: &[SpaceShortage]) -> Vec<String> {
 /// How many files the plan holds: `3 files`, or with files imported before or left out
 /// `12 files (0 new, 12 imported before), 1 left out` (CLI-003).
 fn counts_text(plan: &PlannedRun) -> String {
-    let total = plan.files().len();
-    let imported_before = imported_before(plan);
-    let history = if imported_before > 0 {
+    let summary = PlanSummary::of(plan);
+    let history = if summary.imported_before > 0 {
         format!(
-            " ({} new, {imported_before} imported before)",
-            total - imported_before
+            " ({} new, {} imported before)",
+            summary.new_files(),
+            summary.imported_before
         )
     } else {
         String::new()
     };
-    let left_out = plan.left_out().len();
-    let left_out = if left_out > 0 {
-        format!(", {left_out} left out")
+    let left_out = if summary.left_out > 0 {
+        format!(", {} left out", summary.left_out)
     } else {
         String::new()
     };
-    format!("{total} files{history}{left_out}")
-}
-
-/// The files of `plan` that the import history knows.
-pub(super) fn imported_before(plan: &PlannedRun) -> usize {
-    plan.files()
-        .iter()
-        .filter(|file| matches!(file.planned, Ok(FilePlan::ImportedBefore { .. })))
-        .count()
+    format!("{} files{history}{left_out}", summary.total_files)
 }
 
 /// `2026-10-17 to 2026-10-19`, or one date, for the planned files with a date.
 fn captured_text(plan: &PlannedRun) -> Option<String> {
-    let dates = plan
-        .files()
-        .iter()
-        .filter_map(|file| file.planned.as_ref().ok()?.named())
-        .map(|planned| planned.date);
-    let first = dates.clone().min()?;
-    let last = dates.max()?;
+    let (first, last) = PlanSummary::of(plan).captured?;
     if (first.year(), first.month(), first.day()) == (last.year(), last.month(), last.day()) {
         Some(date_text(first))
     } else {

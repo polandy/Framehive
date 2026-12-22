@@ -85,8 +85,11 @@ A new revision of the UI replaces the files and edits the same comment.
 ## 6. Keep it up to date
 
 The ruleset requires the branch to contain the latest `main`. When it is behind, merge
-`origin/main` into it and push. Do not rebase a pushed branch: a merge needs no force push
-and keeps review comments anchored, and the squash merge removes the merge commit anyway.
+`origin/main` into it and push. Merging is the default: it needs no force push and keeps
+review comments anchored, and the squash merge removes the merge commit anyway. A feature
+branch may be rebased where it pays (e.g. restoring a test-first commit order), and is then
+pushed with `git push --force-with-lease`; never force-push `main`. After a rewrite the
+review must be newer than the new head.
 
 ## 7. Merge
 
@@ -108,8 +111,8 @@ a breaking change the minor version.
   tags `v<version>` and creates the GitHub release. Never tag or release by hand.
 - Never edit the release pull request or `CHANGELOG.md` by hand; the next push to `main`
   rewrites them from the commits.
-- The `RELEASE_PLEASE_TOKEN` secret is required, so CI runs on the release pull request.
-  Without it the release-please workflow fails with an error; renew the token there.
+- The `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY` secrets (a GitHub App) are required,
+  so CI runs on the release pull request. Without them the release-please workflow fails.
 - The release workflow then builds the tag with Nix on Linux and macOS and runs the
   command once (ADR 0045 §5). It uploads nothing; a red run means the documented install
   of that version is broken, so fix it in a `fix` pull request and release again.

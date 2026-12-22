@@ -119,3 +119,30 @@ dependencies:
     allowed_layers: [app]
     allowed_crates: [framehive-cli]
     features: [std, fmt]
+
+  - name: slint
+    purpose: The GUI toolkit of the views in the *-ui crates, the ui-kit and the GUI binary
+    rationale: A declarative UI toolkit with layout, text rendering and windowing is a broad problem ADR 0009 assigns to a library; ADR 0002 chose Slint
+    review: By SixtyFPS GmbH (slint-ui), version 1.x, GPL-3.0-only OR a royalty-free license, used under GPL-3.0; the software renderer and the winit backend build native code and talk to the platform (windowing, fontconfig), listed by feature (ADR 0055 §1)
+    adr: "0055"
+    allowed_layers: [module-ui, app]
+    allowed_crates: [import-ui, framehive-gui]
+    features: [std, compat-1-2, renderer-software, backend-winit]
+
+  - name: slint-build
+    purpose: Compiles the .slint files of the views at build time
+    rationale: Part of Slint; the build script is the only way to compile .slint files into Rust
+    review: Same project and license as slint, version 1.x; runs only in build scripts (ADR 0055 §1)
+    adr: "0055"
+    allowed_layers: [module-ui]
+    allowed_crates: [import-ui]
+    features: [compat-1-18]
+
+  - name: i-slint-backend-testing
+    purpose: Slint's testing backend, for headless window tests without a display or GPU
+    rationale: Part of Slint; the only supported way to test components deterministically in CI (ADR 0055 §4)
+    review: Same project and license as slint, version 1.x; a dev-dependency only (ADR 0055 §4)
+    adr: "0055"
+    allowed_layers: [module-ui, app]
+    allowed_crates: [import-ui, framehive-gui]
+    features: []

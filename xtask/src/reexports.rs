@@ -98,6 +98,7 @@ mod tests {
             layer: Some("module".to_owned()),
             port: None,
             ffi: false,
+            slint: false,
             directory: directory.to_path_buf(),
             dependencies: Vec::new(),
         }

@@ -19,7 +19,10 @@ owner already uses GitHub.
    `nix develop --command cargo xtask ci` as its only check, so a local run and a CI run
    are identical. A new check goes into `xtask`, never into the workflow.
 3. **It runs on Linux and macOS** (`ubuntu-latest`, `macos-latest`) for every pull
-   request and every push to `main`. Both must pass.
+   request and every push to `main`. Both must pass on `main` and on
+   release branches. To cut the pull request time, the
+   macOS leg runs its steps only on `main` and on `release-please--*` branches; on other
+   pull requests it reports success without work, so the required check names stay.
 4. **Third-party actions are few and pinned to a commit SHA**, with the version in a
    comment. A tag can be moved by its owner; a commit cannot. Dependabot proposes
    grouped updates for the actions and for Cargo (the workspace and `fuzz/`). A patch or
@@ -29,9 +32,11 @@ owner already uses GitHub.
 5. **The workflow has read-only permissions** and does not keep the checkout token.
    The Cargo registry, `target/` and the Nix store are cached, keyed on `flake.lock`,
    `rust-toolchain.toml` and `Cargo.lock` (`flake.nix` for the store). A cache never
-   changes a result, only the time. Every run restores, but only a run of `ci.yml` on
-   `main` saves: a pull request can read the caches of `main`, while its own caches
-   would serve no one else and push the caches of `main` out of the 10 GB limit. CI builds without incremental data and with line
+   changes a result, only the time. Every run restores, and a run of `ci.yml` saves
+   when its key is new, pull requests included: a pull request that changes `Cargo.lock`
+   would otherwise rebuild everything on each push. Pull request caches can push older ones
+   out of the 10 GB limit; that costs only time, and Actions evicts the least recently used first. The Nix store cache (§6) is still saved only on
+   `main`. CI builds without incremental data and with line
    tables only (`CARGO_INCREMENTAL=0`, `CARGO_PROFILE_DEV_DEBUG=line-tables-only`),
    because both made `target/` several times larger and slowed the restore on macOS.
 6. **The Nix store is cached with `nix-community/cache-nix-action`**, per OS and

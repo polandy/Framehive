@@ -146,6 +146,7 @@ mod tests {
             layer: Some(layer.to_owned()),
             port: None,
             ffi: false,
+            slint: false,
             directory: PathBuf::from("/nonexistent"),
             dependencies: vec![Dependency {
                 name: dependency.to_owned(),

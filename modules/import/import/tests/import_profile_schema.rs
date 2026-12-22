@@ -12,8 +12,9 @@ use std::path::Path;
 
 use import::{
     CONFIGURATION_SCHEMA_ID, IMPORT_PROFILE_SCHEMA_ID, IMPORT_PROFILE_V1_SCHEMA_ID,
-    IMPORT_PROFILE_V2_SCHEMA_ID, configuration_json_schema, import_profile_json_schema,
-    import_profile_v1_json_schema, import_profile_v2_json_schema,
+    IMPORT_PROFILE_V2_SCHEMA_ID, IMPORT_PROFILE_V3_SCHEMA_ID, configuration_json_schema,
+    import_profile_json_schema, import_profile_v1_json_schema, import_profile_v2_json_schema,
+    import_profile_v3_json_schema,
 };
 
 #[allow(
@@ -34,6 +35,10 @@ fn published(name: &str) -> String {
 fn the_published_schemas_are_the_generated_ones() {
     assert_eq!(
         IMPORT_PROFILE_SCHEMA_ID,
+        "https://polandy.github.io/framehive/schemas/import-profile-v4.json"
+    );
+    assert_eq!(
+        IMPORT_PROFILE_V3_SCHEMA_ID,
         "https://polandy.github.io/framehive/schemas/import-profile-v3.json"
     );
     assert_eq!(
@@ -53,18 +58,26 @@ fn the_published_schemas_are_the_generated_ones() {
         "backup",
         "metadata",
         "source_stall_limit_seconds",
+        "job_gap_minutes",
     ] {
         assert!(generated.contains(&format!("\n    \"{key}\": {{")), "{key}");
     }
     // The folder to import into is given on the command line (ADR 0036, decision 8).
     assert!(!generated.contains("\n    \"destination\": {"));
+    let version_3 = import_profile_v3_json_schema();
+    assert!(!version_3.contains("\n    \"job_gap_minutes\": {"));
     let version_2 = import_profile_v2_json_schema();
     assert!(!version_2.contains("\n    \"source_stall_limit_seconds\": {"));
     let version_1 = import_profile_v1_json_schema();
     assert!(!version_1.contains("\n    \"metadata\": {"));
     assert_eq!(
-        published("import-profile-v3.json"),
+        published("import-profile-v4.json"),
         generated,
+        "run `cargo xtask schemas`"
+    );
+    assert_eq!(
+        published("import-profile-v3.json"),
+        version_3,
         "run `cargo xtask schemas`"
     );
     assert_eq!(
@@ -77,6 +90,23 @@ fn the_published_schemas_are_the_generated_ones() {
         version_1,
         "run `cargo xtask schemas`"
     );
+}
+
+/// spec: IMPORT-024.12
+#[test]
+fn the_schema_names_the_job_gap() {
+    let schema = published("import-profile-v4.json");
+    let key = schema.split("\"job_gap_minutes\": {").nth(1).unwrap();
+    let key = key.split('}').next().unwrap();
+    for part in [
+        "\"type\": \"integer\"",
+        "\"minimum\": 0",
+        "\"maximum\": 10080",
+        "\"default\": 240",
+        "\"description\": \"Minutes between two assets",
+    ] {
+        assert!(key.contains(part), "{part}");
+    }
 }
 
 /// spec: IMPORT-019.1

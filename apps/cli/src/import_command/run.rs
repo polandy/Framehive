@@ -9,27 +9,26 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
 
 use adapter_fs::StdFileSystem;
 use files::{Cameras, FileSystem, FreeSpace, PlainReason};
 use import::{
-    CAMERA_FORMAT_READINESS_NOTE, Configuration, DryRunMemory, ImportJob, ImportJobReports,
-    ImportJobSettings, ImportPorts, ImportProfile, ImportSettings, ImportSummary, OwnSource,
-    PlannedRun, ProgressSink, RunError, SourceGuard, SourceScan, scan_source,
+    Configuration, DryRunMemory, ImportPorts, ImportProfile, ImportSettings, ImportSummary,
+    JobCode, OwnSource, ProgressSink, RunError,
 };
 use import_wiring::import_ports;
 use jobs::JobQueue;
 use naming::CompatibilityMode;
 
-use super::folders::{Folders, backup_names, resolve_sources};
-use super::free_space::{check_free_space, shortage_message};
+use super::enqueue::{Started, enqueue_unit, report_printer, scan_folders};
+use super::folders::{Folders, resolve_sources};
+use super::free_space::shortage_message;
 use super::locations::Locations;
 use super::sources::{Enqueued, Streams};
+use super::units::{group_job_code, heading, job_units};
 use super::{ChosenSettings, choose_settings};
 use crate::arguments::ImportArguments;
 use crate::cameras::{OpenedCamera, camera_choice, open_camera};
-use crate::report::ReportPrinter;
 use crate::{CommandError, JOB_ENDED_UNEXPECTEDLY};
 
 /// What the import takes from the process: the tests give their own.
@@ -119,11 +118,11 @@ fn open_source_camera(
 
 /// The settings of the run from the checked `folders`, the `chosen` settings and the
 /// paths of the backup and video backup destinations.
-fn import_settings<'a>(
+pub(super) fn import_settings<'a>(
     folders: &'a Folders,
     chosen: &'a ChosenSettings,
     (backup_paths, video_backup_paths): (&'a [PathBuf], &'a [PathBuf]),
-    dry_run: bool,
+    (job_code, dry_run): (Option<&'a JobCode>, bool),
 ) -> ImportSettings<'a> {
     ImportSettings {
         source: &folders.source,
@@ -133,7 +132,7 @@ fn import_settings<'a>(
         video_backup_destinations: video_backup_paths,
         template: &chosen.template,
         video_template: chosen.video_template.as_ref(),
-        job_code: chosen.job_code.as_ref(),
+        job_code,
         metadata: &chosen.metadata,
         mode: CompatibilityMode::On,
         policy: chosen.policy,
@@ -203,50 +202,63 @@ pub(super) fn import_with(
                     enqueue_source(
                         given,
                         (&ports, dry_run_memory.as_ref()),
-                        surroundings.cameras,
+                        (surroundings.cameras, several),
                         &mut queue,
                         streams,
                     ),
                     named,
                 )?;
                 opened.extend(camera);
-                Ok(scope.spawn(move || streams.reported(enqueued.follow(named, streams), named)))
+                let enqueued: Vec<_> = enqueued
+                    .into_iter()
+                    .map(|enqueued| streams.reported(enqueued, named))
+                    .collect();
+                // The jobs of one source run in order, so one thread follows them in order.
+                Ok(scope.spawn(move || Ok(follow_all(enqueued, named, streams))))
             })
             .collect();
         following
             .into_iter()
             .zip(sources)
-            .map(|(following, source)| {
-                following
-                    .and_then(|thread| streams.joined(thread, several.then_some(source.as_path())))
+            .flat_map(|(following, source)| {
+                let ended = following
+                    .and_then(|thread| streams.joined(thread, several.then_some(source.as_path())));
+                ended.unwrap_or_else(|not_started| vec![Err(not_started)])
             })
             .collect()
     });
     Ok(results)
 }
 
+/// Follows the enqueued jobs one after the other and returns what became of each.
+fn follow_all(
+    enqueued: Vec<Result<Enqueued<'_>, NotStarted>>,
+    named: Option<&Path>,
+    streams: &Streams<'_>,
+) -> SourceResults {
+    enqueued
+        .into_iter()
+        .map(|enqueued| enqueued.and_then(|job| streams.reported(job.follow(streams), named)))
+        .collect()
+}
+
 /// Opens the camera of one source, checks its free space, prepares its destinations,
-/// plans its import and enqueues its job, in a dry run with the dry-run memory.
+/// plans its import and enqueues its job, in a dry run with the dry-run memory. A source
+/// with job groups to show or split has one job per group, planned and enqueued in
+/// order, so that each continues the numbers and names of the one before (CLI-031).
 ///
 /// # Errors
 ///
-/// Returns the messages of the errors that kept the source from starting.
+/// Returns the messages of the errors that kept the source from starting. A group that
+/// cannot start is an error of its own entry.
 fn enqueue_source<'f>(
     (arguments, source, chosen, folders): Given<'f>,
     (ports, dry_run_memory): (&ImportPorts, Option<&Arc<DryRunMemory>>),
-    cameras: &dyn Cameras,
+    (cameras, several): (&dyn Cameras, bool),
     queue: &mut JobQueue,
     streams: &Streams<'_>,
-) -> Result<(Enqueued<'f>, Option<OpenedCamera>), NotStarted> {
+) -> Result<Enqueuing<'f>, NotStarted> {
     let camera = open_source_camera(source, cameras)?;
-    let backup_paths = folders.backup_paths();
-    let video_backup_paths = folders.video_backup_paths();
-    let settings = import_settings(
-        folders,
-        chosen,
-        (&backup_paths, &video_backup_paths),
-        arguments.dry_run,
-    );
     let own = camera
         .as_ref()
         .map(|camera| Box::new(camera.file_system.clone()) as OwnSource);
@@ -254,92 +266,44 @@ fn enqueue_source<'f>(
         .guard_source(own, chosen.source_stall_limit)
         .map_err(|error| error.to_string())?;
     let mut run = ports.import_run().reading_source_through(&guard);
-    let mut printer = ReportPrinter::new(Vec::new(), arguments.dry_run)
-        .with_backup_names(backup_names(folders))
-        .with_format_verdict(chosen.minimum_verified_locations, chosen.color);
-    if streams.is_live() {
-        printer = printer.collapsing_failures();
-    }
     if let Some(camera) = &camera {
         run = run.with_source(&guard).with_source_name(&camera.name);
-        printer = printer.with_format_readiness_note(CAMERA_FORMAT_READINESS_NOTE);
     }
     let scan = scan_folders(&guard, camera.as_ref(), folders)?;
+    let mut printer = report_printer(arguments, chosen, folders, camera.as_ref(), streams);
     printer.scan_finished(&scan);
     streams.print(&printer.take_written());
-    let plan = run
-        .plan(&settings, &scan)
-        .map_err(|error| error.to_string())?;
-    let space = check_free_space(&run, &settings, folders, &plan, &mut **streams.errors());
-    let warned = match space {
-        Ok(warned) => warned,
-        Err(shortages) => {
-            if arguments.dry_run {
-                // A dry run still lists what it would do (CLI-011.3).
-                run.execute(&settings, plan, &mut printer);
-                streams.print(&printer.take_written());
-            }
-            return Err(shortages);
-        }
-    };
-    let sizes = streams.plan(&plan);
-    let reports = enqueue_job(
-        (ports, dry_run_memory),
-        (&settings, chosen.source_stall_limit),
-        plan,
-        camera.as_ref(),
-        queue,
-    )
-    .map_err(|error| start_error(error, folders))?;
-    let enqueued = Enqueued {
-        reports,
-        printer,
-        sizes,
-        folders,
-        warned,
-    };
+    let units = job_units((arguments, chosen, folders), &run, scan)?;
+    let enqueued = units
+        .into_iter()
+        .map(|unit| {
+            let number = unit.group.as_ref().map_or(1, |(number, ..)| *number);
+            let heading = heading(source, several, chosen, &unit);
+            let printer = report_printer(arguments, chosen, folders, camera.as_ref(), streams);
+            let job_code = group_job_code(chosen, number);
+            let given = (arguments, chosen, folders);
+            let started = Started {
+                run: &run,
+                camera: camera.as_ref(),
+                job_code,
+                heading,
+            };
+            enqueue_unit(
+                given,
+                started,
+                &unit,
+                printer,
+                (ports, dry_run_memory),
+                queue,
+                streams,
+            )
+        })
+        .collect();
     Ok((enqueued, camera))
 }
 
-/// Scans the source folder through `source`, which reads the camera when the source
-/// is one.
-///
-/// # Errors
-///
-/// Returns the message of the error that kept the scan from finishing.
-fn scan_folders(
-    source: &SourceGuard,
-    camera: Option<&OpenedCamera>,
-    folders: &Folders,
-) -> Result<SourceScan, String> {
-    match camera {
-        Some(camera) => camera.scan_through(source, &folders.source),
-        None => scan_source(source, &folders.source, &folders.destination.path)
-            .map_err(|error| error.to_string()),
-    }
-}
-
-/// Enqueues the job of `plan` with the stall limit `limit`, reading from `camera` when
-/// the source is one, in a dry run with the dry-run memory.
-fn enqueue_job(
-    (ports, dry_run_memory): (&ImportPorts, Option<&Arc<DryRunMemory>>),
-    (settings, limit): (&ImportSettings<'_>, Duration),
-    plan: PlannedRun,
-    camera: Option<&OpenedCamera>,
-    queue: &mut JobQueue,
-) -> Result<ImportJobReports, RunError> {
-    let job_settings = ImportJobSettings::of(settings).with_source_stall_limit(limit);
-    let (job, reports) = ImportJob::new(ports.clone(), job_settings);
-    let mut job = job.with_plan(plan);
-    if let Some(memory) = dry_run_memory {
-        job = job.with_dry_run_memory(Arc::clone(memory));
-    }
-    if let Some(camera) = camera {
-        job = job.with_source(Box::new(camera.file_system.clone()), camera.name.clone());
-    }
-    job.enqueue(queue)?;
-    Ok(reports)
-}
+/// The jobs of one source, each enqueued or not started, and the camera it opened.
+type Enqueuing<'f> = (Vec<Result<Enqueued<'f>, NotStarted>>, Option<OpenedCamera>);
 
 /// The file system of the import and the guided import; a build with the feature
 /// `fault-injection` wraps it in the fault-injection point (ADR 0048).

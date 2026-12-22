@@ -59,7 +59,13 @@ fn property(key: &Key) -> Json {
     let mut members = vec![("description", Json::text(key.description()))];
     match key.kind() {
         KeyKind::Text => members.push(("type", Json::text("string"))),
-        KeyKind::WholeNumber => members.push(("type", Json::text("integer"))),
+        KeyKind::WholeNumber => {
+            members.push(("type", Json::text("integer")));
+            if let Some((lowest, highest)) = key.range() {
+                members.push(("minimum", Json::Number(lowest)));
+                members.push(("maximum", Json::Number(highest)));
+            }
+        }
         KeyKind::Boolean => members.push(("type", Json::text("boolean"))),
         KeyKind::Choice(choices) => {
             members.push(("type", Json::text("string")));
@@ -246,6 +252,24 @@ mod tests {
             schema.matches(r#""additionalProperties": false"#).count(),
             2
         );
+    }
+
+    #[test]
+    fn publishes_the_range_of_a_whole_number() {
+        const FILE_TYPE: FileType = FileType::new(
+            "test",
+            1,
+            &[Key::whole_number("gap", "Gap")
+                .with_range(0, 10)
+                .with_default(DefaultValue::WholeNumber(4))],
+        );
+        let schema = json_schema(&FILE_TYPE, ID);
+        let expected = "\"gap\": {\n      \"description\": \"Gap\",\n      \
+                        \"type\": \"integer\",\n      \
+                        \"minimum\": 0,\n      \
+                        \"maximum\": 10,\n      \
+                        \"default\": 4\n    }";
+        assert!(schema.contains(expected), "{expected} missing in\n{schema}");
     }
 
     /// spec: CORE-008.2

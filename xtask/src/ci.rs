@@ -10,6 +10,7 @@
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Output};
+use std::time::{Duration, Instant};
 
 /// An external command run by `ci`.
 struct Step {
@@ -19,6 +20,10 @@ struct Step {
 }
 
 const CARGO: &str = "cargo";
+
+/// How long the whole gate may take on a developer machine (owner decision E7); a
+/// slower run prints a warning and never fails.
+const LOCAL_BUDGET: Duration = Duration::from_secs(600);
 
 const STEPS: [Step; 24] = [
     Step {
@@ -206,7 +211,35 @@ const ADVISORY_STEPS: [Step; 2] = [
 
 /// Runs all steps in `root`.
 pub(crate) fn run(root: &Path) -> Result<(), String> {
-    run_steps(root, &STEPS)
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "xtask measures its own wall time, no domain logic"
+    )]
+    let started = Instant::now();
+    run_steps(root, &STEPS)?;
+    report_total(started.elapsed());
+    Ok(())
+}
+
+#[allow(
+    clippy::print_stderr,
+    reason = "xtask reports progress on the terminal"
+)]
+fn report_total(elapsed: Duration) {
+    eprintln!("took {}s", elapsed.as_secs());
+    if let Some(warning) = budget_warning(elapsed, LOCAL_BUDGET) {
+        eprintln!("{warning}");
+    }
+}
+
+fn budget_warning(elapsed: Duration, budget: Duration) -> Option<String> {
+    (elapsed > budget).then(|| {
+        format!(
+            "warning: the gate took {}s, over its budget of {}s; speed up or drop a step",
+            elapsed.as_secs(),
+            budget.as_secs()
+        )
+    })
 }
 
 /// Runs only the advisory checks in `root`.
@@ -287,7 +320,20 @@ fn missing_tool(step: &Step, error: &std::io::Error) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{ADVISORY_STEPS, STEPS};
+    use std::time::Duration;
+
+    use super::{ADVISORY_STEPS, STEPS, budget_warning};
+
+    #[test]
+    fn a_run_over_its_budget_warns_and_one_within_it_does_not() {
+        let budget = Duration::from_secs(600);
+        assert!(budget_warning(Duration::from_secs(600), budget).is_none());
+        let warning = budget_warning(Duration::from_secs(601), budget).unwrap();
+        assert!(
+            warning.contains("601s") && warning.contains("600s"),
+            "{warning}"
+        );
+    }
 
     #[test]
     fn advisory_steps_check_the_same_manifests_as_the_deny_steps_of_ci() {

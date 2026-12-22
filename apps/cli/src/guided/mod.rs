@@ -11,6 +11,7 @@ mod dialog;
 mod error_lines;
 mod events;
 mod format;
+mod groups;
 mod progress;
 mod question;
 mod report;
@@ -31,7 +32,10 @@ use adapter_gphoto2::Gphoto2Cameras;
 use adapter_mounts::MountsDeviceSource;
 use devices::DeviceSource;
 use files::{Cameras, FileSystem};
-use import::{DEFAULT_MINIMUM_VERIFIED_LOCATIONS, ImportMetadata, ImportPorts, ImportRun};
+use import::{
+    DEFAULT_JOB_GAP_MINUTES, DEFAULT_MINIMUM_VERIFIED_LOCATIONS, ImportMetadata, ImportPorts,
+    ImportRun,
+};
 
 use import_wiring::environment::{MEDIA_FOLDERS, MOUNTINFO, NO_COLOR, XDG_STATE_HOME, home_folder};
 use import_wiring::import_ports;
@@ -96,6 +100,8 @@ pub(crate) struct Environment {
     /// The locations every file must be verified in before the verdict is `OK`
     /// (`config.yaml`, IMPORT-008).
     pub(crate) minimum_verified_locations: usize,
+    /// The pause in minutes that starts a new job group, `0` for off (IMPORT-024, CLI-031).
+    pub(crate) job_gap_minutes: u32,
     /// Whether the verdict is drawn in color.
     pub(crate) color: bool,
 }
@@ -229,6 +235,7 @@ pub(crate) fn environment_from(
         state_folder,
         metadata: ImportMetadata::default(),
         minimum_verified_locations: DEFAULT_MINIMUM_VERIFIED_LOCATIONS,
+        job_gap_minutes: DEFAULT_JOB_GAP_MINUTES,
         color: false,
     })
 }
