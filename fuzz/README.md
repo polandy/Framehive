@@ -17,7 +17,7 @@ still check it.
 
 | Target | Input goes to |
 |---|---|
-| `capture_time` | `metadata::capture_time_from_bytes`, the EXIF reader (CORE-005, ADR 0021) |
+| `capture_time` | `metadata::capture_time_from_bytes`, the EXIF and video header readers (CORE-005, ADR 0021) |
 | `xmp` | `metadata::xmp::parse_xmp` with `adapter-xmp`; an accepted packet must read back the same after `serialize_xmp` (CORE-009, ADR 0039) |
 | `configuration` | `config::read` with `adapter-yaml`, for a file type with a key of every kind; an error must point inside the text (CORE-006.22) |
 | `name_template` | `naming::NameTemplate::parse`, and an accepted template rendered in both compatibility modes; a rendered path must stay inside the destination (IMPORT-001.21) |

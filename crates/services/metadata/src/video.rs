@@ -13,9 +13,11 @@ const MOOV: &[u8; 4] = b"moov";
 const MVHD: &[u8; 4] = b"mvhd";
 /// The box types a movie file can start with besides `ftyp`.
 const FIRST_BOX_TYPES: [&[u8; 4]; 5] = [b"moov", b"mdat", b"wide", b"free", b"skip"];
-/// The major brands of `ftyp` for `QuickTime` and MP4 video; HEIF and CR3 have others.
-const VIDEO_BRANDS: [&[u8; 4]; 7] = [
-    b"qt  ", b"isom", b"iso2", b"mp41", b"mp42", b"avc1", b"M4V ",
+/// The major brands of `ftyp` of HEIF, AVIF and CR3 still images. Video has too many
+/// brands to list them, so every other one is taken as a video (CORE-005).
+const STILL_IMAGE_BRANDS: [&[u8; 4]; 11] = [
+    b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"avis",
+    b"crx ",
 ];
 /// Seconds from 1904-01-01 to 1970-01-01, both UTC.
 const SECONDS_1904_TO_1970: u64 = 2_082_844_800;
@@ -26,13 +28,14 @@ const LARGE_HEADER: u64 = 16;
 
 /// Whether `header` starts like an ISO base media file.
 pub(crate) fn is_video(header: &[u8]) -> bool {
-    let is_one_of = |kinds: &[&[u8; 4]], bytes: Option<&[u8]>| {
-        bytes.is_some_and(|bytes| kinds.iter().any(|kind| bytes == kind.as_slice()))
-    };
-    if header.get(4..8) == Some(b"ftyp".as_slice()) {
-        return is_one_of(&VIDEO_BRANDS, header.get(8..12));
+    let is_one_of = |kinds: &[&[u8; 4]], bytes: &[u8]| kinds.iter().any(|kind| bytes == *kind);
+    match header.get(4..8) {
+        Some(b"ftyp") => header
+            .get(8..12)
+            .is_some_and(|brand| !is_one_of(&STILL_IMAGE_BRANDS, brand)),
+        Some(kind) => is_one_of(&FIRST_BOX_TYPES, kind),
+        None => false,
     }
-    is_one_of(&FIRST_BOX_TYPES, header.get(4..8))
 }
 
 /// The capture time of the video that fills `window`.

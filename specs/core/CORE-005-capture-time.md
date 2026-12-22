@@ -32,6 +32,12 @@ ISO/IEC 14496-12): seconds since 1904-01-01 UTC. It is read as a UTC time, with 
 offset +00:00. A creation time of zero means "unknown" ("no capture time"). Only the
 box headers on the way to `mvhd` are read, never the media data.
 
+A video is recognised by its first box. With an `ftyp` box, every major brand counts
+as video (cameras and phones write many) except those of still images: HEIF and AVIF
+(`heic`, `heix`, `heim`, `heis`, `hevc`, `hevx`, `mif1`, `msf1`, `avif`, `avis`) and
+CR3 (`crx `). Without one, the file starts with `moov`, `mdat`, `wide`, `free` or
+`skip`.
+
 **Limit.** A photo is dated by the camera's local clock, a video by UTC, so the two
 differ by the UTC offset of the place. East of Greenwich a clip shot shortly after
 midnight is dated by the previous day; west of it a clip shot late in the evening is
@@ -170,6 +176,18 @@ Invalid sub-seconds or offsets are ignored; the date and time are still used.
 - **When** its capture time is read
 - **Then** at most 1 MB of it is read
 
+### CORE-005.19 – Any major brand of a video
+- **Given** MP4 files whose `ftyp` major brand is `XAVC`, `MSNV`, `iso4`, `iso5`,
+  `iso6`, `M4VH` or `dash`
+- **When** their capture times are read
+- **Then** each is the creation time of its `mvhd`
+
+### CORE-005.20 – A still image brand is not a video
+- **Given** a file named `clip.MP4` whose `ftyp` major brand is that of a HEIF, AVIF or
+  CR3 still image
+- **When** its capture time is read
+- **Then** it has none, with the reason "format not read"
+
 ## Out of scope
 
 - Other EXIF fields, maker notes and GPS: CORE-001, CORE-003, CORE-004.
@@ -200,4 +218,5 @@ Invalid sub-seconds or offsets are ignored; the date and time are still used.
 | 2026-11-09 | CORE-005.13 added and implemented: the owner's Canon EOS 350D DNG and JPEG |
 | 2026-11-09 | CORE-005.14 added and implemented: the owner's X-T2, X-T5 and EOS 7D files |
 | 2026-12-03 | Videos: the `mvhd` creation time (CORE-005.15 to .18) |
+| 2026-12-22 | Videos: every major brand but those of still images is read (CORE-005.19, .20) |
 | 2026-12-22 | Videos: the limit of reading UTC corrected (which side of Greenwich) and its effect on job groups; open question recorded |

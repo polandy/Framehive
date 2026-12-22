@@ -47,7 +47,8 @@ pub enum CaptureTimeError {
 /// Only files whose extension, in any case, names a format in the CORE-005 table are
 /// opened; any other file gives [`NoCaptureTime::FormatNotRead`] without being read.
 /// The container is then recognised by its first bytes, and only the few kilobytes
-/// that lead to the EXIF are read, never the whole file.
+/// that lead to the capture time (the EXIF, or the movie header of a video) are read,
+/// never the whole file.
 ///
 /// # Errors
 ///

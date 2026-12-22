@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Framehive contributors
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Finding the EXIF by the container's magic bytes (ADR 0021, decision 2).
+//! Finding the capture time by the container's magic bytes (ADR 0021, decision 2).
 
 use domain::CaptureTime;
 
@@ -15,7 +15,8 @@ const MAGIC_LENGTH: u64 = 16;
 /// Reads the capture time from a file's content in memory (CORE-005).
 ///
 /// The container is recognised by its first bytes: JPEG and MPO, TIFF and the
-/// TIFF-based RAW formats in either byte order, and RAF. Any other content has no
+/// TIFF-based RAW formats in either byte order, RAF, and MOV and MP4 video, whose
+/// capture time is the creation time of the movie header. Any other content has no
 /// capture time, with [`NoCaptureTime::FormatNotRead`].
 ///
 /// # Errors

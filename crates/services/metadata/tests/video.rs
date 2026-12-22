@@ -49,6 +49,40 @@ fn creation_time_of_both_header_versions_is_the_capture_time() {
     }
 }
 
+/// A valid video whose `ftyp` names `brand` as its major brand.
+fn video_of_brand(brand: [u8; 4]) -> Vec<u8> {
+    let mut content = video(0, CREATED);
+    content[8..12].copy_from_slice(&brand);
+    content
+}
+
+/// spec: CORE-005.19
+#[test]
+fn a_video_of_any_other_major_brand_is_read() {
+    for brand in [
+        b"XAVC", b"MSNV", b"iso4", b"iso5", b"iso6", b"M4VH", b"dash",
+    ] {
+        let time = read("/card/clip.MP4", &video_of_brand(*brand));
+        assert_eq!(time.unwrap(), created(), "{}", brand.escape_ascii());
+    }
+}
+
+/// spec: CORE-005.20
+#[test]
+fn a_still_image_brand_is_not_read_as_a_video() {
+    for brand in [
+        b"heic", b"heix", b"heim", b"heis", b"hevc", b"hevx", b"mif1", b"msf1", b"avif", b"avis",
+        b"crx ",
+    ] {
+        assert_eq!(
+            reason("/card/clip.MP4", &video_of_brand(*brand)),
+            "format not read",
+            "{}",
+            brand.escape_ascii()
+        );
+    }
+}
+
 /// spec: CORE-005.16
 #[test]
 fn video_without_a_creation_time_has_no_capture_time() {

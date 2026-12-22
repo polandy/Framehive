@@ -27,7 +27,7 @@ report (CLI-001.7).
 ## Out of scope
 
 - Reading the creation time, and the limit of reading it as UTC: CORE-005.
-- Pairs of RAW and JPEG files: see "Open questions".
+- Pairs of RAW and JPEG files: see "Decided points".
 
 ## Decided points
 
@@ -47,4 +47,4 @@ open.
 | Date | Change |
 |---|---|
 | 2026-12-03 | Initial version and implemented |
-| 2026-12-22 | Renumbered from CLI-031, which job groups took on `main`; open questions recorded |
+| 2026-12-22 | Renumbered from CLI-031, which job groups took on `main`; decided points recorded |
