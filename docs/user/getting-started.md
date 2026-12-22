@@ -24,7 +24,9 @@ framehive import /media/card ~/Pictures/Library
 
 The last folder is the destination, every folder before it a source. Each file is
 copied into a folder by its capture date, verified, and skipped when it was imported
-before. Try a plan first; it copies nothing:
+before. Videos are dated in UTC, so one shot near midnight can land in the neighbouring
+day's folder ([Video times](commands.md#video-times)). Try a plan first; it copies
+nothing:
 
 ```sh
 framehive import /media/card ~/Pictures/Library --dry-run

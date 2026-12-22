@@ -20,7 +20,7 @@ use support::{
 const STOP: &str =
     "STOP: Verified in 1 location only. There is no backup; formatting leaves a single copy.";
 
-/// spec: CLI-031.2
+/// spec: CLI-032.2
 #[test]
 fn a_video_is_filed_by_its_creation_time() {
     let folders = Folders::new();

@@ -29,9 +29,15 @@ The EXIF data is found as follows (ADR 0021):
 
 A video has no EXIF. Its capture time is the creation time of the movie header (`mvhd`,
 ISO/IEC 14496-12): seconds since 1904-01-01 UTC. It is read as a UTC time, with the
-offset +00:00, so a clip shot late in the evening east of Greenwich is dated by the
-next UTC day. A creation time of zero means "unknown" ("no capture time"). Only the
+offset +00:00. A creation time of zero means "unknown" ("no capture time"). Only the
 box headers on the way to `mvhd` are read, never the media data.
+
+**Limit.** A photo is dated by the camera's local clock, a video by UTC, so the two
+differ by the UTC offset of the place. East of Greenwich a clip shot shortly after
+midnight is dated by the previous day; west of it a clip shot late in the evening is
+dated by the next day. The difference also reaches the time of day in names and the
+order by capture time, so job detection (IMPORT-024) can put a video into another job
+group than the photos taken at the same moment.
 
 Only `DateTimeOriginal` gives a capture time. The EXIF `DateTime` tag records when the
 file was last changed, and `DateTimeDigitized` when it was digitized; neither is used.
@@ -177,6 +183,13 @@ Invalid sub-seconds or offsets are ignored; the date and time are still used.
 
 –
 
+## Decided points
+
+- **Local time of videos.** Decided by recommendation: keep UTC. `mvhd` carries no
+  offset, and converting with the importing machine's time zone would date the same
+  file differently from place to place. A correction belongs to the camera time
+  correction (N15). Related open work: issue #233.
+
 ## History
 
 | Date | Change |
@@ -187,3 +200,4 @@ Invalid sub-seconds or offsets are ignored; the date and time are still used.
 | 2026-11-09 | CORE-005.13 added and implemented: the owner's Canon EOS 350D DNG and JPEG |
 | 2026-11-09 | CORE-005.14 added and implemented: the owner's X-T2, X-T5 and EOS 7D files |
 | 2026-12-03 | Videos: the `mvhd` creation time (CORE-005.15 to .18) |
+| 2026-12-22 | Videos: the limit of reading UTC corrected (which side of Greenwich) and its effect on job groups; open question recorded |

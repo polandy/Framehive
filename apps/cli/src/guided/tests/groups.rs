@@ -218,15 +218,15 @@ fn the_template_preview_shows_the_first_file_of_each_group() {
     assert!(
         output.contains(
             "Preview with the first file of each of the first 2 job groups of EOS_DIGITAL:\n\
-         \x20 DCIM/100_FUJI/DSCF0001.RAF -> job-code/DSCF0001.RAF\n\
-         \x20 DCIM/100_FUJI/DSCF0002.RAF -> job-code/DSCF0002.RAF\n"
+         \x20 DCIM/100_FUJI/DSCF0001.RAF -> job-code/DSCF0001.RAF (dated by modification time: format not read)\n\
+         \x20 DCIM/100_FUJI/DSCF0002.RAF -> job-code/DSCF0002.RAF (dated by modification time: format not read)\n"
         ),
         "{output}"
     );
     assert!(
         output.contains(
-            "\x20 DCIM/100_FUJI/DSCF0001.RAF -> Wedding/DSCF0001.RAF\n\
-         \x20 DCIM/100_FUJI/DSCF0002.RAF -> Portraits/DSCF0002.RAF\n"
+            "\x20 DCIM/100_FUJI/DSCF0001.RAF -> Wedding/DSCF0001.RAF (dated by modification time: format not read)\n\
+         \x20 DCIM/100_FUJI/DSCF0002.RAF -> Portraits/DSCF0002.RAF (dated by modification time: format not read)\n"
         ),
         "{output}"
     );
