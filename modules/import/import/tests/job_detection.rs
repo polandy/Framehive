@@ -167,3 +167,18 @@ fn every_asset_is_in_exactly_one_group() {
     let total: usize = groups.iter().map(Vec::len).sum();
     assert_eq!(total, assets.len());
 }
+
+/// spec: IMPORT-024.1
+#[test]
+fn the_indices_name_the_assets_of_each_group() {
+    let assets = [
+        asset("late", 20, 0),
+        asset("early", 9, 0),
+        asset("soon", 9, 30),
+    ];
+
+    assert_eq!(
+        import::detect_job_indices(&assets, 240),
+        [vec![1, 2], vec![0]]
+    );
+}

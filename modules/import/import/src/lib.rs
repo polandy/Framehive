@@ -58,7 +58,9 @@ pub use job_code::{
     JobCode, JobCodeError, MAX_JOB_CODE_CHARACTERS, MissingJobCode, require_job_code,
     require_video_job_code,
 };
-pub use job_detection::{DEFAULT_JOB_GAP_MINUTES, MAX_JOB_GAP_MINUTES, detect_jobs};
+pub use job_detection::{
+    DEFAULT_JOB_GAP_MINUTES, MAX_JOB_GAP_MINUTES, detect_job_indices, detect_jobs,
+};
 pub use metadata_values::{ImportMetadata, Keyword, KeywordError, MetadataKeys};
 pub use plan::{AssetFile, ImportPlan, PlannedFile};
 pub use profile::ImportProfile;
@@ -75,16 +77,20 @@ pub use report::{
     ImportSummary, NoProgress, ProgressSink, RunError, SidecarField,
 };
 pub use reserved_names::ReservedTargetNames;
-pub use run::{FilePlan, ImportRun, ImportSettings, PlannedRun, RunFile};
+pub use run::{FilePlan, ImportRun, ImportSettings, JobGroup, PlannedRun, RunFile};
 pub use scan::{
     FoundFile, LeftOut, LeftOutReason, ScanError, SourceScan, SourceSidecar, scan_camera,
     scan_folder, scan_source,
 };
+// The field types of `AssetFile`, so a view can build one without its own `domain` dependency.
+pub use domain::{AssetFileRole, LocalDateTime};
 pub use sequence::{MixedSequenceKinds, SessionSequence};
 pub use source_guard::{DEFAULT_SOURCE_STALL_LIMIT, SourceGuard};
 pub use view_model::{
-    BackupAnswer, JobCodeChoice, JobCodeChoiceError, PREVIEW_JOB_CODE, PlanSummary,
-    RejectedTemplate, TEMPLATE_PRESETS, TemplateChoice, preset_text,
+    BackupAnswer, DestinationProgress, GapChoice, GroupView, JobCodeChoice, JobCodeChoiceError,
+    JobProgress, JobRequest, ListedFiles, LogLine, OverviewEntry, OverviewModel, PREVIEW_JOB_CODE,
+    PlanRow, PlanSummary, QueuedJob, RejectedTemplate, SourceRelease, StartError, TEMPLATE_PRESETS,
+    TemplateChoice, WaitReason, pair_assets, preset_text, start_group_jobs,
 };
 
 /// Stable, unique id of this module (architecture §4.2).

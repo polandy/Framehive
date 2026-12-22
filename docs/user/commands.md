@@ -39,9 +39,19 @@ parents when it is missing; it must not lie inside a source.
 | `--template <template>` | Folders and name of each file, see below | `{date:%Y}/{date:%Y-%m-%d}/{name}.{ext}` |
 | `--video-template <template>` | Name template for videos | the name template |
 | `--job-code <text>` | Text for the `{job}` token | none |
+| `--job-gap <minutes>` | Pause that starts a new job group, 0 to 10080; `0` turns detection off | the profile's `job_gap_minutes`, else 240 |
+| `--split-jobs` | Import each job group as its own import job | off: one job |
+| `--group-job-code <N>=<code>` | Job code of job group N, counted from 1; repeat once per group; needs `--split-jobs` | `--job-code` |
 | `--on-conflict <policy>` | When a name holds a different file: `add_suffix` (`DSCF0001-1.RAF`), `skip` or `fail` | `add_suffix` |
 | `--profile <name>` | Use the settings of an [import profile](configuration.md); options given here win | none |
 | `--dry-run` | Make the plan and print it; copy nothing, reserve no numbers | off |
+
+A card with several shoots has several job groups: a new group starts where the pause
+between two shots is longer than the job gap. `--dry-run` lists each group with its time
+span and file count before its files. With `--split-jobs` each group is imported as its
+own job, in order, with its job code: names and numbers continue from group to group,
+and `{job}` in the template gives each group its own folder. Without it the source is one
+job. A RAW file and its JPEG are never split.
 
 A job code has 1 to 64 characters, no `/`, no control characters, and is not only dots.
 

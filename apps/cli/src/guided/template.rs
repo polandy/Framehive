@@ -12,6 +12,7 @@ use import::{
 use naming::NameTemplate;
 
 use super::dialog::{Dialog, Stop};
+use super::groups::JobGroups;
 use super::source::Source;
 
 /// How many files the preview of a template shows.
@@ -33,11 +34,11 @@ impl Dialog<'_> {
         &mut self,
         source: &Source,
         scan: &SourceScan,
-        job_code: Option<&JobCode>,
+        (job_code, groups): (Option<&JobCode>, Option<&JobGroups>),
     ) -> Result<(), Stop> {
         loop {
             let template = self.ask_template(source.device())?;
-            if self.preview(source, scan, &template, job_code)? {
+            if self.preview(source, scan, &template, (job_code, groups))? {
                 self.state.template = Some(template);
                 self.remember();
                 return Ok(());
@@ -80,7 +81,7 @@ impl Dialog<'_> {
         source: &Source,
         scan: &SourceScan,
         template: &NameTemplate,
-        job_code: Option<&JobCode>,
+        (job_code, groups): (Option<&JobCode>, Option<&JobGroups>),
     ) -> Result<bool, Stop> {
         let card = source.device();
         let preview_job_code = template
@@ -94,7 +95,7 @@ impl Dialog<'_> {
                 return self.ask_yes("Use this template? [Y/n]: ", Some(card));
             }
         };
-        let settings = import::ImportSettings {
+        let settings_for = |job_code| import::ImportSettings {
             source: source.root(),
             destination: &destination,
             backup_destinations: &[],
@@ -102,7 +103,7 @@ impl Dialog<'_> {
             video_backup_destinations: &[],
             template,
             video_template: None,
-            job_code: job_code.or(preview_job_code.as_ref()),
+            job_code,
             metadata: import::ImportMetadata::none(),
             mode: naming::CompatibilityMode::On,
             policy: import::ConflictPolicy::AddSuffix,
@@ -110,20 +111,45 @@ impl Dialog<'_> {
         };
         let ports = self.ports;
         let run = source.run(&ports);
-        match run.preview_first(&settings, scan, PREVIEW_FILES) {
-            Ok(plan) => self.show_preview(card, &plan),
+        let previewed = if let Some(groups) = groups {
+            let first_files = groups.groups.iter().zip(&groups.codes).take(PREVIEW_FILES);
+            first_files
+                .map(|(group, code)| {
+                    let settings = settings_for(code.as_ref().or(preview_job_code.as_ref()));
+                    run.preview_first(&settings, &group.scan, 1)
+                })
+                .collect::<Result<Vec<_>, _>>()
+                .map(|plans| (plans, true))
+        } else {
+            let settings = settings_for(job_code.or(preview_job_code.as_ref()));
+            run.preview_first(&settings, scan, PREVIEW_FILES)
+                .map(|plan| (vec![plan], false))
+        };
+        match previewed {
+            Ok((plans, per_group)) => self.show_preview(card, &plans, per_group),
             Err(error) => self.say(&format!("The template cannot be previewed: {error}")),
         }
         self.ask_yes("Use this template? [Y/n]: ", Some(card))
     }
 
-    fn show_preview(&mut self, card: &Device, plan: &PlannedRun) {
-        self.say(&format!(
-            "Preview with the first {} files of {}:",
-            plan.files().len(),
-            card.name()
-        ));
-        for file in plan.files() {
+    /// Shows the previewed files of `plans`: the first files of the card, or with
+    /// `per_group` the first file of each job group (CLI-031).
+    fn show_preview(&mut self, card: &Device, plans: &[PlannedRun], per_group: bool) {
+        let files: Vec<_> = plans.iter().flat_map(PlannedRun::files).collect();
+        if per_group {
+            self.say(&format!(
+                "Preview with the first file of each of the first {} job groups of {}:",
+                files.len(),
+                card.name()
+            ));
+        } else {
+            self.say(&format!(
+                "Preview with the first {} files of {}:",
+                files.len(),
+                card.name()
+            ));
+        }
+        for file in files {
             let source = shown::path(&file.found.path);
             let mark = if file.imported_before {
                 "  (imported before)"

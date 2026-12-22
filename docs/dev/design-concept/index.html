@@ -1,0 +1,762 @@
+<!doctype html>
+<!--
+SPDX-FileCopyrightText: 2026 Framehive contributors
+SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<html lang="en" data-theme="dark" data-width="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framehive – Design concept</title>
+<style>
+/* Tokens: names match docs/dev/design-concept.md §3 and the Slint Theme global. */
+:root {
+  --space-xs: 4px; --space-s: 8px; --space-m: 12px; --space-l: 16px; --space-xl: 24px; --space-xxl: 32px;
+  --radius-s: 4px; --radius-m: 6px; --radius-l: 8px; --radius-pill: 999px;
+  --size-s: 24px; --size-m: 32px; --size-l: 40px;
+  --font-sans: "IBM Plex Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", "DejaVu Sans Mono", monospace;
+  --stage: #0E0F10; --stage-chrome: #151618; --stage-text: #E8E6E3; --stage-muted: #9A9DA3;
+  --label-red: #E5604F; --label-orange: #E8A33D; --label-green: #3FB984; --label-blue: #5B9DFF;
+  --fast: 120ms; --slow: 200ms;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #17181A; --chrome: #1B1C1F; --surface: #1E1F22; --raised: #26282C; --raised-hover: #2E3035;
+  --pressed: #33363B; --inset: #141517; --border: #2C2E33; --border-control: #767A83;
+  --text: #E8E6E3; --muted: #9A9DA3; --disabled: #6C7079;
+  --accent: #5B9DFF; --accent-hover: #7FB2FF; --on-accent: #0B1220; --accent-surface: #1F2633; --accent-border: #3B5378; --link: #7FB2FF;
+  --good: #3FB984; --good-surface: #132A20; --good-border: #2F7A57;
+  --warning: #E8A33D; --warning-surface: #2E2413; --warning-border: #7A5A1F;
+  --danger: #F0705F; --danger-surface: #3D1A17; --danger-border: #8A3A30;
+  --rating: #E8C547; --focus: #8FBCFF; --scrim: rgba(0,0,0,.6);
+  --shadow: 0 12px 32px rgba(0,0,0,.5);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --background: #F3F3F1; --chrome: #EAEAE7; --surface: #FFFFFF; --raised: #ECECE9; --raised-hover: #E2E2DE;
+  --pressed: #D6D6D1; --inset: #F7F7F5; --border: #DADAD5; --border-control: #7C7E85;
+  --text: #1B1C1F; --muted: #5A5E66; --disabled: #8E9096;
+  --accent: #1F63D6; --accent-hover: #184FB0; --on-accent: #FFFFFF; --accent-surface: #E2ECFD; --accent-border: #9DBBF0; --link: #1F63D6;
+  --good: #17794E; --good-surface: #E3F4EB; --good-border: #8CCBAA;
+  --warning: #8F5A00; --warning-surface: #FBF0DC; --warning-border: #DDB56A;
+  --danger: #BC3A2A; --danger-surface: #FBE7E4; --danger-border: #E3A198;
+  --rating: #8A6D00; --focus: #1F63D6; --scrim: rgba(20,21,23,.45);
+  --shadow: 0 8px 24px rgba(0,0,0,.16);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body { margin: 0; background: var(--background); color: var(--text); font: 400 13px/1.4 var(--font-sans); }
+h1, h2, h3, h4, p { margin: 0; }
+.mono, .num { font-family: var(--font-mono); font-size: 12px; }
+.muted { color: var(--muted); }
+.lbl { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+a { color: var(--link); }
+:focus-visible, .is-focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+
+/* Page chrome of this document (not part of the app) */
+.doc-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: var(--space-s) var(--space-l); align-items: center;
+  padding: var(--space-s) var(--space-l); background: var(--chrome); border-bottom: 1px solid var(--border); }
+.doc-bar h1 { font-size: 15px; font-weight: 600; }
+.doc-bar nav { display: flex; gap: var(--space-m); flex: 1; flex-wrap: wrap; }
+.viewport { container: vp / inline-size; margin: 0 auto; padding: var(--space-xl) var(--space-l) 96px; max-width: 1472px; transition: max-width var(--slow); }
+:root[data-width="compact"] .viewport { max-width: 512px; }
+.doc-section { margin-bottom: 48px; }
+.doc-section > h2 { font-size: 22px; font-weight: 600; margin-bottom: var(--space-xs); }
+.doc-section > p { color: var(--muted); max-width: 72ch; margin-bottom: var(--space-l); }
+.spec { display: grid; grid-template-columns: 200px 1fr; gap: var(--space-m) var(--space-l); padding: var(--space-l) 0; border-top: 1px solid var(--border); align-items: start; }
+.spec > h3 { font-size: 14px; font-weight: 600; }
+.spec > h3 small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); margin-top: var(--space-xs); }
+.states { display: flex; flex-wrap: wrap; gap: var(--space-l); align-items: flex-end; }
+.state { display: flex; flex-direction: column; gap: var(--space-xs); align-items: flex-start; }
+.state > span:last-child { font-size: 11px; color: var(--muted); }
+@container vp (max-width: 799px) { .spec { grid-template-columns: 1fr; } }
+
+/* Token swatches */
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--space-s); }
+.swatch { border: 1px solid var(--border); border-radius: var(--radius-m); overflow: hidden; background: var(--surface); }
+.swatch i { display: block; height: 40px; border-bottom: 1px solid var(--border); }
+.swatch b { display: block; padding: var(--space-xs) var(--space-s) 0; font: 500 12px var(--font-mono); }
+.swatch span { display: block; padding: 0 var(--space-s) var(--space-xs); font: 11px var(--font-mono); color: var(--muted); }
+.scale { display: flex; flex-wrap: wrap; gap: var(--space-l); align-items: flex-end; }
+.scale div { display: flex; flex-direction: column; gap: var(--space-xs); align-items: center; font: 11px var(--font-mono); color: var(--muted); }
+.scale i { display: block; background: var(--accent); }
+.type-row { display: flex; gap: var(--space-l); align-items: baseline; padding: var(--space-xs) 0; }
+.type-row code { width: 170px; flex: none; font: 11px var(--font-mono); color: var(--muted); }
+
+/* ===== Shared components ===== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-s); height: var(--size-m); min-width: var(--size-m); padding: 0 var(--space-m);
+  border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--raised); color: var(--text); font: 500 13px var(--font-sans); cursor: pointer; white-space: nowrap;
+  transition: background var(--fast), border-color var(--fast); }
+.btn:hover, .btn.is-hover { background: var(--raised-hover); }
+.btn:active, .btn.is-pressed, .btn[aria-pressed="true"] { background: var(--pressed); }
+.btn[aria-pressed="true"] { background: var(--accent-surface); border-color: var(--accent-border); }
+.btn:disabled, .btn.is-disabled { color: var(--disabled); background: transparent; border-style: dashed; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn.primary:hover, .btn.primary.is-hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.primary:disabled { background: transparent; border-color: var(--border); color: var(--disabled); }
+.btn.quiet { background: transparent; border-color: transparent; }
+.btn.quiet:hover, .btn.quiet.is-hover { background: var(--raised); }
+.btn.danger { color: var(--danger); }
+.btn.danger.solid { background: var(--danger); border-color: var(--danger); color: var(--on-accent); font-weight: 600; }
+:root[data-theme="light"] .btn.danger.solid { color: #fff; }
+.btn.s { height: var(--size-s); min-width: var(--size-s); padding: 0 var(--space-s); font-size: 12px; }
+.btn.l { height: var(--size-l); padding: 0 var(--space-xl); font-size: 14px; }
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 800ms linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { border-right-color: currentColor; border-style: dotted; } }
+.kbd { display: inline-block; min-width: 18px; padding: 0 var(--space-xs); border: 1px solid var(--border-control); border-radius: var(--radius-s); font: 500 11px/16px var(--font-mono); color: var(--muted); text-align: center; }
+
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-m); overflow: hidden; background: var(--raised); }
+.seg button { height: 30px; padding: 0 var(--space-m); border: 0; border-right: 1px solid var(--border); background: transparent; color: var(--muted); font: 500 13px var(--font-sans); cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button:hover { color: var(--text); background: var(--raised-hover); }
+.seg button[aria-pressed="true"] { background: var(--accent-surface); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.seg button:focus-visible { outline-offset: -2px; }
+.seg.fill { display: flex; } .seg.fill button { flex: 1; padding: 0 2px; font-size: 12px; white-space: nowrap; }
+
+.chip { display: inline-flex; align-items: center; gap: var(--space-xs); height: 28px; padding: 0 var(--space-m); border: 1px solid var(--border); border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 500 12px var(--font-sans); cursor: pointer; }
+.chip:hover, .chip.is-hover { background: var(--raised); color: var(--text); }
+.chip[aria-pressed="true"] { background: var(--accent-surface); border-color: var(--accent-border); color: var(--text); }
+.chip:disabled { color: var(--disabled); border-style: dashed; cursor: not-allowed; }
+
+.check { display: inline-flex; align-items: center; gap: var(--space-s); min-height: var(--size-s); cursor: pointer; }
+.check input { appearance: none; width: 16px; height: 16px; margin: 0; flex: none; border: 1.5px solid var(--border-control); border-radius: var(--radius-s); background: var(--inset); display: grid; place-content: center; cursor: pointer; }
+.check input[type="radio"] { border-radius: 50%; }
+.check input:checked { background: var(--accent); border-color: var(--accent); }
+.check input[type="checkbox"]:checked::after { content: ""; width: 8px; height: 4px; border: solid var(--on-accent); border-width: 0 0 2px 2px; transform: rotate(-45deg) translate(1px, -1px); }
+.check input[type="radio"]:checked::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--on-accent); }
+.check input:indeterminate { background: var(--accent); border-color: var(--accent); }
+.check input:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--on-accent); }
+.check input:disabled { border-color: var(--disabled); border-style: dashed; cursor: not-allowed; }
+.check input:disabled + span { color: var(--disabled); }
+
+.field { display: flex; flex-direction: column; gap: var(--space-xs); min-width: 180px; }
+.field > label { font-size: 12px; color: var(--muted); }
+.input { height: var(--size-m); padding: 0 var(--space-s); border: 1px solid var(--border-control); border-radius: var(--radius-m); background: var(--inset); color: var(--text); font: 13px var(--font-sans); width: 100%; }
+.input.mono { font: 12px var(--font-mono); }
+.input::placeholder { color: var(--muted); }
+.input:hover, .input.is-hover { border-color: var(--text); }
+.input:focus-visible, .input.is-focus { outline: 2px solid var(--focus); outline-offset: 0; border-color: var(--focus); }
+.input:disabled { border-style: dashed; border-color: var(--disabled); color: var(--disabled); }
+.input[aria-invalid="true"] { border-color: var(--danger); }
+.field .msg { font-size: 12px; color: var(--muted); min-height: 17px; }
+.field .msg.err { color: var(--danger); }
+.search { position: relative; display: flex; align-items: center; }
+.search .input { padding-right: 52px; }
+.search .kbd { position: absolute; right: var(--space-s); }
+input[type="range"] { accent-color: var(--accent); width: 140px; height: var(--size-s); margin: 0; }
+
+.tabs { display: flex; gap: var(--space-l); border-bottom: 1px solid var(--border); }
+.tabs button { height: 36px; padding: 0 var(--space-xs); border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: var(--muted); font: 500 14px var(--font-sans); cursor: pointer; }
+.tabs button:hover { color: var(--text); }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tabs button:disabled { color: var(--disabled); cursor: not-allowed; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); padding: var(--space-l); display: flex; flex-direction: column; gap: var(--space-s); }
+.card .kv { display: flex; justify-content: space-between; gap: var(--space-m); }
+.card .kv span:first-child { color: var(--muted); }
+
+.row { display: flex; align-items: center; gap: var(--space-s); min-height: var(--size-m); padding: 0 var(--space-s); border-radius: var(--radius-m); border: 1px solid transparent; background: transparent; color: var(--text); font: 13px var(--font-sans); width: 100%; text-align: left; cursor: pointer; }
+.row:hover, .row.is-hover { background: var(--raised); }
+.row[aria-current="true"], .row.is-selected { background: var(--accent-surface); border-color: var(--accent-border); }
+.row:disabled, .row.is-disabled { color: var(--disabled); cursor: not-allowed; }
+.row .end { margin-left: auto; color: var(--muted); font: 12px var(--font-mono); }
+
+.badge { display: inline-flex; align-items: center; height: 18px; padding: 0 var(--space-xs); border-radius: var(--radius-s); background: var(--raised); color: var(--text); font: 500 11px var(--font-mono); }
+.badge.good { background: var(--good-surface); color: var(--good); }
+.badge.warn { background: var(--warning-surface); color: var(--warning); }
+.badge.bad { background: var(--danger-surface); color: var(--danger); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
+.dot.warn { background: var(--warning); } .dot.off { background: transparent; border: 1.5px solid var(--disabled); }
+
+.bar { height: 6px; border-radius: 3px; background: var(--pressed); overflow: hidden; min-width: 120px; }
+.bar > i { display: block; height: 100%; width: 40%; border-radius: 3px; background: var(--accent); transition: width var(--slow); }
+.bar.l { height: 10px; border-radius: 5px; } .bar.l > i { border-radius: 5px; }
+.bar.done > i { background: var(--good); width: 100%; }
+.bar.paused > i { background: var(--muted); }
+.bar.failed > i { background: var(--danger); }
+.bar.busy > i { width: 30%; animation: slide 1.4s ease-in-out infinite alternate; }
+@keyframes slide { from { margin-left: 0; } to { margin-left: 70%; } }
+@media (prefers-reduced-motion: reduce) { .bar.busy > i { width: 100%; opacity: .45; margin: 0; } }
+
+.banner { display: flex; gap: var(--space-m); align-items: flex-start; padding: var(--space-m) var(--space-l); border: 1px solid var(--accent-border); border-radius: var(--radius-l); background: var(--accent-surface); }
+.banner .glyph { font-weight: 600; width: 16px; text-align: center; flex: none; color: var(--accent); }
+.banner h4 { font-size: 13px; font-weight: 600; }
+.banner p { color: var(--muted); font-size: 12px; }
+.banner .actions { margin-left: auto; display: flex; gap: var(--space-s); flex-wrap: wrap; }
+.banner.good { background: var(--good-surface); border-color: var(--good-border); } .banner.good .glyph { color: var(--good); }
+.banner.warn { background: var(--warning-surface); border-color: var(--warning-border); } .banner.warn .glyph { color: var(--warning); }
+.banner.bad { background: var(--danger-surface); border-color: var(--danger-border); } .banner.bad .glyph { color: var(--danger); }
+@container vp (max-width: 799px) { .banner { flex-wrap: wrap; } .banner .actions { margin-left: 28px; width: 100%; } }
+
+.toast { display: inline-flex; align-items: center; gap: var(--space-m); padding: var(--space-s) var(--space-s) var(--space-s) var(--space-l); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--raised); box-shadow: var(--shadow); }
+#toast-live { position: fixed; left: 50%; bottom: var(--space-xl); transform: translateX(-50%); z-index: 40; }
+.popover { width: 260px; padding: var(--space-xs); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--raised); box-shadow: var(--shadow); }
+.popover .row:hover { background: var(--raised-hover); }
+.tooltip { display: inline-block; padding: var(--space-xs) var(--space-s); border-radius: var(--radius-s); background: var(--text); color: var(--background); font-size: 12px; }
+dialog, .dialog { width: min(440px, calc(100vw - 32px)); padding: var(--space-xl); border: 1px solid var(--border); border-radius: var(--radius-l); background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+dialog::backdrop { background: var(--scrim); }
+.dialog h4, dialog h4 { font-size: 15px; font-weight: 600; margin-bottom: var(--space-s); }
+.dialog p, dialog p { color: var(--muted); margin-bottom: var(--space-l); }
+.dialog .actions, dialog .actions { display: flex; justify-content: flex-end; gap: var(--space-s); }
+
+.pane-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-s); width: 240px; min-height: 150px; padding: var(--space-l); border: 1px dashed var(--border); border-radius: var(--radius-l); text-align: center; }
+.pane-state h4 { font-size: 14px; font-weight: 600; }
+.pane-state p { color: var(--muted); font-size: 12px; }
+.skel { background: var(--raised); border-radius: var(--radius-s); animation: pulse 1.2s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }
+
+/* Thumbnail tile */
+.tile { position: relative; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-xs); border: 2px solid transparent; border-radius: var(--radius-m); background: var(--surface); color: var(--text); font: 12px var(--font-sans); text-align: left; cursor: pointer; min-width: 0; }
+.tile:hover, .tile.is-hover { background: var(--raised); }
+.tile[aria-pressed="true"], .tile.is-selected { border-color: var(--accent); background: var(--accent-surface); }
+.tile .img { position: relative; aspect-ratio: 3 / 2; border-radius: var(--radius-s); overflow: hidden; background: var(--raised); }
+.tile .meta { display: flex; justify-content: space-between; gap: var(--space-xs); font: 11px var(--font-mono); color: var(--muted); }
+.tile .meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile .tick { position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; border-radius: var(--radius-s); border: 1.5px solid rgba(255,255,255,.85); background: rgba(0,0,0,.35); display: grid; place-content: center; color: #0B1220; font-size: 12px; font-weight: 700; }
+.tile[aria-pressed="true"] .tick, .tile.is-selected .tick { background: #5B9DFF; border-color: #5B9DFF; }
+.tile[aria-pressed="true"] .tick::after, .tile.is-selected .tick::after { content: "✓"; }
+.tile .tag { position: absolute; bottom: 4px; right: 4px; padding: 0 4px; border-radius: var(--radius-s); background: rgba(0,0,0,.65); color: #E8E6E3; font: 500 11px/16px var(--font-mono); }
+.tile .tag.left { right: auto; left: 4px; }
+.tile.is-imported .img, .tile.is-rejected .img { opacity: .4; }
+.tile.is-rejected .img::after { content: "✕"; position: absolute; inset: 0; display: grid; place-content: center; color: #fff; font-size: 22px; }
+.tile.is-error .img { display: grid; place-content: center; color: var(--danger); background: var(--danger-surface); font-size: 11px; }
+.t1, .tile .img.t1 { background: linear-gradient(180deg, #86a8c9 0 48%, #4e6b4a 48% 100%); }
+.t2, .tile .img.t2 { background: linear-gradient(180deg, #d9a56b 0 40%, #6b5140 40% 100%); }
+.t3, .tile .img.t3 { background: linear-gradient(180deg, #9fb7c9 0 60%, #7d8b93 60% 100%); }
+.t4, .tile .img.t4 { background: linear-gradient(160deg, #36506b, #c98f6b); }
+.t5, .tile .img.t5 { background: linear-gradient(180deg, #c7d3dc 0 35%, #8a9a6b 35% 100%); }
+.t6, .tile .img.t6 { background: linear-gradient(200deg, #e0b48a, #4f5d75); }
+
+.stars { display: inline-flex; }
+.stars button { width: var(--size-s); height: var(--size-s); border: 0; background: transparent; color: var(--disabled); font-size: 16px; line-height: 1; cursor: pointer; padding: 0; border-radius: var(--radius-s); }
+.stars button.on { color: var(--rating); }
+.stars button:hover { background: var(--raised); }
+.labels { display: inline-flex; gap: var(--space-xs); align-items: center; }
+.labels button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--surface); cursor: pointer; padding: 0; font: 600 11px var(--font-mono); color: #0B1220; }
+.labels button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
+.pick { display: inline-flex; gap: var(--space-s); }
+.pick .btn[aria-pressed="true"].keep { background: var(--good-surface); border-color: var(--good-border); color: var(--good); }
+.pick .btn[aria-pressed="true"].reject { background: var(--danger-surface); border-color: var(--danger-border); color: var(--danger); }
+
+/* ===== Screens ===== */
+.screen-title { display: flex; align-items: baseline; gap: var(--space-m); margin: var(--space-xl) 0 var(--space-s); }
+.screen-title h3 { font-size: 15px; font-weight: 600; }
+.app { container: app / inline-size; display: grid; grid-template-rows: auto 1fr auto; height: 760px; border: 1px solid var(--border); border-radius: var(--radius-l); overflow: hidden; background: var(--background); }
+.app-bar { display: flex; align-items: center; gap: var(--space-l); height: 52px; padding: 0 var(--space-l); background: var(--chrome); border-bottom: 1px solid var(--border); min-width: 0; }
+.app-bar .name { font-size: 15px; font-weight: 600; }
+.app-bar .modules { display: flex; gap: var(--space-xs); }
+.app-bar .modules .btn[aria-current="page"] { background: var(--accent-surface); border-color: var(--accent-border); }
+.app-bar .grow { flex: 1; min-width: 0; }
+.app-body { display: grid; grid-template-columns: 264px minmax(0, 1fr) 320px; min-height: 0; }
+.side { background: var(--chrome); padding: var(--space-l); display: flex; flex-direction: column; gap: var(--space-m); overflow: auto; min-height: 0; }
+.side.left { border-right: 1px solid var(--border); } .side.right { border-left: 1px solid var(--border); }
+.center { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s); padding: var(--space-s) var(--space-l); border-bottom: 1px solid var(--border); min-height: 52px; }
+.toolbar .grow { flex: 1; }
+.scroll { overflow: auto; padding: var(--space-l); display: flex; flex-direction: column; gap: var(--space-xl); min-height: 0; flex: 1; }
+.group-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s) var(--space-m); margin-bottom: var(--space-s); }
+.group-head h4 { font-size: 14px; font-weight: 600; }
+.group-head .jobcode { margin-left: auto; display: flex; align-items: center; gap: var(--space-s); }
+.group-head .jobcode .input { width: 150px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--space-s); }
+.action-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-s) var(--space-l); min-height: 64px; padding: var(--space-m) var(--space-l); background: var(--chrome); border-top: 1px solid var(--border); }
+.action-bar .grow { flex: 1; min-width: 160px; }
+.status-bar { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-l); align-items: center; min-height: 34px; padding: var(--space-xs) var(--space-l); background: var(--chrome); border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+.only-compact, .only-medium-down { display: none; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: var(--space-l); align-items: end; }
+.stats .n { font: 600 22px var(--font-sans); font-variant-numeric: tabular-nums; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-l); }
+.log { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: var(--space-xs) var(--space-m); font: 12px var(--font-mono); }
+.log .w { color: var(--warning); }
+.preview { aspect-ratio: 3 / 2; border-radius: var(--radius-s); }
+@container app (max-width: 1199px) {
+  .app-body { grid-template-columns: 220px minmax(0, 1fr); }
+  .side.right { display: none; }
+  .only-medium-down { display: inline-flex; }
+}
+@container app (max-width: 799px) {
+  .app { height: auto; }
+  .app-body { grid-template-columns: minmax(0, 1fr); }
+  .side.left { display: none; }
+  .only-compact { display: flex; }
+  .hide-compact { display: none !important; }
+  .app-bar { gap: var(--space-s); padding: 0 var(--space-m); }
+  .scroll { overflow: visible; padding: var(--space-m); }
+  .toolbar { padding: var(--space-s) var(--space-m); }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .group-head .jobcode { margin-left: 0; width: 100%; } .group-head .jobcode .input { flex: 1; width: auto; }
+  .action-bar { position: sticky; bottom: 0; padding: var(--space-m); }
+  .action-bar .btn.l { flex: 1; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats .acts { grid-column: 1 / -1; display: flex; gap: var(--space-s); } .stats .acts .btn { flex: 1; }
+  .three { grid-template-columns: minmax(0, 1fr); }
+}
+.compact-source { padding: var(--space-s) var(--space-m); gap: var(--space-s); border-bottom: 1px solid var(--border); background: var(--chrome); align-items: center; }
+.compact-source select.input { flex: 1; }
+</style>
+</head>
+<body>
+<header class="doc-bar">
+  <h1>Framehive design concept</h1>
+  <nav aria-label="Sections"><a href="#tokens">Tokens</a><a href="#components">Components</a><a href="#screens">Screens</a></nav>
+  <div class="seg" role="group" aria-label="Theme">
+    <button data-set="theme" data-value="dark" aria-pressed="true">Dark</button><button data-set="theme" data-value="light" aria-pressed="false">Light</button>
+  </div>
+  <div class="seg" role="group" aria-label="Window width">
+    <button data-set="width" data-value="compact" aria-pressed="false">Compact 480</button><button data-set="width" data-value="wide" aria-pressed="true">Wide 1440</button>
+  </div>
+</header>
+
+<div class="viewport">
+
+<section class="doc-section" id="tokens">
+  <h2>Tokens</h2>
+  <p>Every value a view may use. The names are the properties of the Slint <code>Theme</code> global; the binding text is <code>docs/dev/design-concept.md</code> §3. Switch the theme to see both values.</p>
+  <div class="spec"><h3>Colour<small>Surfaces, text, accent, status</small></h3><div class="swatches" id="swatches"></div></div>
+  <div class="spec"><h3>Spacing<small>4 px base</small></h3><div class="scale" id="spacing"></div></div>
+  <div class="spec"><h3>Radius</h3><div class="scale" id="radius"></div></div>
+  <div class="spec"><h3>Control size</h3><div class="scale" id="sizes"></div></div>
+  <div class="spec"><h3>Type<small>IBM Plex Sans and Mono</small></h3><div>
+    <div class="type-row"><code>stat 22/600</code><span style="font-size:22px;font-weight:600">16 / 42</span></div>
+    <div class="type-row"><code>title 15/600</code><span style="font-size:15px;font-weight:600">Import running</span></div>
+    <div class="type-row"><code>heading 14/600</code><span style="font-size:14px;font-weight:600">Sat, 2026-10-12</span></div>
+    <div class="type-row"><code>body 13/400</code><span>18 files from Fujifilm X-T5</span></div>
+    <div class="type-row"><code>small 12/400</code><span style="font-size:12px" class="muted">Written as an XMP sidecar</span></div>
+    <div class="type-row"><code>label 11/600 caps</code><span class="lbl">Destination</span></div>
+    <div class="type-row"><code>mono 12/400</code><span class="mono">2026/10-12_Dolomiten/20261012-0831_Dolomiten_0455.RAF</span></div>
+  </div></div>
+  <div class="spec"><h3>Elevation<small>Borders separate; only floating layers cast a shadow</small></h3><div class="states">
+    <div class="state"><div class="card" style="width:150px">Level 0: card</div><span>border only</span></div>
+    <div class="state"><div class="popover" style="width:150px;padding:12px">Level 1: popover, toast</div><span>shadow</span></div>
+    <div class="state"><div class="dialog" style="width:170px;padding:12px">Level 2: dialog</div><span>shadow + scrim</span></div>
+  </div></div>
+</section>
+
+<section class="doc-section" id="components">
+  <h2>Components</h2>
+  <p>Every shared component with its states. A view composes these and never draws a look-alike. States shown side by side are forced; real controls react to pointer and keyboard.</p>
+
+  <div class="spec"><h3>Button<small>default, primary, quiet, danger; sizes S 24, M 32, L 40</small></h3><div>
+    <div class="states">
+      <div class="state"><button class="btn">Select all</button><span>default</span></div>
+      <div class="state"><button class="btn is-hover">Select all</button><span>hover</span></div>
+      <div class="state"><button class="btn is-focus">Select all</button><span>focus</span></div>
+      <div class="state"><button class="btn is-pressed">Select all</button><span>active</span></div>
+      <div class="state"><button class="btn" disabled>Select all</button><span>disabled</span></div>
+      <div class="state"><button class="btn" aria-busy="true"><span class="spinner"></span>Ejecting…</button><span>loading</span></div>
+      <div class="state"><button class="btn" aria-pressed="true">New</button><span>toggle on</span></div>
+    </div>
+    <div class="states" style="margin-top:16px">
+      <div class="state"><button class="btn primary">Import</button><span>primary</span></div>
+      <div class="state"><button class="btn primary is-hover">Import</button><span>hover</span></div>
+      <div class="state"><button class="btn primary" disabled>Import</button><span>disabled</span></div>
+      <div class="state"><button class="btn quiet">Log</button><span>quiet</span></div>
+      <div class="state"><button class="btn danger">Cancel</button><span>danger</span></div>
+      <div class="state"><button class="btn danger solid">Remove 214 RAWs</button><span>danger, confirm only</span></div>
+      <div class="state"><button class="btn s">+ Folder</button><span>S</span></div>
+      <div class="state"><button class="btn primary l">Import</button><span>L, one per screen</span></div>
+      <div class="state"><button class="btn" aria-label="Settings">⚙</button><span>icon, named</span></div>
+    </div>
+  </div></div>
+
+  <div class="spec"><h3>Segmented control<small>one of a few, all visible</small></h3><div class="states">
+    <div class="state"><div class="seg" role="group" aria-label="Listed files"><button aria-pressed="true">New</button><button aria-pressed="false">All</button></div><span>default</span></div>
+    <div class="state"><div class="seg" role="group" aria-label="Timeline gap"><button aria-pressed="false">15 min</button><button aria-pressed="false">30 min</button><button aria-pressed="false">1 h</button><button aria-pressed="true">2 h</button><button aria-pressed="false">6 h</button><button aria-pressed="false">24 h</button></div><span>six options is the limit</span></div>
+  </div></div>
+
+  <div class="spec"><h3>Chip<small>filter toggle</small></h3><div class="states">
+    <div class="state"><button class="chip" aria-pressed="false">Pending</button><span>off</span></div>
+    <div class="state"><button class="chip is-hover" aria-pressed="false">Pending</button><span>hover</span></div>
+    <div class="state"><button class="chip" aria-pressed="true">✓ Keep</button><span>on</span></div>
+    <div class="state"><button class="chip is-focus" aria-pressed="false">★★★+</button><span>focus</span></div>
+    <div class="state"><button class="chip" disabled>Lens ▾</button><span>disabled</span></div>
+  </div></div>
+
+  <div class="spec"><h3>Checkbox and radio</h3><div class="states">
+    <label class="check"><input type="checkbox"><span>Lowercase extensions</span></label>
+    <label class="check"><input type="checkbox" checked><span>Checked</span></label>
+    <label class="check"><input type="checkbox" id="indet"><span>Mixed</span></label>
+    <label class="check"><input type="checkbox" class="is-focus"><span>Focus</span></label>
+    <label class="check"><input type="checkbox" disabled><span>Disabled</span></label>
+    <label class="check"><input type="radio" name="r" checked><span>Append suffix _1, _2</span></label>
+    <label class="check"><input type="radio" name="r"><span>Skip if identical</span></label>
+  </div></div>
+
+  <div class="spec"><h3>Text field, search, select, slider<small>label above, message below in a reserved line</small></h3><div class="states" style="align-items:flex-start">
+    <div class="field"><label for="f1">Job code</label><input id="f1" class="input" value="Dolomiten"><span class="msg">Used in folder and file names</span></div>
+    <div class="field"><label for="f2">Focus</label><input id="f2" class="input is-focus" value="Dolomiten"><span class="msg"></span></div>
+    <div class="field"><label for="f3">Error</label><input id="f3" class="input" value="Dolo/miten" aria-invalid="true" aria-describedby="f3m"><span class="msg err" id="f3m">A job code cannot contain “/”.</span></div>
+    <div class="field"><label for="f4">Disabled</label><input id="f4" class="input" value="Vacation" disabled><span class="msg"></span></div>
+    <div class="field"><label for="f5">Search</label><div class="search"><input id="f5" class="input" placeholder="Name, camera, ISO"><span class="kbd">Ctrl K</span></div><span class="msg"></span></div>
+    <div class="field"><label for="f6">Sequence</label><select id="f6" class="input"><option>per job code</option><option>per destination folder</option></select><span class="msg"></span></div>
+    <div class="field"><label for="f7">Thumbnail size</label><input id="f7" type="range" min="1" max="5" value="3"><span class="msg"></span></div>
+  </div></div>
+
+  <div class="spec"><h3>Tabs<small>peer views of one object</small></h3><div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true">Filename · Photos</button><button role="tab" aria-selected="false">Filename · Videos</button><button role="tab" aria-selected="false">Subfolder</button><button role="tab" aria-selected="false" disabled>Disabled</button>
+  </div></div>
+
+  <div class="spec"><h3>Card and list row</h3><div class="states" style="align-items:flex-start">
+    <div class="card" style="width:260px"><span class="lbl">Destination</span><div class="kv"><span>Photos</span><span class="mono">~/Pictures/Archive</span></div><div class="kv"><span>Free space</span><span class="mono">1.2 TB</span></div></div>
+    <div style="width:240px;display:flex;flex-direction:column;gap:4px">
+      <button class="row">2026-10-12 <span class="end">214</span></button>
+      <button class="row is-hover">Hover <span class="end">62</span></button>
+      <button class="row is-focus">Focus <span class="end">18</span></button>
+      <button class="row is-selected" aria-current="true">Selected <span class="end">42</span></button>
+      <button class="row" disabled><span class="dot off"></span>Samsung T7 <span class="end">offline</span></button>
+    </div>
+  </div></div>
+
+  <div class="spec"><h3>Thumbnail tile<small>selection is a border and a check, never colour alone</small></h3><div class="states" id="tile-states"></div></div>
+
+  <div class="spec"><h3>Pick state, rating, colour label<small>toggle again to clear</small></h3><div class="states">
+    <div class="state"><div class="pick"><button class="btn keep" aria-pressed="true">✓ Keep <span class="kbd">P</span></button><button class="btn reject" aria-pressed="false">✕ Reject <span class="kbd">X</span></button></div><span>keep on</span></div>
+    <div class="state"><div class="pick"><button class="btn keep" aria-pressed="false">✓ Keep</button><button class="btn reject" aria-pressed="true">✕ Reject</button></div><span>reject on</span></div>
+    <div class="state"><div class="stars" role="group" aria-label="Rating"><button class="on" aria-label="1 star">★</button><button class="on" aria-label="2 stars">★</button><button class="on" aria-label="3 stars">★</button><button aria-label="4 stars">★</button><button aria-label="5 stars">★</button></div><span>3 stars</span></div>
+    <div class="state"><div class="labels" role="group" aria-label="Color label"><button style="background:var(--label-red)" aria-label="Color label 6, red" aria-pressed="false">6</button><button style="background:var(--label-orange)" aria-label="Color label 7, orange" aria-pressed="true">7</button><button style="background:var(--label-green)" aria-label="Color label 8, green" aria-pressed="false">8</button><button style="background:var(--label-blue)" aria-label="Color label 9, blue" aria-pressed="false">9</button></div><span>number carries the meaning</span></div>
+  </div></div>
+
+  <div class="spec"><h3>Badge, status dot, key cap</h3><div class="states">
+    <span class="badge">RAF+JPG</span><span class="badge good">verified</span><span class="badge warn">catch up</span><span class="badge bad">failed</span>
+    <span style="display:inline-flex;gap:8px;align-items:center"><span class="dot"></span>connected</span>
+    <span style="display:inline-flex;gap:8px;align-items:center"><span class="dot warn"></span>scanning</span>
+    <span style="display:inline-flex;gap:8px;align-items:center"><span class="dot off"></span>offline</span>
+    <span><span class="kbd">Space</span> Loupe</span>
+  </div></div>
+
+  <div class="spec"><h3>Progress<small>a number next to every bar</small></h3><div class="states">
+    <div class="state"><div class="bar"><i></i></div><span>running, 40%</span></div>
+    <div class="state"><div class="bar busy"><i></i></div><span>unknown length</span></div>
+    <div class="state"><div class="bar paused"><i></i></div><span>paused</span></div>
+    <div class="state"><div class="bar done"><i></i></div><span>done</span></div>
+    <div class="state"><div class="bar failed"><i></i></div><span>failed</span></div>
+    <div class="state"><div class="bar l"><i></i></div><span>L, one per screen</span></div>
+    <div class="state"><span class="spinner"></span><span>spinner, under 2 s work</span></div>
+  </div></div>
+
+  <div class="spec"><h3>Banner<small>stays until the condition ends</small></h3><div style="display:flex;flex-direction:column;gap:8px">
+    <div class="banner"><span class="glyph">i</span><div><h4>Import running</h4><p>Verified assets appear here at once and can be rated.</p></div></div>
+    <div class="banner good"><span class="glyph">✓</span><div><h4>Fujifilm X-T5 can be formatted</h4><p>42 of 42 files have 2 verified copies.</p></div><div class="actions"><button class="btn">Eject</button></div></div>
+    <div class="banner warn"><span class="glyph">!</span><div><h4>1 backup destination is missing</h4><p>Samsung T7 is not connected. The import catches up when it returns.</p></div></div>
+    <div class="banner bad"><span class="glyph">✕</span><div><h4>3 files failed: the disk is full</h4><p class="mono">~/Pictures/Archive/2026/10-12_Dolomiten</p></div><div class="actions"><button class="btn">Choose destination</button><button class="btn quiet">Log</button></div></div>
+  </div></div>
+
+  <div class="spec"><h3>Toast, popover, tooltip, dialog<small>try the live ones</small></h3><div class="states" style="align-items:flex-start">
+    <div class="state"><div class="toast" role="status">18 assets rejected <button class="btn s">Undo</button></div><span>toast, 8 s, with Undo</span></div>
+    <div class="state"><div class="popover"><button class="row">Fujifilm X-T5 <span class="end">38%</span></button><button class="row is-hover">Pixel 9 <span class="end">waiting</span></button></div><span>popover / menu</span></div>
+    <div class="state"><span class="tooltip">Already imported to ~/Pictures/Archive</span><span>tooltip, never the only source</span></div>
+    <div class="state"><div class="dialog" style="width:300px"><h4>Remove 214 RAW files?</h4><p>12.8 GB move to the trash. The JPEGs of these assets stay.</p><div class="actions"><button class="btn">Keep files</button><button class="btn danger solid">Remove 214 RAWs</button></div></div><span>confirm dialog</span></div>
+    <div class="state"><button class="btn" id="demo-toast">Show toast</button><span>live</span></div>
+    <div class="state"><button class="btn" id="demo-dialog">Open dialog</button><span>live, Esc closes</span></div>
+  </div></div>
+
+  <div class="spec"><h3>Pane states<small>every pane that loads data has all three</small></h3><div class="states" style="align-items:stretch">
+    <div class="pane-state"><h4>No source connected</h4><p>Connect a camera or a card, or add a folder.</p><button class="btn">+ Folder</button></div>
+    <div class="pane-state" aria-busy="true"><div class="skel" style="width:160px;height:14px"></div><div class="skel" style="width:200px;height:60px"></div><p>Reading Fujifilm X-T5…</p></div>
+    <div class="pane-state" style="border-color:var(--danger-border)"><h4>Fujifilm X-T5 cannot be read</h4><p>The camera does not answer. Unlock it, then try again.</p><button class="btn">Try again</button></div>
+  </div></div>
+</section>
+
+<section class="doc-section" id="screens">
+  <h2>Screens</h2>
+  <p>Three key screens rebuilt in the concept. They reflow by the width of the window: wide from 1200, medium from 800, compact from 480. Use the width toggle, or resize the browser.</p>
+
+  <div class="screen-title"><h3>1 · Import overview</h3><span class="muted">select files, name the jobs, start</span></div>
+  <div class="app" id="screen-import">
+    <div class="app-bar">
+      <span class="name">Framehive</span>
+      <div class="modules"><button class="btn quiet" aria-current="page">Import</button><button class="btn quiet">Library</button></div>
+      <span class="grow"></span>
+      <button class="btn hide-compact">Profile: Vacation ▾</button>
+      <button class="btn" aria-label="1 job running, 38 percent"><span class="spinner"></span><span class="num">38%</span></button>
+      <button class="btn quiet" aria-label="Settings">⚙</button>
+    </div>
+    <div class="app-body">
+      <aside class="side left" aria-label="Sources">
+        <span class="lbl">Sources</span>
+        <button class="row is-selected" aria-current="true" style="min-height:52px"><span class="dot"></span><span>Fujifilm X-T5<br><span class="muted" style="font-size:12px">38.4 GB new</span></span></button>
+        <button class="row" style="min-height:52px"><span class="dot"></span><span>Pixel 9<br><span class="muted" style="font-size:12px">Everything imported</span></span></button>
+        <button class="row" style="min-height:52px"><span class="dot warn"></span><span>SD card<br><span class="muted" style="font-size:12px">Scanning…</span></span></button>
+        <button class="btn s" style="align-self:flex-start">+ Folder</button>
+        <span class="lbl" style="margin-top:12px">Timeline gap</span>
+        <div class="seg fill" role="group" aria-label="Timeline gap" id="gap"></div>
+      </aside>
+      <div class="center">
+        <div class="only-compact compact-source"><label class="lbl" for="src">Source</label><select id="src" class="input"><option>Fujifilm X-T5 · 38.4 GB new</option><option>Pixel 9 · everything imported</option></select></div>
+        <div class="toolbar">
+          <div class="seg" role="group" aria-label="Listed files"><button aria-pressed="true">New</button><button aria-pressed="false">All</button></div>
+          <button class="btn hide-compact">Sort: capture time ▾</button>
+          <span class="grow"></span>
+          <button class="btn" id="sel-all">Select all</button><button class="btn" id="sel-none">Select none</button>
+          <button class="btn hide-compact">Loupe <span class="kbd">Space</span></button>
+          <button class="btn only-medium-down" aria-expanded="false">Plan ▾</button>
+        </div>
+        <div class="scroll" id="groups"></div>
+      </div>
+      <aside class="side right" aria-label="Import plan">
+        <div class="card"><span class="lbl">Destination</span><div class="kv"><span>Photos</span><span class="mono">~/Pictures/Archive</span></div><div class="kv"><span>Videos</span><span class="mono">~/Videos/Archive</span></div><div class="kv"><span>Free space</span><span class="mono">1.2 TB</span></div></div>
+        <div class="card"><span class="lbl">Naming</span><span class="mono" style="overflow-wrap:anywhere">2026/10-12_Dolomiten/<br>20261012-0831_Dolomiten_0455.RAF</span><button class="btn s" style="align-self:flex-start">Edit</button></div>
+        <div class="card"><span class="lbl">Backup destinations</span><div class="kv"><span><span class="dot" style="display:inline-block"></span> NAS</span><span class="mono">3.1 TB free</span></div><div class="kv"><span><span class="dot off" style="display:inline-block"></span> Samsung T7</span><span class="mono" style="color:var(--warning)">not connected</span></div></div>
+      </aside>
+    </div>
+    <div class="action-bar">
+      <div class="grow" aria-live="polite"><div id="sel-text" class="num"></div><div class="muted" style="font-size:12px" id="sel-hint">! 1 backup destination is missing</div></div>
+      <button class="btn hide-compact">Add to queue</button>
+      <button class="btn primary l" id="start">Import</button>
+    </div>
+  </div>
+
+  <div class="screen-title"><h3>2 · Import progress</h3><span class="muted">one job; the queue; when the source is safe</span></div>
+  <div class="app" id="screen-progress" style="height:auto">
+    <div class="app-bar">
+      <button class="btn quiet" aria-label="Back to Import">‹ Import</button>
+      <span class="name" id="p-title">Import running</span>
+      <span class="muted hide-compact">Profile Vacation · Job code Dolomiten</span>
+      <span class="grow"></span>
+      <button class="btn" id="p-step">Simulate next step</button>
+    </div>
+    <div class="scroll" style="overflow:visible;gap:16px">
+      <div class="card">
+        <div class="stats">
+          <div><span class="lbl">Progress</span><div class="n" id="p-pct">38%</div></div>
+          <div><span class="lbl">Files</span><div class="n" id="p-files">16 / 42</div></div>
+          <div><span class="lbl">Throughput</span><div class="n" id="p-rate">612 MB/s</div></div>
+          <div><span class="lbl">Time remaining</span><div class="n" id="p-left">0:42</div></div>
+          <div class="acts"><button class="btn" id="p-pause">Pause</button> <button class="btn danger" id="p-cancel">Cancel</button></div>
+        </div>
+        <div class="bar l" id="p-bar" role="progressbar" aria-label="Import progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38"><i style="width:38%"></i></div>
+        <p class="muted" style="font-size:12px">Each file is verified after writing. Cancel at any time: the import resumes on the next start.</p>
+      </div>
+      <div id="p-banner"></div>
+      <div class="three">
+        <div class="card"><span class="lbl">Source</span><strong>Fujifilm X-T5</strong><span class="mono muted" id="p-src">14.6 / 38.4 GB read</span></div>
+        <div class="card"><span class="lbl">Destination</span><strong class="mono">~/Pictures/Archive</strong><span class="mono muted" id="p-dst">16 verified</span></div>
+        <div class="card"><span class="lbl">Backup destinations</span><div class="kv"><span>NAS</span><span class="mono" id="p-nas">16 verified</span></div><div class="kv"><span>Samsung T7</span><span class="mono" style="color:var(--warning)">missing, catches up</span></div></div>
+      </div>
+      <div class="card"><span class="lbl">Queue</span>
+        <div class="kv"><span>Pixel 9 · Phone · 212 files</span><span class="mono muted">waiting for ~/Pictures/Archive, numbers 0455–0668 reserved</span></div>
+        <div class="kv"><span>SD card · Client job · 96 files</span><span class="mono muted">starts in parallel</span></div>
+      </div>
+      <div class="card"><span class="lbl">Activity · 1 warning</span>
+        <div class="log" role="log"><span class="muted">08:41:07</span><span>DSCF4417.RAF</span><span>writing</span><span class="muted">08:41:06</span><span>DSCF4416.RAF</span><span style="color:var(--good)">verified</span><span class="muted">08:41:02</span><span class="w">Samsung T7</span><span class="w">missing, catches up</span><span class="muted">08:40:58</span><span>DSCF4415.JPG</span><span class="muted">skipped, already imported</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="screen-title"><h3>3 · Library</h3><span class="muted">browse, cull, rate</span></div>
+  <div class="app" id="screen-library">
+    <div class="app-bar">
+      <span class="name">Framehive</span>
+      <div class="modules"><button class="btn quiet">Import</button><button class="btn quiet" aria-current="page">Library</button></div>
+      <div class="grow hide-compact"><div class="search" style="max-width:340px"><input class="input" aria-label="Search the library" placeholder="Tag, place, camera"><span class="kbd">Ctrl K</span></div></div>
+      <span class="grow only-compact"></span>
+      <button class="btn" aria-label="1 job running, 38 percent"><span class="spinner"></span><span class="num">38%</span></button>
+      <button class="btn quiet" aria-label="Settings">⚙</button>
+    </div>
+    <div class="app-body">
+      <aside class="side left" aria-label="Library navigation">
+        <span class="lbl">Storage locations</span>
+        <button class="row"><span class="dot"></span>Archive <span class="end">48,210</span></button>
+        <button class="row"><span class="dot"></span>NAS <span class="end">SMB</span></button>
+        <button class="row"><span class="dot off"></span>Samsung T7 <span class="end">offline</span></button>
+        <span class="lbl" style="margin-top:12px">Dates</span>
+        <button class="row">2026 <span class="end">3,104</span></button>
+        <button class="row" style="padding-left:20px">2026-10 <span class="end">412</span></button>
+        <button class="row is-selected" aria-current="true" style="padding-left:32px">2026-10-12 · Sat <span class="end">42</span></button>
+        <button class="row" style="padding-left:32px">2026-10-13 · Sun <span class="end">61</span></button>
+      </aside>
+      <div class="center">
+        <div class="toolbar">
+          <button class="btn only-compact" aria-label="Open navigation">☰ 2026-10-12</button>
+          <button class="chip" aria-pressed="true">All</button><button class="chip" aria-pressed="false">✓ Keep</button><button class="chip" aria-pressed="false">Pending</button><button class="chip" aria-pressed="false">✕ Rejected</button>
+          <button class="chip hide-compact" aria-pressed="false">★★★+</button><button class="chip hide-compact" aria-pressed="false">Camera ▾</button>
+          <span class="grow"></span><span class="num muted">42 assets</span><button class="btn only-medium-down" aria-expanded="false">Details ▾</button>
+        </div>
+        <div class="scroll" style="gap:12px">
+          <div class="banner"><span class="glyph">i</span><div><h4>Import running</h4><p>Verified assets appear here at once and can be rated.</p></div></div>
+          <div class="grid" id="lib-grid"></div>
+        </div>
+      </div>
+      <aside class="side right" aria-label="Details">
+        <div class="preview t1"></div>
+        <strong class="mono">20261012-0831_Dolomiten_0455.RAF</strong>
+        <div class="pick"><button class="btn keep" aria-pressed="true">✓ Keep <span class="kbd">P</span></button><button class="btn reject" aria-pressed="false">✕ Reject <span class="kbd">X</span></button></div>
+        <div class="stars" role="group" aria-label="Rating" id="lib-stars"></div>
+        <span class="lbl">Capture</span>
+        <div class="kv" style="display:flex;justify-content:space-between"><span class="muted">Capture time</span><span class="mono">2026-10-12 08:31:16</span></div>
+        <div class="kv" style="display:flex;justify-content:space-between"><span class="muted">Camera</span><span>Fujifilm X-T5</span></div>
+        <div class="kv" style="display:flex;justify-content:space-between"><span class="muted">Exposure</span><span class="mono">1/500 s · f/8 · ISO 100</span></div>
+        <span class="badge good" style="align-self:flex-start">XMP in sync</span>
+      </aside>
+    </div>
+    <div class="status-bar">
+      <span><span class="kbd">P</span> Keep</span><span><span class="kbd">X</span> Reject</span><span><span class="kbd">1</span>–<span class="kbd">5</span> Rating</span><span class="hide-compact"><span class="kbd">6</span>–<span class="kbd">9</span> Color label</span><span class="hide-compact"><span class="kbd">T</span> Tag</span><span><span class="kbd">Space</span> Loupe</span><span><span class="kbd">Ctrl Z</span> Undo</span>
+    </div>
+  </div>
+</section>
+</div>
+
+<div id="toast-live" aria-live="polite"></div>
+<dialog id="dlg" aria-labelledby="dlg-t"><h4 id="dlg-t">Remove 214 RAW files?</h4><p>12.8 GB move to the trash. The JPEGs of these assets stay.</p><div class="actions"><button class="btn" id="dlg-no" autofocus>Keep files</button><button class="btn danger solid" id="dlg-yes">Remove 214 RAWs</button></div></dialog>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var $ = function (s, el) { return (el || document).querySelector(s); };
+  var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  function el(tag, attrs, html) { var e = document.createElement(tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (html != null) e.innerHTML = html; return e; }
+
+  // Theme and width toggles; ?theme=light&width=compact presets them.
+  function set(kind, value) {
+    root.setAttribute('data-' + kind, value);
+    $$('[data-set="' + kind + '"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.value === value)); });
+    if (kind === 'theme') paintSwatches();
+  }
+  $$('[data-set]').forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.set, b.dataset.value); }); });
+
+  // Tokens
+  var colours = ['background', 'chrome', 'surface', 'raised', 'raised-hover', 'pressed', 'inset', 'border', 'border-control', 'text', 'muted', 'disabled',
+    'accent', 'on-accent', 'accent-surface', 'accent-border', 'link', 'good', 'good-surface', 'warning', 'warning-surface', 'danger', 'danger-surface',
+    'rating', 'focus', 'stage', 'stage-chrome', 'label-red', 'label-orange', 'label-green', 'label-blue'];
+  function paintSwatches() {
+    var box = $('#swatches'); box.innerHTML = '';
+    var cs = getComputedStyle(root);
+    colours.forEach(function (c) { box.appendChild(el('div', { 'class': 'swatch' }, '<i style="background:var(--' + c + ')"></i><b>' + c + '</b><span>' + cs.getPropertyValue('--' + c).trim() + '</span>')); });
+  }
+  [['space-xs', 4], ['space-s', 8], ['space-m', 12], ['space-l', 16], ['space-xl', 24], ['space-xxl', 32]].forEach(function (s) {
+    $('#spacing').appendChild(el('div', {}, '<i style="width:' + s[1] + 'px;height:' + s[1] + 'px"></i>' + s[0] + '<br>' + s[1]));
+  });
+  [['radius-s', 4], ['radius-m', 6], ['radius-l', 8], ['radius-pill', 999]].forEach(function (s) {
+    $('#radius').appendChild(el('div', {}, '<i style="width:56px;height:32px;border-radius:' + s[1] + 'px"></i>' + s[0] + '<br>' + (s[1] > 99 ? 'pill' : s[1])));
+  });
+  [['size-s', 24], ['size-m', 32], ['size-l', 40]].forEach(function (s) {
+    $('#sizes').appendChild(el('div', {}, '<i style="width:56px;height:' + s[1] + 'px;border-radius:6px"></i>' + s[0] + '<br>' + s[1]));
+  });
+  $('#indet').indeterminate = true;
+
+  // Tile states
+  function tile(o) {
+    var cls = 'tile' + (o.cls ? ' ' + o.cls : '');
+    var img = o.error ? '<div class="img">cannot read</div>' : o.loading ? '<div class="img skel"></div>'
+      : '<div class="img ' + o.t + '"><span class="tick"></span>' + (o.imported ? '<span class="tag left">imported</span>' : '') + (o.tag && !o.imported ? '<span class="tag">' + o.tag + '</span>' : '') + '</div>';
+    var b = el('button', { 'class': cls, 'aria-pressed': String(!!o.sel), 'aria-label': o.name + (o.imported ? ', imported' : '') }, img + '<div class="meta"><span>' + o.name + '</span><span>' + (o.time || '') + '</span></div>');
+    if (o.imported || o.error || o.loading) b.setAttribute('aria-disabled', 'true');
+    return b;
+  }
+  [['default', {}], ['hover', { cls: 'is-hover' }], ['focus', { cls: 'is-focus' }], ['selected', { sel: true }], ['imported', { cls: 'is-imported', imported: true }],
+    ['rejected', { cls: 'is-rejected' }], ['loading', { loading: true }], ['error', { cls: 'is-error', error: true }]].forEach(function (s, i) {
+    var o = s[1]; o.t = 't' + (i % 6 + 1); o.name = 'DSCF44' + (10 + i); o.time = '07:' + (12 + i); o.tag = i % 2 ? '' : 'RAF+JPG';
+    var st = el('div', { 'class': 'state' }); var t = tile(o); t.style.width = '132px'; st.appendChild(t); st.appendChild(el('span', {}, s[0])); $('#tile-states').appendChild(st);
+  });
+
+  // Import overview
+  var gaps = ['15 min', '30 min', '1 h', '2 h', '6 h', '24 h'];
+  gaps.forEach(function (g, i) { $('#gap').appendChild(el('button', { 'aria-pressed': String(i === 3) }, g)); });
+  $$('.seg').forEach(function (seg) {
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b || b.dataset.set) return;
+      $$('button', seg).forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    });
+  });
+  var groups = [
+    { day: 'Sat, 2026-10-12', range: '07:12–09:48', code: 'Dolomiten', n: 8, imported: 2 },
+    { day: 'Sat, 2026-10-12', range: '13:05–13:40', code: '', n: 5, imported: 0 }
+  ];
+  var total = 0;
+  groups.forEach(function (g, gi) {
+    var sec = el('section', { 'aria-label': g.day + ' ' + g.range });
+    sec.appendChild(el('div', { 'class': 'group-head' }, '<h4>' + g.day + '</h4><span class="num muted">' + g.range + ' · ' + g.n + ' files</span>' +
+      '<span class="jobcode"><label class="muted" for="jc' + gi + '">Job code</label><input class="input" id="jc' + gi + '" value="' + g.code + '" placeholder="None"></span>'));
+    var grid = el('div', { 'class': 'grid' });
+    for (var i = 0; i < g.n; i++) {
+      var imp = i < g.imported; if (!imp) total++;
+      var t = tile({ t: 't' + ((i + gi * 2) % 6 + 1), name: 'DSCF' + (4400 + gi * 20 + i), time: g.range.slice(0, 3) + (12 + i * 3), tag: i % 3 === 0 ? 'RAF+JPG' : '', imported: imp, cls: imp ? 'is-imported' : '', sel: !imp && i < 6 });
+      if (!imp) t.dataset.pick = '1';
+      grid.appendChild(t);
+    }
+    sec.appendChild(grid); $('#groups').appendChild(sec);
+  });
+  function refresh() {
+    var n = $$('#groups .tile[data-pick][aria-pressed="true"]').length;
+    $('#sel-text').textContent = n + ' of ' + total + ' selected · ' + (n * 0.9).toFixed(1) + ' GB';
+    $('#start').disabled = n === 0;
+    $('#sel-hint').textContent = n === 0 ? 'Select at least one file to import.' : '! 1 backup destination is missing';
+  }
+  $('#groups').addEventListener('click', function (e) {
+    var t = e.target.closest('.tile[data-pick]'); if (!t) return;
+    t.setAttribute('aria-pressed', String(t.getAttribute('aria-pressed') !== 'true')); refresh();
+  });
+  function all(v) { $$('#groups .tile[data-pick]').forEach(function (t) { t.setAttribute('aria-pressed', String(v)); }); refresh(); }
+  $('#sel-all').addEventListener('click', function () { all(true); });
+  $('#sel-none').addEventListener('click', function () { all(false); });
+  $('#start').addEventListener('click', function () { $('#screen-progress').scrollIntoView(); });
+  refresh();
+
+  // Progress simulation: running, paused, done.
+  var step = 0;
+  var banners = [
+    '<div class="banner warn"><span class="glyph">!</span><div><h4>Fujifilm X-T5 is not released yet</h4><p>26 files do not have 2 verified copies yet.</p></div></div>',
+    '<div class="banner"><span class="glyph">i</span><div><h4>Paused</h4><p>Nothing is lost. Resume continues with file 17.</p></div></div>',
+    '<div class="banner good"><span class="glyph">✓</span><div><h4>Fujifilm X-T5 can be formatted</h4><p>42 of 42 files have 2 verified copies (destination and NAS).</p></div><div class="actions"><button class="btn">Eject</button><button class="btn quiet">Log</button></div></div>'
+  ];
+  function progress() {
+    var s = step % 3, bar = $('#p-bar'), pct = s === 2 ? 100 : 38;
+    $('#p-banner').innerHTML = banners[s];
+    $('#p-title').textContent = ['Import running', 'Import paused', 'Import complete'][s];
+    $('#p-pct').textContent = pct + '%'; $('#p-files').textContent = s === 2 ? '42 / 42' : '16 / 42';
+    $('#p-rate').textContent = ['612 MB/s', '– MB/s', '604 MB/s'][s]; $('#p-left').textContent = ['0:42', '–:––', '0:00'][s];
+    bar.className = 'bar l' + ['', ' paused', ' done'][s]; bar.firstElementChild.style.width = pct + '%'; bar.setAttribute('aria-valuenow', pct);
+    $('#p-pause').textContent = s === 1 ? 'Resume' : 'Pause'; $('#p-pause').disabled = s === 2; $('#p-cancel').disabled = s === 2;
+    $('#p-src').textContent = s === 2 ? '38.4 / 38.4 GB read' : '14.6 / 38.4 GB read';
+    $('#p-dst').textContent = $('#p-nas').textContent = (s === 2 ? 42 : 16) + ' verified';
+  }
+  $('#p-step').addEventListener('click', function () { step++; progress(); });
+  $('#p-pause').addEventListener('click', function () { step = step % 3 === 1 ? 0 : 1; progress(); });
+  progress();
+
+  // Library
+  for (var i = 0; i < 12; i++) {
+    var t = tile({ t: 't' + (i % 6 + 1), name: '0' + (455 + i) + '.RAF', time: '★'.repeat(i % 4), tag: i === 2 ? 'new' : '', cls: i === 5 ? 'is-rejected' : '', sel: i === 0 });
+    t.dataset.pick = '1'; $('#lib-grid').appendChild(t);
+  }
+  $('#lib-grid').addEventListener('click', function (e) {
+    var t = e.target.closest('.tile'); if (!t) return;
+    $$('#lib-grid .tile').forEach(function (x) { x.setAttribute('aria-pressed', String(x === t)); });
+  });
+  var rating = 3;
+  function stars() {
+    var box = $('#lib-stars'); box.innerHTML = '';
+    for (var n = 1; n <= 5; n++) { var b = el('button', { 'aria-label': n + (n === 1 ? ' star' : ' stars'), 'aria-pressed': String(n === rating), 'class': n <= rating ? 'on' : '' }, '★'); b.dataset.n = n; box.appendChild(b); }
+  }
+  $('#lib-stars').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var n = Number(b.dataset.n); rating = n === rating ? 0 : n; stars(); });
+  stars();
+  $$('.pick').forEach(function (p) {
+    p.addEventListener('click', function (e) {
+      var b = e.target.closest('.btn'); if (!b) return; var on = b.getAttribute('aria-pressed') === 'true';
+      $$('.btn', p).forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', String(!on));
+    });
+  });
+  $$('.chip:not(:disabled)').forEach(function (c) { c.addEventListener('click', function () { c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')); }); });
+
+  // Toast and dialog
+  var timer;
+  $('#demo-toast').addEventListener('click', function () {
+    var live = $('#toast-live'); live.innerHTML = '<div class="toast" role="status">18 assets rejected <button class="btn s">Undo</button></div>';
+    clearTimeout(timer); timer = setTimeout(function () { live.innerHTML = ''; }, 8000);
+    $('button', live).addEventListener('click', function () { live.innerHTML = ''; });
+  });
+  $('#demo-dialog').addEventListener('click', function () { $('#dlg').showModal(); });
+  $('#dlg-no').addEventListener('click', function () { $('#dlg').close(); });
+  $('#dlg-yes').addEventListener('click', function () { $('#dlg').close(); });
+
+  var q = new URLSearchParams(location.search);
+  set('theme', q.get('theme') === 'light' ? 'light' : q.get('theme') === 'dark' ? 'dark' : (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+  set('width', q.get('width') === 'compact' ? 'compact' : 'wide');
+})();
+</script>
+</body>
+</html>

@@ -53,6 +53,40 @@ Decide from `gh pr diff <PR> --name-only`, and name the tier in the verdict.
 Follow `.claude/commands/review.md`, steps 2 and 3. `CLAUDE.md` and the architecture
 sections it points to are the standard; a restated list here would go stale.
 
+## 2a. UI design concept (both tiers)
+
+Trigger: the diff touches `**/*.slint`, `crates/ui-kit/`, `modules/*/*-ui/`, `apps/gui/`,
+`mockups/`, or on-screen copy, icons, layout or theme values. Otherwise write
+`UI: not touched` in the verdict and skip this step.
+
+Binding source: `docs/dev/design-concept.md`. Read its entry (principles, §8 checklist)
+and only the sections under `docs/dev/design-concept/` the diff touches (grep the heading,
+read that range). Where another source disagrees with it, the concept wins.
+
+Secondary sources, in order: `mockups/project/*.dc.html` (the approved mockups;
+`canvas.json` lists them), `crates/ui-kit/ui/ui-kit.slint` (`Theme`, shared components) and
+its README, ADR 0055 (GUI with Slint) and ADR 0002. A deviation listed in the concept's §9
+(follow-ups) is known: it does not block unless the diff adds to it.
+
+Apply the concept's §8 checklist:
+
+- **Tokens** (§3). Colours, spacing, sizes, radius and type come from `Theme`, not one-off
+  literals in a view; a new colour has a dark and a light value.
+- **Reuse** (§4). An existing `ui-kit` component is used, not a look-alike.
+- **Interaction** (§5). Keyboard reach, visible focus, no hover-only action, pointer
+  targets, no layout shift, undo or confirm, feedback for work that takes time.
+- **States** (§4.1). Default, hover, focus, active, disabled, and loading, empty and error
+  where they apply.
+- **Copy** (§6). Sentence case, glossary words (architecture §10), numbers and dates,
+  error messages, `@tr`.
+- **Accessibility** (§7). Accessible role and name, contrast, no meaning by colour alone,
+  reduced motion.
+- **Layout** (§2). The wide and the compact width class, judged from the PR's screenshots.
+
+A deviation the concept does not cover blocks "ready". A deliberate new pattern changes
+the concept section and its reference (`docs/dev/design-concept/index.html`) in the same
+PR. The verdict names the concept sections checked.
+
 ## 3. Tests against the diff (Full)
 
 Build a table with one row per changed source file: the test that drives *its changed
@@ -100,7 +134,7 @@ review stale: the review must be newer than the new head. Then repeat steps 2 to
 
 1. **Summary:** what the pull request does, in one paragraph, and the tier.
 2. **Test table** (Full).
-3. **Findings:** per check ✅ ok, ⚠️ issue (`file:line`) or 🔧 fixed by me (commit).
+3. **Findings:** per check (including `UI:` with the sections checked, or `UI: not touched`) ✅ ok, ⚠️ issue (`file:line`) or 🔧 fixed by me (commit).
 4. **Blockers:** what must change before the merge that you could not fix.
 5. **Merge readiness:** ready or not ready. Never merge: the owner decides, every time.
 

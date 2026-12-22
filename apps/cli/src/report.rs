@@ -126,6 +126,11 @@ impl<W: Write> ReportPrinter<W> {
         self
     }
 
+    /// Writes the header of a job group before its files in a dry run (CLI-031).
+    pub(crate) fn group_header(&mut self, header: &str) {
+        self.write_line(header);
+    }
+
     /// Writes the summary line of a finished run, and after a run that wrote, the
     /// line of each backup destination and the format readiness of the source.
     pub(crate) fn print_summary(&mut self, summary: &ImportSummary) {

@@ -1,6 +1,6 @@
 # IMPORT-025 – The import screen
 
-- Status: draft
+- Status: implemented
 - Module: import
 - Origin: V1, V6, R9, Q7
 - Depends on: IMPORT-006, IMPORT-024, IMPORT-015, IMPORT-016, IMPORT-021, CORE-007
@@ -113,10 +113,11 @@ Progress mockup: they get their own specs.
 
 ## Open questions
 
-None.
+–
 
 ## History
 
 | Date | Change |
 |---|---|
 | 2026-12-04 | Draft from the mockups `Main.dc.html` and `Progress.dc.html`; job grouping decided by the owner as one job per group. |
+| 2026-12-04 | Implemented: the views and ViewModels meet every criterion, tested on the testing backend. Not yet built: reading a real source or camera into the overview, enqueuing the started jobs on the job queue, a live progress feed, and the thumbnails. |

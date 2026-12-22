@@ -7,12 +7,26 @@
 
 mod backups;
 mod job_code_choice;
+mod job_progress;
+mod overview;
+mod pairing;
+mod plan_rows;
 mod plan_summary;
+mod start_jobs;
 mod template_choice;
 
 pub use backups::BackupAnswer;
 pub use job_code_choice::{JobCodeChoice, JobCodeChoiceError};
+pub use job_progress::{
+    DestinationProgress, JobProgress, LogLine, QueuedJob, SourceRelease, WaitReason,
+};
+pub use overview::{
+    GapChoice, GroupView, JobRequest, ListedFiles, OverviewEntry, OverviewModel, StartError,
+};
+pub use pairing::pair_assets;
+pub use plan_rows::PlanRow;
 pub use plan_summary::PlanSummary;
+pub use start_jobs::start_group_jobs;
 pub use template_choice::{
     PREVIEW_JOB_CODE, RejectedTemplate, TEMPLATE_PRESETS, TemplateChoice, preset_text,
 };

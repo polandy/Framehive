@@ -1,0 +1,130 @@
+// SPDX-FileCopyrightText: 2026 Framehive contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+import { Button, Card, Theme } from "@ui-kit";
+import { DestinationData, LogData, QueueData } from "data.slint";
+
+// The Progress mockup: one job. It only shows what it is given.
+export component ImportProgress inherits Rectangle {
+    in property <string> profile-text;
+    in property <string> files-text;
+    in property <int> percent;
+    in property <string> throughput;
+    in property <string> remaining;
+    in property <string> source-text;
+    in property <DestinationData> destination;
+    in property <[DestinationData]> backups;
+    in property <[QueueData]> queue;
+    in property <[LogData]> log;
+    in property <string> warnings-text;
+    in property <string> waiting-text;
+    in property <string> release-text;
+    in property <bool> release-safe;
+    callback pause();
+    callback cancel();
+
+    VerticalLayout {
+        padding: Theme.spacing;
+        spacing: Theme.spacing;
+
+        Text {
+            text: root.profile-text;
+            color: Theme.muted;
+        }
+        HorizontalLayout {
+            spacing: 24px;
+            Text {
+                text: "Progress " + root.percent + "%";
+                color: Theme.text;
+            }
+            Text {
+                text: "Files " + root.files-text;
+                color: Theme.text;
+            }
+            Text {
+                text: "Throughput " + root.throughput;
+                color: Theme.text;
+            }
+            Text {
+                text: "Time remaining " + root.remaining;
+                color: Theme.text;
+            }
+            Rectangle { }
+            Button {
+                text: "Pause";
+                clicked => {
+                    root.pause();
+                }
+            }
+            Button {
+                text: "Cancel";
+                clicked => {
+                    root.cancel();
+                }
+            }
+        }
+        Rectangle {
+            height: 6px;
+            border-radius: 3px;
+            background: Theme.raised;
+            Rectangle {
+                x: 0;
+                width: parent.width * root.percent / 100;
+                background: Theme.accent;
+                border-radius: 3px;
+            }
+        }
+
+        Card {
+            VerticalLayout {
+                padding: Theme.spacing;
+                Text {
+                    text: "Source  " + root.source-text;
+                    color: Theme.text;
+                }
+                Text {
+                    text: "Destination  " + root.destination.name + "  " + root.destination.verified;
+                    color: Theme.text;
+                }
+                for backup in root.backups: Text {
+                    text: "Backup  " + backup.name + "  " + backup.verified;
+                    color: Theme.text;
+                }
+            }
+        }
+
+        Text {
+            text: root.waiting-text;
+            color: Theme.warning;
+            visible: root.waiting-text != "";
+        }
+        Text {
+            text: root.release-text;
+            color: root.release-safe ? Theme.good : Theme.warning;
+            wrap: word-wrap;
+            visible: root.release-text != "";
+        }
+
+        Text {
+            text: "Queue";
+            color: Theme.muted;
+        }
+        for job in root.queue: Text {
+            text: job.description + (job.waiting != "" ? " · " + job.waiting : "");
+            color: Theme.text;
+        }
+
+        Text {
+            text: "Activity  " + root.warnings-text;
+            color: Theme.muted;
+        }
+        Flickable {
+            VerticalLayout {
+                for line in root.log: Text {
+                    text: line.time + "  " + line.subject + "  " + line.state;
+                    color: line.warning ? Theme.warning : Theme.text;
+                }
+            }
+        }
+    }
+}

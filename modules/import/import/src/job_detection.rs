@@ -26,20 +26,35 @@ const SECONDS_PER_DAY: u64 = 86_400;
 /// without files has no time and goes into the first group.
 #[must_use]
 pub fn detect_jobs(assets: &[Vec<AssetFile>], job_gap_minutes: u32) -> Vec<Vec<Vec<AssetFile>>> {
-    let mut dated: Vec<(u64, &Vec<AssetFile>)> = Vec::new();
-    let mut undated: Vec<&Vec<AssetFile>> = Vec::new();
-    for files in assets {
+    detect_job_indices(assets, job_gap_minutes)
+        .into_iter()
+        .map(|group| {
+            group
+                .into_iter()
+                .map(|index| assets[index].clone())
+                .collect()
+        })
+        .collect()
+}
+
+/// The groups of [`detect_jobs`] as indices into `assets`, in the order the group holds
+/// them.
+#[must_use]
+pub fn detect_job_indices(assets: &[Vec<AssetFile>], job_gap_minutes: u32) -> Vec<Vec<usize>> {
+    let mut dated: Vec<(u64, usize)> = Vec::new();
+    let mut undated: Vec<usize> = Vec::new();
+    for (index, files) in assets.iter().enumerate() {
         match asset_seconds(files) {
-            Some(seconds) => dated.push((seconds, files)),
-            None => undated.push(files),
+            Some(seconds) => dated.push((seconds, index)),
+            None => undated.push(index),
         }
     }
     // A stable sort keeps the scan order of equal times.
     dated.sort_by_key(|(seconds, _)| *seconds);
     let gap = u64::from(job_gap_minutes) * SECONDS_PER_MINUTE;
-    let mut groups: Vec<Vec<Vec<AssetFile>>> = Vec::new();
+    let mut groups: Vec<Vec<usize>> = Vec::new();
     let mut previous: Option<u64> = None;
-    for (seconds, files) in dated {
+    for (seconds, index) in dated {
         let starts_group = match previous {
             None => true,
             Some(before) => gap > 0 && seconds - before > gap,
@@ -49,7 +64,7 @@ pub fn detect_jobs(assets: &[Vec<AssetFile>], job_gap_minutes: u32) -> Vec<Vec<V
         }
         previous = Some(seconds);
         if let Some(group) = groups.last_mut() {
-            group.push(files.clone());
+            group.push(index);
         }
     }
     if !undated.is_empty() {
@@ -57,7 +72,7 @@ pub fn detect_jobs(assets: &[Vec<AssetFile>], job_gap_minutes: u32) -> Vec<Vec<V
             groups.push(Vec::new());
         }
         if let Some(first) = groups.first_mut() {
-            first.extend(undated.into_iter().cloned());
+            first.extend(undated);
         }
     }
     groups

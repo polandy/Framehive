@@ -2,13 +2,46 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 export global Theme {
-    out property <color> background: #1e1f22;
-    out property <color> surface: #2b2d31;
-    out property <color> text: #e6e6e6;
+    out property <color> background: #111214;
+    out property <color> surface: #1e1f22;
+    out property <color> raised: #26282c;
+    out property <color> border: #2c2e33;
+    out property <color> text: #e8e6e3;
+    out property <color> muted: #9a9da3;
+    out property <color> accent: #5b9dff;
+    out property <color> accent-surface: #1f2633;
+    out property <color> good: #3fb984;
+    out property <color> warning: #e8a33d;
     out property <length> spacing: 8px;
 }
 
 export component Card inherits Rectangle {
     background: Theme.surface;
     border-radius: 6px;
+}
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> pressed-look: false;
+    callback clicked();
+
+    height: 32px;
+    min-width: 40px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: Theme.border;
+    background: root.pressed-look ? Theme.accent-surface : touch.has-hover ? Theme.raised : Theme.surface;
+
+    Text {
+        text: root.text;
+        color: Theme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
 }

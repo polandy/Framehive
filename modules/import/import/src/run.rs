@@ -23,6 +23,7 @@ use crate::sequence::SessionSequence;
 mod copy;
 mod dating;
 mod free_space;
+mod groups;
 mod planning;
 mod recognition;
 mod rename;
@@ -32,6 +33,7 @@ mod source;
 mod steps;
 
 use copy::Sidecars;
+pub use groups::JobGroup;
 pub use planning::FilePlan;
 use planning::PlanInputs;
 use recognition::{Recognition, RecordedRun};
