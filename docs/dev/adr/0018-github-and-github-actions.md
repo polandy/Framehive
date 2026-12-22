@@ -23,6 +23,8 @@ owner already uses GitHub.
    release branches. To cut the pull request time, the
    macOS leg runs its steps only on `main` and on `release-please--*` branches; on other
    pull requests it reports success without work, so the required check names stay.
+   That skipped leg reports from a Linux runner, because waiting for a hosted macOS
+   runner can get the required check cancelled although nothing would have run.
 4. **Third-party actions are few and pinned to a commit SHA**, with the version in a
    comment. A tag can be moved by its owner; a commit cannot. Dependabot proposes
    grouped updates for the actions and for Cargo (the workspace and `fuzz/`). A patch or

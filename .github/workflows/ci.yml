@@ -24,7 +24,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    # A skipped leg must not wait for a macOS runner: this condition is the exact negation of RUN_LEG below, keep both in step.
+    runs-on: ${{ (matrix.os != 'ubuntu-latest' && github.event_name != 'push' && !startsWith(github.head_ref, 'release-please--')) && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 45
     env:
       # Keeps `target/` small, so the cache restores faster (ADR 0018).
