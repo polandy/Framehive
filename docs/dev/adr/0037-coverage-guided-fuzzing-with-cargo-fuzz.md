@@ -46,7 +46,8 @@ The targets live in `fuzz/` at the repository root, in a crate `metadata-fuzz` w
 own `[workspace]` and its own `Cargo.lock`, which is committed and used with `--locked`.
 The main workspace leaves it out, so `cargo xtask ci`, `Cargo.lock` and the release
 build never see libFuzzer. `check-dependencies`, `check-files` and `cargo deny` also
-check `fuzz/`, so the crate follows the same rules as every other one.
+check `fuzz/`, so the crate follows the same rules as every other one. `cargo xtask ci`
+also fails when `fuzz/Cargo.lock` is stale.
 
 The first target, `capture_time`, passes the input to `metadata::capture_time_from_bytes`.
 The parser is a pure function of the bytes (ADR 0021 §3), so the target needs no port.

@@ -25,11 +25,24 @@ const CARGO: &str = "cargo";
 /// slower run prints a warning and never fails.
 const LOCAL_BUDGET: Duration = Duration::from_secs(600);
 
-const STEPS: [Step; 24] = [
+const STEPS: [Step; 25] = [
     Step {
         title: "format",
         program: CARGO,
         arguments: &["fmt", "--all", "--check"],
+    },
+    // Ahead of every step that loads fuzz/: cargo deny would silently rewrite a stale lock.
+    Step {
+        title: "fuzz lock",
+        program: CARGO,
+        arguments: &[
+            "metadata",
+            "--format-version",
+            "1",
+            "--locked",
+            "--manifest-path",
+            "fuzz/Cargo.toml",
+        ],
     },
     Step {
         title: "lint",
@@ -333,6 +346,21 @@ mod tests {
             warning.contains("601s") && warning.contains("600s"),
             "{warning}"
         );
+    }
+
+    #[test]
+    fn the_fuzz_lock_is_checked_before_cargo_deny_can_rewrite_it() {
+        let position = |wanted: &str| {
+            STEPS
+                .iter()
+                .position(|step| {
+                    step.arguments.first() == Some(&wanted)
+                        && step.arguments.contains(&"fuzz/Cargo.toml")
+                })
+                .unwrap()
+        };
+        assert!(position("metadata") < position("deny"));
+        assert!(STEPS[position("metadata")].arguments.contains(&"--locked"));
     }
 
     #[test]

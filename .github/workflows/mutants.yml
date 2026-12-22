@@ -47,6 +47,8 @@ jobs:
         run: nix develop --command cargo mutants --workspace --test-tool nextest --exclude 'xtask/**' --no-shuffle || true
 
       - name: Summarise the surviving mutants per module
+        # bash runs with pipefail; the default shell would report the status of tee.
+        shell: bash
         run: nix develop --command cargo xtask mutants-report | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

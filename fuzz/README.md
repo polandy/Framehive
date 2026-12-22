@@ -13,7 +13,7 @@ Coverage-guided fuzz targets for our own parsers of untrusted bytes, run with
 `cargo-fuzz` and LLVM's libFuzzer (ADR 0037). The crate is a workspace of its own with
 its own `Cargo.lock`, so the main workspace, `cargo xtask ci` and the release build
 never build libFuzzer. `cargo xtask check-dependencies`, `check-files` and `cargo deny`
-still check it.
+still check it, and `cargo xtask ci` fails when the lock is stale.
 
 | Target | Input goes to |
 |---|---|

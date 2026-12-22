@@ -102,8 +102,8 @@ review must be newer than the new head.
 ## 8. Releases
 
 release-please (ADR 0045) keeps a release pull request open on `main`, titled
-`chore(main): release <version>`. It bumps the version in `Cargo.toml`, `Cargo.lock` and
-`.release-please-manifest.json` and adds the changelog entry from the `feat`, `fix` and
+`chore(main): release <version>`. It bumps the version in `Cargo.toml`, `Cargo.lock`,
+`fuzz/Cargo.lock` and `.release-please-manifest.json` and adds the changelog entry from the `feat`, `fix` and
 breaking commits since the last release. Before 1.0 a `feat` bumps the patch version and
 a breaking change the minor version.
 

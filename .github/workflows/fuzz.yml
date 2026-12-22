@@ -51,6 +51,8 @@ jobs:
           restore-keys: fuzz-corpus-
 
       - name: cargo xtask fuzz
+        # bash runs with pipefail; the default shell would report the status of tee.
+        shell: bash
         run: nix develop .#fuzz --command cargo xtask fuzz 2>&1 | tee fuzz.log
 
       # The crashing input and the log, to turn the finding into a regression test.
