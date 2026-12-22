@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "adapter-mounts"
-version = "0.1.4"
+version = "0.1.7"
 dependencies = [
  "devices",
  "domain",
@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-sequence-counters"
-version = "0.1.4"
+version = "0.1.7"
 dependencies = [
  "naming",
 ]
@@ -73,7 +73,7 @@ dependencies = [
 
 [[package]]
 name = "devices"
-version = "0.1.4"
+version = "0.1.7"
 dependencies = [
  "files",
  "thiserror",
