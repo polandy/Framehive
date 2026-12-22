@@ -11,6 +11,18 @@ file from the Conventional Commits on `main`; never edit it by hand (ADR 0045). 
 0.1.0 notes were written by hand in the
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [0.1.8](https://github.com/polandy/Framehive/compare/v0.1.7...v0.1.8) (2026-12-22)
+
+
+### Features
+
+* **metadata:** read capture dates of MOV, MP4 and M4V videos ([#237](https://github.com/polandy/Framehive/issues/237)) ([8a75fe4](https://github.com/polandy/Framehive/commit/8a75fe45025a66fdf083762427c3abf7a2831475))
+
+
+### Bug Fixes
+
+* **deps:** update crates past RustSec advisories and yanked releases ([#258](https://github.com/polandy/Framehive/issues/258)) ([3b9d599](https://github.com/polandy/Framehive/commit/3b9d599c075ea0d11cd9dcbf5753caa328475a5f))
+
 ## [0.1.7](https://github.com/polandy/Framehive/compare/v0.1.6...v0.1.7) (2026-12-04)
 
 
