@@ -18,13 +18,15 @@ use std::path::Path;
 use common::CountingFileSystem;
 use metadata::testing::{
     ByteOrder, DATE_TIME, DATE_TIME_ORIGINAL, OFFSET_TIME_ORIGINAL, SUB_SEC_TIME_ORIGINAL, Tiff,
-    jpeg, raf,
+    jpeg, raf, video,
 };
 use metadata::{capture_time_from_bytes, read_capture_time};
 
 const SEED: u64 = 0x5EED_CAFE_F00D_0005;
 const CASES: usize = 4_000;
 const MEGABYTE: u64 = 1_000_000;
+/// 2026-10-17 14:05:09 UTC, in seconds since 1904-01-01.
+const CREATED: u64 = 3_875_090_709;
 /// Values that make offsets and counts point at the edges of a file.
 const EDGE_VALUES: [u32; 7] = [0, 1, 8, 0x7FFF_FFFF, 0xFFFF_FFFF, 0xFFFF, 0x0101_0101];
 
@@ -65,6 +67,8 @@ fn fixtures() -> Vec<(&'static str, Vec<u8>)> {
         ("/card/b.DNG", tiff(ByteOrder::BigEndian)),
         ("/card/c.JPG", jpeg(&tiff(ByteOrder::LittleEndian))),
         ("/card/d.RAF", raf(&jpeg(&tiff(ByteOrder::BigEndian)))),
+        ("/card/e.MOV", video(0, CREATED)),
+        ("/card/f.MP4", video(1, CREATED)),
     ]
 }
 

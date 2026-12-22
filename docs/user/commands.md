@@ -77,6 +77,22 @@ A template holds at most one running number. Date formats use `%Y` (2026), `%y` 
 `%m`, `%d`, `%j` (day of the year), `%H`, `%M`, `%S` and `%%`, the same on every machine.
 A RAW and its JPEG get the same values, and a sidecar follows its file.
 
+### Video times
+
+A MOV, MP4 or M4V video is dated by the creation time stored in the file, which is read
+as UTC. A photo is dated by the camera's local clock. So a video can be off by your UTC
+offset:
+
+- East of Greenwich, a clip shot shortly after midnight lands in the previous day's
+  folder. In Zurich in summer (UTC+2), 00:30 on 4 September is filed under 3 September.
+- West of Greenwich, a clip shot late in the evening lands in the next day's folder. In
+  New York in summer (UTC−4), 21:00 on 3 September is filed under 4 September.
+
+The same shift applies to the time of day in file names, and it can put a video into
+another job group than the photos taken with it
+([issue #233](https://github.com/polandy/Framehive/issues/233) tracks the related open
+work).
+
 ### The report
 
 One line per file as soon as it is done: `copied`, `already imported` (identical file

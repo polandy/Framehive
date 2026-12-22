@@ -35,6 +35,7 @@ adds no dependency, links no native code and has no `unsafe` code.
 |---|---|
 | `FileSequenceCounters` | `naming::SequenceCounters` in a state folder; `new(folder)`, `file()` |
 | `COUNTER_FILE_NAME` | The name of the counter file, `sequence-counters.txt` |
+| `parse_counter_file` | Parses the text of a counter file; the entry of the fuzz target (ADR 0037) |
 
 ## Conformance
 

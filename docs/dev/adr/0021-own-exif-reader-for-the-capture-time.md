@@ -36,6 +36,10 @@ library and no I/O beyond reading bytes, so there is nothing for an adapter to w
 
    Other formats (CR3, HEIF, PNG, AVIF, JPEG XL, videos and the remaining RAWs) give no
    capture time yet and fall back to the modification time. Each is a later spec.
+
+   *Amended 2026-12-22:* MOV, MP4 and M4V videos are now read. Our own reader takes
+   the creation time from the `mvhd` box (CORE-005), under the same rules as
+   decisions 3 and 4.
 3. **Reading through the files port.** The reader asks `files::FileSystem` (ADR 0020)
    for byte ranges at offsets, and never reads a whole RAW file. The parsing itself is
    a pure function of those bytes, so it is tested without a file system.

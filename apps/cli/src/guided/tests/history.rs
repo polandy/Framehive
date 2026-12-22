@@ -196,7 +196,7 @@ fn the_preview_shows_a_file_imported_before() {
 
     assert!(
         transcript.output.contains(
-            "  DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10-17/DSCF0001.RAF  (imported before)\n"
+            "  DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10-17/DSCF0001.RAF (dated by modification time: format not read)  (imported before)\n"
         ),
         "{}",
         transcript.output

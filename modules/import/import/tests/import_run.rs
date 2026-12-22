@@ -25,24 +25,24 @@ use run_support::{
 /// spec: IMPORT-004.11
 #[test]
 fn one_failed_file_does_not_stop_the_import() {
-    let file_system = source_with(&["a.MOV", "b.MOV", "c.MOV"]);
-    let second = Path::new(SOURCE).join("b.MOV");
+    let file_system = source_with(&["a.MKV", "b.MKV", "c.MKV"]);
+    let second = Path::new(SOURCE).join("b.MKV");
     file_system.inject_fault(&second, Fault::ReadFails { after_bytes: 2 });
 
     let summary = import(&file_system);
 
     let [first, second, third]: &[FileReport; 3] = summary.files[..].try_into().unwrap();
-    assert_eq!(target(first), Some("2026-10-17/a.MOV"));
-    assert_eq!(target(third), Some("2026-10-17/c.MOV"));
+    assert_eq!(target(first), Some("2026-10-17/a.MKV"));
+    assert_eq!(target(third), Some("2026-10-17/c.MKV"));
     assert!(matches!(failure(second).unwrap(), FileError::Copy(_)));
     assert_eq!(
-        copied_content(&file_system, "2026-10-17/a.MOV").unwrap(),
-        b"a.MOV"
+        copied_content(&file_system, "2026-10-17/a.MKV").unwrap(),
+        b"a.MKV"
     );
-    assert_eq!(copied_content(&file_system, "2026-10-17/b.MOV"), None);
+    assert_eq!(copied_content(&file_system, "2026-10-17/b.MKV"), None);
     assert_eq!(
-        copied_content(&file_system, "2026-10-17/c.MOV").unwrap(),
-        b"c.MOV"
+        copied_content(&file_system, "2026-10-17/c.MKV").unwrap(),
+        b"c.MKV"
     );
     assert!(summary.has_failures());
 }

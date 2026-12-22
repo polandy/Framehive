@@ -17,10 +17,11 @@ use crate::source::{ByteSource, Failure};
 
 /// The extensions of the formats in the CORE-005 table, in lower case. A file with
 /// any other extension is not opened.
-const READ_EXTENSIONS: [&str; 21] = [
+const READ_EXTENSIONS: [&str; 24] = [
     "jpg", "jpeg", "mpo", // JPEG
     "dng", "cr2", "nef", "nrw", "arw", "sr2", "pef", "orf", "rw2", "3fr", "dcr", "fff", "iiq",
     "mef", "mos", "srw", "tif", "tiff", // TIFF-based
+    "mov", "mp4", "m4v", // video
 ];
 const RAF_EXTENSION: &str = "raf";
 
@@ -46,7 +47,8 @@ pub enum CaptureTimeError {
 /// Only files whose extension, in any case, names a format in the CORE-005 table are
 /// opened; any other file gives [`NoCaptureTime::FormatNotRead`] without being read.
 /// The container is then recognised by its first bytes, and only the few kilobytes
-/// that lead to the EXIF are read, never the whole file.
+/// that lead to the capture time (the EXIF, or the movie header of a video) are read,
+/// never the whole file.
 ///
 /// # Errors
 ///
@@ -173,11 +175,11 @@ mod tests {
     #[test]
     fn extensions_are_compared_in_any_case() {
         for read in [
-            "a.jpg", "a.JPG", "a.Jpeg", "a.RAF", "a.raf", "a.NEF", "a.3FR",
+            "a.jpg", "a.JPG", "a.Jpeg", "a.RAF", "a.raf", "a.NEF", "a.3FR", "a.MOV", "a.mp4",
         ] {
             assert!(is_read(Path::new(read)), "{read}");
         }
-        for not_read in ["a.MOV", "a.CR3", "a.HIF", "a.png", "jpg", "a", "a.jpg.xmp"] {
+        for not_read in ["a.avi", "a.CR3", "a.HIF", "a.png", "jpg", "a", "a.jpg.xmp"] {
             assert!(!is_read(Path::new(not_read)), "{not_read}");
         }
     }

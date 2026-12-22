@@ -5,6 +5,8 @@
 
 use std::path::Path;
 
+use metadata::testing::{ByteOrder, DATE_TIME_ORIGINAL, Tiff, jpeg, raf};
+
 use super::support::{Harness, OCTOBER_17, PICTURES, PRESET_1, PRESET_2, PRESET_3, Step};
 
 const PRESETS: &str = "How should the photos be named?\n\
@@ -28,10 +30,24 @@ fn with_card(template: Option<&str>, job_codes: &[&str]) -> Harness {
     harness
 }
 
+/// Like [`with_card`], but `DSCF0001.RAF` was captured at 2026-10-17 14:05:09.
+fn with_captured_card() -> Harness {
+    let harness = with_card(None, &[]);
+    let exif = Tiff::new(ByteOrder::LittleEndian)
+        .with_exif_text(DATE_TIME_ORIGINAL, "2026:10:17 14:05:09");
+    harness.add_file(
+        "EOS_DIGITAL",
+        "DCIM/100_FUJI/DSCF0001.RAF",
+        &raf(&jpeg(&exif.to_bytes())),
+        OCTOBER_17,
+    );
+    harness
+}
+
 /// spec: CLI-002.7
 #[test]
 fn a_preset_is_previewed_and_remembered() {
-    let harness = with_card(None, &[]);
+    let harness = with_captured_card();
 
     let transcript = harness.run(vec![Step::Line("3"), Step::Line("y")]);
 
@@ -98,12 +114,30 @@ fn the_preview_shows_the_first_five_files() {
     assert!(transcript.output.contains(
         "Preview with the first 5 files of EOS_DIGITAL:\n\
          \x20 DCIM/100_FUJI/ABC.RAF -> cannot be named: {number:4} needs an image number, but \"ABC\" does not end in a digit\n\
-         \x20 DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10/20261017_0001.RAF\n\
-         \x20 DCIM/100_FUJI/DSCF0002.RAF -> 2026/2026-10/20261017_0002.RAF\n\
-         \x20 DCIM/100_FUJI/DSCF0003.RAF -> 2026/2026-10/20261017_0003.RAF\n\
-         \x20 DCIM/100_FUJI/DSCF0004.RAF -> 2026/2026-10/20261017_0004.RAF\n\
+         \x20 DCIM/100_FUJI/DSCF0001.RAF -> 2026/2026-10/20261017_0001.RAF (dated by modification time: format not read)\n\
+         \x20 DCIM/100_FUJI/DSCF0002.RAF -> 2026/2026-10/20261017_0002.RAF (dated by modification time: format not read)\n\
+         \x20 DCIM/100_FUJI/DSCF0003.RAF -> 2026/2026-10/20261017_0003.RAF (dated by modification time: format not read)\n\
+         \x20 DCIM/100_FUJI/DSCF0004.RAF -> 2026/2026-10/20261017_0004.RAF (dated by modification time: format not read)\n\
          Use this template?"
     ), "{}", transcript.output);
+}
+
+/// spec: CLI-032.1
+#[test]
+fn the_preview_marks_a_file_dated_by_modification_time() {
+    let harness = with_card(None, &[]);
+    harness.add_file("EOS_DIGITAL", "DCIM/100_FUJI/scan.jpg", b"scan", OCTOBER_17);
+
+    let transcript = harness.run(vec![Step::Line("1")]);
+
+    assert!(
+        transcript.output.contains(
+            "  DCIM/100_FUJI/scan.jpg -> 2026/2026-10-17/scan.jpg \
+             (dated by modification time: format not read)\n"
+        ),
+        "{}",
+        transcript.output
+    );
 }
 
 /// spec: CLI-002.11
@@ -176,7 +210,7 @@ fn a_new_job_code_is_checked() {
 /// spec: CLI-002.7
 #[test]
 fn a_template_with_a_job_code_is_previewed_with_a_placeholder_job_code() {
-    let harness = with_card(None, &[]);
+    let harness = with_captured_card();
 
     let transcript = harness.run(vec![Step::Line("2"), Step::Line("n")]);
 

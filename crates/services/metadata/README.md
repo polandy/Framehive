@@ -11,8 +11,9 @@ Layer: `service` (architecture §2, §3)
 
 The metadata service reads metadata from photo files. It reads the capture time
 and the camera model (`Model`, IMPORT-021) from EXIF with its own parser (CORE-005,
-ADR 0021). It reads only the few
-kilobytes that lead to the EXIF, never a whole RAW file.
+ADR 0021). It reads the creation time of MOV, MP4 and M4V videos from the `mvhd` box
+(CORE-005.15). It reads only the few kilobytes that lead to the EXIF or the `mvhd`,
+never a whole RAW or video file.
 
 It reads and writes XMP packets (CORE-009, ADR 0039) in `xmp`: the data model of
 ISO 16684-1, a parser for every RDF form and a serializer for Framehive's canonical
