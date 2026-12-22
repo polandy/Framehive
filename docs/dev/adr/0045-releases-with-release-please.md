@@ -32,10 +32,13 @@ no CI and leave the required checks pending.
 
 `release-please-config.json` uses the `simple` release type for the repository root,
 because the `rust` release type only handles a `[package]` manifest, not a virtual
-workspace. Two TOML extra files carry the version: `$.workspace.package.version` in
+workspace. TOML extra files carry the version: `$.workspace.package.version` in
 `Cargo.toml`, and `$.package[?(!@.source)].version` in `Cargo.lock`, which matches
 exactly the workspace members, since only path packages have no `source`. The lock file
-stays consistent with `cargo --locked`. Before 1.0 a feature bumps the patch version and
+stays consistent with `cargo --locked`. `fuzz/Cargo.lock` (ADR 0037 §2) holds the same
+path crates and is bumped the same way, except for `metadata-fuzz`, which keeps its own
+version. release-please compares a parsed value, so that filter reads `@.name.value`.
+`cargo xtask ci` fails on a stale fuzz lock. Before 1.0 a feature bumps the patch version and
 a breaking change the minor version.
 
 ### 3. The changelog belongs to release-please

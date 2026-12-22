@@ -40,6 +40,8 @@ jobs:
           save: false
 
       - name: cargo xtask advisories
+        # bash runs with pipefail; the default shell would report the status of tee.
+        shell: bash
         run: nix develop --command cargo xtask advisories 2>&1 | tee advisories.log
 
       - name: Report the finding as an issue
